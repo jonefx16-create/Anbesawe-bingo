@@ -305,6 +305,7 @@
 
         .profile-stat-box { background: var(--panel); border: 1px solid var(--border-color); border-radius: 12px; padding: 15px; text-align: center; margin-bottom: 10px;}
         .profile-hero { background: linear-gradient(135deg, rgba(18, 64, 48, 0.96), rgba(8, 36, 28, 0.98)); border: 1px solid #c6a85a; border-radius: 18px; padding: 14px; margin: 0 0 12px; box-shadow: inset 0 0 0 1px rgba(212, 188, 120, 0.12); }
+        .profile-hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
         .profile-hero-main { display: flex; align-items: center; gap: 12px; text-align: left; }
         .profile-hero .prof-avatar-circle { margin: 0; width: 58px; height: 58px; flex-shrink: 0; }
         .profile-kicker { font-size: 11px; letter-spacing: 0.8px; text-transform: uppercase; color: #e6c878; font-weight: 800; margin: 0 0 3px; }
@@ -369,7 +370,7 @@
         .trx-row.credit .trx-mark { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
         .trx-row.debit .trx-mark { background: rgba(239, 68, 68, 0.16); color: #fca5a5; }
         .trx-kind { font-size: 11px; font-weight: 800; color: #f7f1df; text-transform: uppercase; }
-        .trx-status { font-size: 10px; font-weight: 800; }
+        .trx-status { display: inline-flex; margin-top: 4px; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; font-size: 10px; font-weight: 800; letter-spacing: 0.2px; }
         .trx-time { font-size: 9px; color: #cbbd96; }
         .trx-amt { margin-left: auto; text-align: right; font-size: 13px; font-weight: 900; }
         .trx-row.credit .trx-amt { color: #4ade80; }
@@ -428,12 +429,12 @@
 
         /* 🔥 አዲሱ የመመሪያ (Guide) Modal ዲዛይን 🔥 */
         .guide-section { background: rgba(7, 32, 24, 0.72); border: 1px solid #d4bc78; padding: 14px; border-radius: 16px; margin-bottom: 14px; text-align: left; color: #f7f1df; }
+        #guide-rules-text.guide-section { background: transparent; border: none; padding: 0; box-shadow: none; }
         .guide-id-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
         .guide-id-chip { background: #07261c; border: 1px solid #c6a85a; color: #f6e7c1; border-radius: 999px; padding: 6px 10px; font-size: 12px; font-weight: 800; }
-        .guide-rule { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 10px; }
-        .guide-num { width: 26px; height: 26px; flex: 0 0 26px; border-radius: 50%; background: #d4bc78; color: #1a1408; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
-        .guide-rule p { margin: 2px 0 0; font-size: 12px; line-height: 1.45; color: #f3e6c0; }
-        .guide-rule b { color: #fff6d4; }
+        .guide-rule { display: block; margin: 0 0 8px; padding: 12px 14px; background: linear-gradient(135deg, rgba(28, 78, 58, 0.95), rgba(8, 28, 22, 0.98)); border-radius: 14px; border: 1px solid rgba(246, 231, 193, 0.35); box-shadow: inset 0 3px 0 #f6e7c1; }
+        .guide-rule p { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: #f3e6c0; }
+        .guide-rule b { display: block; color: #fff6d4; font-size: 13px; letter-spacing: 0.2px; }
         .chance-alert { background: rgba(212, 188, 120, 0.16); border: 1px solid #d4bc78; border-left: 4px solid #f6e7c1; padding: 12px; border-radius: 8px; margin-bottom: 20px; font-size: 13px; color: #f6e7c1; text-align: left; line-height: 1.5; }
         
         /* 🔥 የመመሪያ (Pattern) ዲዛይን (አዲስ የተጨመረ) 🔥 */
@@ -571,10 +572,10 @@
                 <span class="guide-id-chip" id="guide-round-id">Round: —</span>
             </div>
             <div class="guide-section" id="guide-rules-text">
-                <div class="guide-rule"><span class="guide-num">1</span><div><b>ሙሉ በሙሉ የዕድል ጨዋታ</b><p>የአንበሳው ቢንጎ ውጤቶች በዕጣ ይወሰናሉ። ማንኛውንም ዙር እንደሚያሸንፉ ዋስትና የለም።</p></div></div>
-                <div class="guide-rule"><span class="guide-num">2</span><div><b>እያንዳንዱ ዙር ለብቻው ነው</b><p>ያለፈ ጨዋታ ቀጣዩን አያስቀድምም። ተከታታይ መሸነፍ ሊኖር ይችላል። በኃላፊነት ይጫወቱ።</p></div></div>
-                <div class="guide-rule"><span class="guide-num">3</span><div><b>ለመዝናኛ ብቻ</b><p>የዕለት ኑሮዎን የማይነካ ገንዘብ ብቻ ይጫወቱ።</p></div></div>
-                <div class="guide-rule"><span class="guide-num">4</span><div><b>ተመላሽ የማይደረግ ገቢ</b><p>ወደ ሂሳብዎ የገባ ገንዘብ ለጨዋታ ነው። ከተሞላ በኋላ ተመላሽ አይደረግም።</p></div></div>
+                <div class="guide-rule"><b>ሙሉ በሙሉ የዕድል ጨዋታ</b><p>የአንበሳው ቢንጎ ውጤቶች በዕጣ ይወሰናሉ። ማንኛውንም ዙር እንደሚያሸንፉ ዋስትና የለም።</p></div>
+                <div class="guide-rule"><b>እያንዳንዱ ዙር ለብቻው ነው</b><p>ያለፈ ጨዋታ ቀጣዩን አያስቀድምም። ተከታታይ መሸነፍ ሊኖር ይችላል። በኃላፊነት ይጫወቱ።</p></div>
+                <div class="guide-rule"><b>ለመዝናኛ ብቻ</b><p>የዕለት ኑሮዎን የማይነካ ገንዘብ ብቻ ይጫወቱ።</p></div>
+                <div class="guide-rule"><b>ተመላሽ የማይደረግ ገቢ</b><p>ወደ ሂሳብዎ የገባ ገንዘብ ለጨዋታ ነው። ከተሞላ በኋላ ተመላሽ አይደረግም።</p></div>
             </div>
             
             <div class="guide-section" id="guide-win-text">
@@ -693,18 +694,12 @@
     <!-- 🔥 ከፔጅ ጋር አብሮ የሚሄደው (Sticky) የላይኛው ክፍል (Timer, Jackpot, Bonus) 🔥 -->
     <div style="position: sticky; top: 0; z-index: 1500; background: linear-gradient(180deg, #07261c 70%, rgba(7,38,28,0.92) 100%); padding: 4px 2px 8px 2px; border-bottom: none;">
         
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px;">
-            <!-- Title -->
-            <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; flex: 1;">
+        <div style="display: flex; justify-content: center; align-items: center; margin-bottom: 10px;">
+            <div style="display: flex; flex-direction: column; justify-content: center; align-items: center;">
                 <h1 style="margin: 0; font-size: 30px; font-weight: 900; letter-spacing: 1px; text-align: center; color: #e6c878; text-shadow: 0 2px 0 rgba(90, 68, 24, 0.45);">
                     <span>አንበሳው</span> <span>ቢንጎ</span>
                 </h1>
                 <div style="color: #e6d7a8; font-size: 11px; font-weight: 800; letter-spacing: 4px; margin-top: 2px; text-transform: uppercase;">ANBESAW BINGO</div>
-            </div>
-            <!-- Lang Toggle -->
-            <div id="lang-toggle" style="display: flex; border: 1px solid #c6a85a; border-radius: 8px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(212,188,120,0.2); flex-shrink: 0;">
-                <div id="btn-am" onclick="setLang('AM')" style="background: white; color: black; padding: 6px 12px; font-size: 12px; font-weight: 900; cursor: pointer;">AM</div>
-                <div id="btn-en" onclick="setLang('EN')" style="background: black; color: white; padding: 6px 12px; font-size: 12px; font-weight: 900; cursor: pointer;">EN</div>
             </div>
         </div>
 
@@ -879,7 +874,7 @@
             <div class="my-rank-value" id="my-rank-value">—</div>
             <div class="my-rank-copy">
                 <span class="my-rank-kicker" id="my-rank-label">የእርስዎ ደረጃ</span>
-                <span class="my-rank-cards" id="my-rank-cards">0 ካርዶች</span>
+                <span class="my-rank-cards" id="my-rank-cards">0 ዙሮች</span>
             </div>
         </div>
     </div>
@@ -890,6 +885,7 @@
 <div id="profile-page" class="page">
     <div id="prof-account-panel">
     <section class="profile-hero">
+        <div class="profile-hero-top">
         <div class="profile-hero-main">
             <div id="prof-avatar" class="prof-avatar-circle">U</div>
             <div>
@@ -898,6 +894,11 @@
                 <p id="prof-phone" style="color: var(--text-gray); margin: 3px 0 0; font-size: 12px;">09...</p>
                 <p id="prof-id-display" style="color: var(--gold); margin: 2px 0 0; font-size: 11px; font-weight: bold;">ID: #---</p>
             </div>
+        </div>
+        <div id="lang-toggle" style="display: flex; border: 1px solid #c6a85a; border-radius: 8px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(212,188,120,0.2); flex-shrink: 0;">
+            <div id="btn-am" onclick="setLang('AM')" style="background: white; color: black; padding: 6px 12px; font-size: 12px; font-weight: 900; cursor: pointer;">AM</div>
+            <div id="btn-en" onclick="setLang('EN')" style="background: black; color: white; padding: 6px 12px; font-size: 12px; font-weight: 900; cursor: pointer;">EN</div>
+        </div>
         </div>
     </section>
 
@@ -1090,15 +1091,15 @@
     // 🔥 አዲሱ የመመሪያ (Guide) ፖፕ-አፕ መቆጣጠሪያ 🔥
     function guideRulesHtml(lang) {
         if (lang === 'EN') {
-            return `<div class="guide-rule"><span class="guide-num">1</span><div><b>Pure game of chance</b><p>Anbesaw Bingo results come from the draw. No round is guaranteed.</p></div></div>
-                <div class="guide-rule"><span class="guide-num">2</span><div><b>Each round stands alone</b><p>A past game does not decide the next one. Losing streaks can happen. Play responsibly.</p></div></div>
-                <div class="guide-rule"><span class="guide-num">3</span><div><b>For entertainment only</b><p>Play only with money that does not affect your daily life.</p></div></div>
-                <div class="guide-rule"><span class="guide-num">4</span><div><b>Deposits are not refunded</b><p>Money added to your balance is for play. It is not returned after it is credited.</p></div></div>`;
+            return `<div class="guide-rule"><b>Pure game of chance</b><p>Anbesaw Bingo results come from the draw. No round is guaranteed.</p></div>
+                <div class="guide-rule"><b>Each round stands alone</b><p>A past game does not decide the next one. Losing streaks can happen. Play responsibly.</p></div>
+                <div class="guide-rule"><b>For entertainment only</b><p>Play only with money that does not affect your daily life.</p></div>
+                <div class="guide-rule"><b>Deposits are not refunded</b><p>Money added to your balance is for play. It is not returned after it is credited.</p></div>`;
         }
-        return `<div class="guide-rule"><span class="guide-num">1</span><div><b>ሙሉ በሙሉ የዕድል ጨዋታ</b><p>የአንበሳው ቢንጎ ውጤቶች በዕጣ ይወሰናሉ። ማንኛውንም ዙር እንደሚያሸንፉ ዋስትና የለም።</p></div></div>
-            <div class="guide-rule"><span class="guide-num">2</span><div><b>እያንዳንዱ ዙር ለብቻው ነው</b><p>ያለፈ ጨዋታ ቀጣዩን አያስቀድምም። ተከታታይ መሸነፍ ሊኖር ይችላል። በኃላፊነት ይጫወቱ።</p></div></div>
-            <div class="guide-rule"><span class="guide-num">3</span><div><b>ለመዝናኛ ብቻ</b><p>የዕለት ኑሮዎን የማይነካ ገንዘብ ብቻ ይጫወቱ።</p></div></div>
-            <div class="guide-rule"><span class="guide-num">4</span><div><b>ተመላሽ የማይደረግ ገቢ</b><p>ወደ ሂሳብዎ የገባ ገንዘብ ለጨዋታ ነው። ከተሞላ በኋላ ተመላሽ አይደረግም።</p></div></div>`;
+        return `<div class="guide-rule"><b>ሙሉ በሙሉ የዕድል ጨዋታ</b><p>የአንበሳው ቢንጎ ውጤቶች በዕጣ ይወሰናሉ። ማንኛውንም ዙር እንደሚያሸንፉ ዋስትና የለም።</p></div>
+            <div class="guide-rule"><b>እያንዳንዱ ዙር ለብቻው ነው</b><p>ያለፈ ጨዋታ ቀጣዩን አያስቀድምም። ተከታታይ መሸነፍ ሊኖር ይችላል። በኃላፊነት ይጫወቱ።</p></div>
+            <div class="guide-rule"><b>ለመዝናኛ ብቻ</b><p>የዕለት ኑሮዎን የማይነካ ገንዘብ ብቻ ይጫወቱ።</p></div>
+            <div class="guide-rule"><b>ተመላሽ የማይደረግ ገቢ</b><p>ወደ ሂሳብዎ የገባ ገንዘብ ለጨዋታ ነው። ከተሞላ በኋላ ተመላሽ አይደረግም።</p></div>`;
     }
     function paintGuideIds() {
         const idEl = document.getElementById('guide-player-id');
@@ -1537,7 +1538,8 @@
         return {
             occupied: am ? 'የተያዙ ካርዶች:' : 'Occupied Cards:',
             yourRank: am ? 'የእርስዎ ደረጃ:' : 'Your Rank:',
-            cards: (n) => am ? (Number(n || 0).toLocaleString('en-US') + ' ካርዶች') : (Number(n || 0).toLocaleString('en-US') + ' Cards')
+            cards: (n) => am ? (Number(n || 0).toLocaleString('en-US') + ' ዙሮች') : (Number(n || 0).toLocaleString('en-US') + ' Rounds'),
+            listScore: (n) => am ? (Number(n || 0).toLocaleString('en-US') + ' ዙሮች') : (Number(n || 0).toLocaleString('en-US') + ' Rounds Played')
         };
     }
 
@@ -1653,7 +1655,7 @@
         const standing = lastMyStanding || {};
         const rankNum = Number(standing.rank);
         const rankText = Number.isFinite(rankNum) && rankNum > 0 ? ('#' + rankNum) : '—';
-        const played = Math.max(0, Number(standing.cardsPlayed) || 0);
+        const played = Math.max(0, Number(standing.roundsPlayed != null ? standing.roundsPlayed : standing.cardsPlayed) || 0);
         const label = document.getElementById('my-rank-label');
         const value = document.getElementById('my-rank-value');
         const cards = document.getElementById('my-rank-cards');
@@ -1674,7 +1676,8 @@
             if(data.success) {
                 if(data.leaderboard.length === 0) { content.innerHTML = `<div style="background:rgba(15,23,42,0.5); border-radius:12px; padding:15px; text-align:center; color:var(--text-gray);">እስካሁን አሸናፊ የለም</div>`; } 
                 else {
-                    const cardsLabel = (u) => `${Number(u.cardsPlayed != null ? u.cardsPlayed : u.won).toLocaleString('en-US', {maximumFractionDigits: 0})} Cards`;
+                    const copy = standingCopy();
+                    const cardsLabel = (u) => copy.listScore(u.roundsPlayed != null ? u.roundsPlayed : (u.cardsPlayed != null ? u.cardsPlayed : u.won));
                     let html = '<div class="rank-list">';
                     data.leaderboard.slice(0, 10).forEach((u, i) => {
                         const place = i + 1;
@@ -1695,18 +1698,24 @@
             const visibleTxs = (data.success && Array.isArray(data.txs))
                 ? data.txs.filter(tx => {
                     const kind = String(tx.type || '').toLowerCase().replace(/[\s-]+/g, '_');
-                    return kind === 'deposit' || kind === 'withdraw' || kind === 'win';
+                    const isWalletTx = kind === 'deposit' || kind === 'withdraw' || kind === 'win';
+                    return isWalletTx || kind === 'tournament_prize' || kind.indexOf('prize') !== -1;
                 })
                 : [];
             if(visibleTxs.length > 0) {
                 hc.innerHTML = '';
                 visibleTxs.forEach(tx => {
-                    let isCredit = tx.type === 'deposit' || tx.type === 'win';
+                    const kind = String(tx.type || '').toLowerCase();
+                    let isCredit = kind === 'deposit' || kind === 'win' || kind.indexOf('prize') !== -1;
                     let sign = isCredit ? '+' : '-'; 
                     let time = new Date(tx.date).toLocaleString();
-                    
-                    let statusColor = tx.status === 'Approved' ? '#34d399' : (tx.status === 'Pending' ? '#fbbf24' : '#ef4444');
-                    let statusText = tx.status === 'Approved' ? '✅ Approved' : (tx.status === 'Pending' ? '⏳ Pending' : '❌ Rejected');
+                    const rawStatus = String(tx.status == null ? '' : tx.status).trim();
+                    const statusText = rawStatus || 'Recorded';
+                    const statusKey = statusText.toLowerCase();
+                    let statusColor = '#e6d7a8';
+                    if (statusKey === 'approved' || statusKey === 'success' || statusKey === 'completed') statusColor = '#34d399';
+                    else if (statusKey === 'pending') statusColor = '#fbbf24';
+                    else if (statusKey === 'rejected' || statusKey === 'failed' || statusKey === 'declined') statusColor = '#ef4444';
 
                     let bonusStr = (tx.bonusGiven && tx.bonusGiven > 0) ? `<br><span style="color:var(--gold); font-size:11px; font-weight:bold;">+ ${tx.bonusGiven} ETB (Bonus)</span>` : '';
 

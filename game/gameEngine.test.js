@@ -2770,7 +2770,7 @@ test('tournament season lasts exactly 7 days and ranks by cards played', () => {
     assert.ok(/function adoptActiveRound/.test(html));
     assert.ok(/addEventListener\('online'/.test(html));
     assert.ok(/visibilitychange/.test(html));
-    assert.ok(/Cards Played/.test(html));
+    assert.ok(/Rounds Played/.test(html));
 });
 
 test('one card index belongs to one holder per round', () => {
