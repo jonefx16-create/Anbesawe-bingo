@@ -144,9 +144,9 @@
         #game-page .game-layout-container { flex-grow: 1; display: flex; min-height: 0; align-items: stretch; gap: 2%; }
         
         .master-board-wrapper { width: 45%; flex: 0 0 45%; display: flex; flex-direction: column; justify-content: center; min-height: 0;}
-        .mb-board { height: 100%; display: grid; grid-template-rows: auto repeat(15, minmax(0, 1fr)); grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; background: #1e293b; border: 1px solid #1e293b; border-radius: 4px; width: 100%; }
-        .mb-head { background: var(--faded-green); color: black; display: flex; align-items: center; justify-content: center; font-size: 2vh; font-weight: 900;}
-        .mb-cell { background: #111827; display: flex; align-items: center; justify-content: center; font-size: 2vh; font-weight: bold; transition: 0.2s; min-height: 0; overflow: hidden;}
+        .mb-board { height: 100%; display: grid; grid-template-rows: auto repeat(15, minmax(0, 1fr)); grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; background: #d4bc78; border: 1px solid #d4bc78; border-radius: 4px; width: 100%; }
+        .mb-head { background: var(--faded-green); color: #1a1408; display: flex; align-items: center; justify-content: center; font-size: 2vh; font-weight: 900;}
+        .mb-cell { background: #0c3326; color: #f6e7c1; display: flex; align-items: center; justify-content: center; font-size: 2vh; font-weight: bold; transition: 0.2s; min-height: 0; overflow: hidden;}
         
         .mb-cell.called { background: #22c55e !important; color: #ffffff !important; font-weight: 900; border: 1px solid #16a34a; box-shadow: inset 0 0 5px rgba(0,0,0,0.3);}
         .mb-cell.current { background: #059669 !important; color: white !important; font-weight: 900; z-index: 2; transform: scale(1.05); box-shadow: 0 0 15px #10b981; border: 2px solid white;}
@@ -183,9 +183,9 @@
         .live-stat-prize .live-stat-v { color: #2a1c08; font-size: 17px; }
         .live-sound { width: 46px; height: 46px; border-radius: 50%; border: 2px solid #d4bc78; background: radial-gradient(circle at 50% 40%, #1a5640, #0a3024); color: #f6e7c1; font-size: 18px; padding: 0; cursor: pointer; align-self: center; box-shadow: 0 0 10px rgba(212, 188, 120, 0.28); }
         #sound-toggle.live-sound { width: 28px; height: 28px; font-size: 13px; border-width: 1.5px; box-shadow: none; flex-shrink: 0; }
-        .mb-tools { display: flex; justify-content: center; margin-top: 5px; }
-        .mb-tools-cluster { position: relative; display: inline-flex; align-items: center; }
-        .mb-tools-cluster #sound-toggle { position: absolute; right: -6px; top: -8px; z-index: 2; }
+        .mb-tools { position: relative; display: flex; justify-content: center; align-items: center; width: 100%; margin-top: 5px; min-height: 32px; }
+        .mb-tools-cluster { display: inline-flex; align-items: center; }
+        .mb-tools #sound-toggle { position: absolute; right: 0; top: 50%; transform: translateY(-50%); z-index: 2; }
         #ticket-page .caller-box { height: auto; width: 58px; min-height: 52px; background: transparent; border: none; box-shadow: none; padding: 0; }
 
         /* 🟢 TICKETS PAGE STYLES 🟢 */
@@ -303,12 +303,15 @@
         .lobby-trio { display: flex; gap: 8px; align-items: stretch; }
         .lobby-trio .lobby-card { flex: 0 0 124px; }
         .lobby-spacer { flex: 1 1 auto; }
-        .dershe-box { border-color: #38bdf8; box-shadow: 0 0 15px rgba(56, 189, 248, 0.28), inset 0 0 0 1px rgba(56, 189, 248, 0.18); }
-        .dershe-box .nt-badge { color: #7dd3fc; background: rgba(56, 189, 248, 0.16); border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 4px; padding: 1px 6px; }
-        .dershe-box .nt-value { color: #38bdf8; text-shadow: 0 0 10px rgba(56, 189, 248, 0.45); }
-        .dershe-box .dershe-unit { color: #7dd3fc; font-size: 10px; }
+        .dershe-box { background: #d4bc78; border-color: #d4bc78; box-shadow: inset 0 0 0 1px rgba(246, 231, 193, 0.55); }
+        .dershe-box .nt-badge { color: #1a1408; background: transparent; border: none; border-radius: 4px; padding: 1px 6px; }
+        .dershe-box .nt-value { color: #1a1408; text-shadow: none; }
+        .dershe-box .dershe-unit { color: #1a1408; font-size: 10px; }
         .lobby-card { flex: 1; min-width: 0; height: 72px; margin: 0; flex-direction: column; justify-content: center; align-items: center; padding: 6px 4px; text-align: center; box-sizing: border-box; }
         .lobby-card .nt-badge, .lobby-card .nt-status { margin: 0 0 4px 0; font-size: 9px; line-height: 1.25; text-align: center; color: #e6d7a8; font-weight: 800; background: transparent; border: none; padding: 0 2px; }
+        .dershe-box.lobby-card .nt-badge,
+        .dershe-box.lobby-card .nt-value,
+        .dershe-box.lobby-card .dershe-unit { color: #1a1408; }
         #h-lbl-boost { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
         .bonus-amt { font-size: 20px; color: #e6c878; line-height: 1; min-height: 24px; display: flex; align-items: center; justify-content: center; }
         .bonus-glass { width: 16px; height: 22px; display: block; }
@@ -327,28 +330,28 @@
         /* Modals */
         .trx-modal-overlay, .pw-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(5px); z-index: 9999; display: none; flex-direction: column; justify-content: flex-end; }
         .pw-modal-overlay { justify-content: center; align-items: center; }
-        .trx-modal { background: #0f172a; width: 100%; border-radius: 25px 25px 0 0; padding: 20px 20px 30px 20px; box-sizing: border-box; transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1); max-height: 90vh; overflow-y: auto;}
+        .trx-modal { background: linear-gradient(180deg, #124e38, #07261c); width: 100%; border-radius: 25px 25px 0 0; border: 1px solid #d4bc78; border-bottom: none; padding: 20px 20px 30px 20px; box-sizing: border-box; transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1); max-height: 90vh; overflow-y: auto;}
         .trx-modal.show { transform: translateY(0); }
         .trx-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-        .trx-title { color: white; font-size: 18px; font-weight: 900; margin: 0; }
-        .trx-close { color: #64748b; font-size: 14px; cursor: pointer; font-weight: bold; background: none; border: none;}
-        .dep-banner { background: linear-gradient(90deg, rgba(217, 119, 6, 0.15), rgba(180, 83, 9, 0.15)); border: 1px solid rgba(217, 119, 6, 0.4); border-radius: 12px; padding: 15px; margin-bottom: 20px; display: flex; gap: 10px; align-items: center; }
+        .trx-title { color: #f6e7c1; font-size: 18px; font-weight: 900; margin: 0; }
+        .trx-close { color: #e6d7a8; font-size: 14px; cursor: pointer; font-weight: bold; background: none; border: none;}
+        .trx-label { color: #e6d7a8; font-size: 12px; font-weight: 800; display: block; margin-bottom: 6px; }
         .bank-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
-        .bank-btn { display: flex; align-items: center; justify-content: center; gap: 8px; background: #1e293b; color: white; border: 1px solid #334155; padding: 12px; border-radius: 10px; font-size: 13px; font-weight: bold; cursor: pointer; transition: 0.3s;}
-        .bank-btn.active { background: white; color: black; border-color: white; transform: scale(1.05); }
+        .bank-btn { display: flex; align-items: center; justify-content: center; gap: 8px; background: #0c3326; color: #f7f1df; border: 1px solid #7a6844; padding: 12px; border-radius: 10px; font-size: 13px; font-weight: bold; cursor: pointer; transition: 0.3s;}
+        .bank-btn.active { background: #d4bc78; color: #1a1408; border-color: #d4bc78; transform: scale(1.05); }
         .bank-btn .pay-logo-svg { width: 112px; height: 30px; display: block; }
-        .pay-guide { background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.4); border-radius: 14px; padding: 12px 12px 8px; margin-bottom: 14px; color: #fde047; text-align: left; }
-        .pay-guide h4 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.6px; color: #fde68a; text-transform: uppercase; }
+        .pay-guide { background: #d4bc78; border: 1px solid #f6e7c1; border-radius: 14px; padding: 12px 12px 8px; margin-bottom: 14px; color: #1a1408; text-align: left; }
+        .pay-guide h4 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.6px; color: #1a1408; text-transform: uppercase; }
         .pay-guide ol { margin: 0; padding-left: 18px; font-size: 12px; line-height: 1.45; }
         .pay-guide li { margin-bottom: 6px; }
         .pay-guide p { margin: 0; font-size: 12px; line-height: 1.5; }
-        .pay-note { font-size: 11px; color: #fde047; background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.4); border-radius: 10px; padding: 8px 10px; margin-bottom: 14px; line-height: 1.45; }
-        .trx-copy-box { background: #020617; border: 1px solid #1e293b; padding: 15px; border-radius: 10px; margin-bottom: 20px; display: none; justify-content: space-between; align-items: center;}
+        .pay-note { font-size: 11px; color: #1a1408; background: #d4bc78; border: 1px solid #f6e7c1; border-radius: 10px; padding: 8px 10px; margin-bottom: 14px; line-height: 1.45; }
+        .trx-copy-box { background: #07261c; border: 1px solid #d4bc78; padding: 15px; border-radius: 10px; margin-bottom: 20px; display: none; justify-content: space-between; align-items: center;}
         .trx-copy-box.show { display: flex; }
         @keyframes popIn { 0% { transform: scale(0.95); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
         .pop-anim { animation: popIn 0.3s ease-out; }
         
-        .trx-input, .pw-input { width: 100%; background: #020617; border: 1px solid #1e293b; color: white; padding: 15px; border-radius: 10px; box-sizing: border-box; margin-bottom: 4px; font-size: 14px;}
+        .trx-input, .pw-input { width: 100%; background: #07261c; border: 1px solid #7a6844; color: #f7f1df; padding: 15px; border-radius: 10px; box-sizing: border-box; margin-bottom: 4px; font-size: 14px;}
         .trx-submit-btn { background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: white; font-weight: 900; width: 100%; padding: 16px; border-radius: 12px; border: none; font-size: 18px; cursor: pointer;}
         .trx-submit-btn.red-btn { background: linear-gradient(135deg, #ef4444, #b91c1c); }
         .pw-modal { background: #131b2f; border-radius: 20px; padding: 30px 25px; width: 85%; max-width: 350px; border: 1px solid #1e293b;}
@@ -417,10 +420,6 @@
 <div id="dep-modal-overlay" class="trx-modal-overlay" onclick="closeDepositModal(event)">
     <div id="dep-modal" class="trx-modal" onclick="event.stopPropagation()">
         <div class="trx-header"><button class="trx-close" onclick="closeDepositModal()">Close</button><h3 class="trx-title" id="dep-title">Deposit Funds</h3><span style="width:40px;"></span></div>
-        <div class="dep-banner">
-            <div class="dep-banner-icon">🔥</div>
-            <div class="dep-banner-text" id="dynamic-dep-banner">ልዩ ስጦታ<br>ከ 100 ብር ጀምሮ ገቢ ሲያደርጉ ተጨማሪ 20% ጉርሻ ያግኙ!</div>
-        </div>
         
         <span class="trx-label">ባንክ ይምረጡ</span>
         <div class="bank-grid" id="dep-bank-grid">
@@ -438,14 +437,14 @@
         </div>
         <div id="dep-copy-box" class="trx-copy-box show">
             <div>
-                <small style="color:#64748b; font-size:10px;">Account Name:</small><br><b id="m-dep-name" style="font-size:13px; color:white;">YOUR_ACCOUNT_NAME</b><br>
-                <b id="m-dep-acc" style="font-size:18px; color:var(--cyan); font-family:monospace; margin-top:3px; display:block;">YOUR_PHONE_NUMBER</b>
+                <small style="color:#e6d7a8; font-size:10px;">Account Name:</small><br><b id="m-dep-name" style="font-size:13px; color:#f7f1df;">YOUR_ACCOUNT_NAME</b><br>
+                <b id="m-dep-acc" style="font-size:18px; color:#d4bc78; font-family:monospace; margin-top:3px; display:block;">YOUR_PHONE_NUMBER</b>
             </div>
-            <button style="background: #1e293b; border: none; color: white; padding: 8px 15px; border-radius: 8px; font-weight: bold; cursor: pointer;" onclick="copyModalNumber('m-dep-acc')">Copy</button>
+            <button style="background: #d4bc78; border: none; color: #1a1408; padding: 8px 15px; border-radius: 8px; font-weight: bold; cursor: pointer;" onclick="copyModalNumber('m-dep-acc')">Copy</button>
         </div>
         <span class="trx-label">መጠን (ብር)</span>
         <input type="number" id="m-dep-amt" class="trx-input" placeholder="">
-        <span style="color: #475569; font-size: 10px; display: block; margin-bottom: 20px;">Min: 50 ETB | Max: 100,000 ETB</span>
+        <span style="color: #cbbd96; font-size: 10px; display: block; margin-bottom: 20px;">Min: 50 ETB | Max: 100,000 ETB</span>
         
         <span class="trx-label" id="lbl-dep-sms">የከፈሉበት ማረጋገጫ (SMS)</span>
         <textarea id="m-dep-sms" class="trx-input" style="height: 60px; resize: none; margin-bottom: 5px;" placeholder="ከባንክ የተላከሎትን SMS በሙሉ እዚህ Paste ያድርጉ (ትክክለኛ የከፈሉበትን ደረሰኝ)"></textarea>
@@ -471,12 +470,12 @@
         
         <span class="trx-label">ወጪ የሚደረግበት ስልክ ቁጥር (የተመዘገቡበት)</span>
 
-        <input type="tel" id="m-wit-phone" class="trx-input disabled-input" readonly style="opacity:0.6; pointer-events:none; background: #111827;">
+        <input type="tel" id="m-wit-phone" class="trx-input disabled-input" readonly style="opacity:0.7; pointer-events:none; background: #07261c;">
         
         <span style="display: block; margin-bottom: 10px;">&nbsp;</span>
         <span class="trx-label">መጠን (ብር)</span>
         <input type="number" id="m-wit-amt" class="trx-input" placeholder="">
-        <span style="color: #475569; font-size: 10px; display: block; margin-bottom: 25px;">Min: 50 ETB | Max: 300,000 ETB</span>
+        <span style="color: #cbbd96; font-size: 10px; display: block; margin-bottom: 25px;">Min: 50 ETB | Max: 300,000 ETB</span>
         <button class="trx-submit-btn red-btn" onclick="processNewWithdraw()" id="m-wit-btn">ላክ</button>
     </div>
 </div>
@@ -769,8 +768,8 @@
                 <button id="t-btn-mb" onclick="toggleTicketMasterBoard()" style="background: rgba(10, 48, 36, 0.92); border: 1px solid #c6a85a; color: #f3e6c0; border-radius: 999px; padding: 8px 22px 8px 16px; font-size: 14px; box-shadow: inset 0 0 0 1px rgba(212,188,120,0.15); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
                     👁️ <span id="t-btn-mb-txt">ሙሉ ቦርድ እይ (Master Board)</span> <span id="mb-toggle-arrow" style="font-size: 12px; color: var(--faded-green);">▼</span>
                 </button>
-                <button type="button" id="sound-toggle" class="live-sound" onclick="toggleSound()" aria-label="Mute">🔊</button>
             </div>
+            <button type="button" id="sound-toggle" class="live-sound" onclick="toggleSound()" aria-label="Mute">🔊</button>
         </div>
         
         <p style="text-align: center; font-size: 12px; color: var(--text-gray); margin: 5px 0 0 0;" id="t-info">እስካሁን ካርቴላ አልገዙም</p>
@@ -1823,10 +1822,12 @@
         let lblSelect = document.getElementById('h-lbl-select');
         if(lblSelect) lblSelect.innerText = isAm ? `ካርቴላ ይምረጡ (${currentTicketPrice} ብር)` : `Select Tickets (${currentTicketPrice} ETB)`;
 
-        let bannerTextAm = data.depBannerTextAm || "ልዩ ስጦታ<br>ከ 100 ብር ጀምሮ ገቢ ሲያደርጉ ተጨማሪ 20% ጉርሻ ያግኙ!";
-        let bannerTextEn = data.depBannerTextEn || "Special Gift<br>Get 20% bonus when you deposit 100 ETB or more!";
         let dynBanner = document.getElementById('dynamic-dep-banner');
-        if(dynBanner) { dynBanner.innerHTML = isAm ? bannerTextAm.replace(/\n/g, '<br>') : bannerTextEn.replace(/\n/g, '<br>'); }
+        if(dynBanner) {
+            let bannerTextAm = data.depBannerTextAm || "";
+            let bannerTextEn = data.depBannerTextEn || "";
+            dynBanner.innerHTML = (isAm ? bannerTextAm : bannerTextEn).replace(/\n/g, '<br>');
+        }
         let witFreshAm = "ገንዘብ የሚወጣው <b>የተመዘገቡበት ስልክ ቁጥር</b> ላይ ብቻ ነው። ባንኩን ይምረጡ፣ መጠኑን ያስገቡ፣ ከዚያ ላክን ይጫኑ።";
         let witFreshEn = "Money can be withdrawn only to the <b>phone number you registered with</b>. Choose a bank, enter the amount, then tap Send.";
         let witRawAm = data.witBannerTextAm || "";
@@ -2260,15 +2261,15 @@
 
     function buildMasterBoard() {
         const board = document.getElementById('master-board'); board.innerHTML = '';
-        for(let c=0; c<5; c++) { let h = document.createElement('div'); h.className = 'mb-head'; h.style.background = bColors[c]; h.innerText = bHeads[c]; board.appendChild(h); }
-        for(let r=1; r<=15; r++) { for(let c=0; c<5; c++) { let num = r + (c * 15); let d = document.createElement('div'); d.className = 'mb-cell'; d.id = 'mb-' + num; d.innerText = num; d.style.color = bColors[c]; board.appendChild(d); } }
+        for(let c=0; c<5; c++) { let h = document.createElement('div'); h.className = 'mb-head'; h.style.background = kColors[c]; h.style.color = '#f7f1df'; h.innerText = bHeads[c]; board.appendChild(h); }
+        for(let r=1; r<=15; r++) { for(let c=0; c<5; c++) { let num = r + (c * 15); let d = document.createElement('div'); d.className = 'mb-cell'; d.id = 'mb-' + num; d.innerText = num; d.style.color = '#f6e7c1'; board.appendChild(d); } }
     }
 
     function buildTicketMasterBoard() {
         const tBoard = document.getElementById('ticket-master-board');
         if(!tBoard) return;
         tBoard.innerHTML = '';
-        for(let c=0; c<5; c++) { let h = document.createElement('div'); h.className = 'mb-head'; h.style.background = bColors[c]; h.innerText = bHeads[c]; tBoard.appendChild(h); }
+        for(let c=0; c<5; c++) { let h = document.createElement('div'); h.className = 'mb-head'; h.style.background = kColors[c]; h.style.color = '#f7f1df'; h.innerText = bHeads[c]; tBoard.appendChild(h); }
         for(let r=1; r<=15; r++) { 
             for(let c=0; c<5; c++) { 
                 let num = r + (c * 15); 
@@ -2276,7 +2277,7 @@
                 d.className = 'mb-cell'; 
                 d.id = 'tmb-' + num; 
                 d.innerText = num; 
-                d.style.color = bColors[c]; 
+                d.style.color = '#f6e7c1'; 
                 tBoard.appendChild(d); 
             } 
         }

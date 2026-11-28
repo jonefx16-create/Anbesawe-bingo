@@ -18,6 +18,9 @@ assert.ok(!lobby.includes('id="boost-box-wrapper"'), 'dershe bonus card is remov
 assert.ok(!lobby.includes('የደራሽ ቦነስ'), 'dershe bonus label is gone');
 assert.ok(lobby.includes('class="lobby-spacer"'), 'the middle of the lobby row stays open');
 assert.ok(lobby.includes('dershe-box'), 'the prize box sits in the corner');
+assert.ok(html.includes('.dershe-box { background: #d4bc78'), 'the prize box uses the AM gold');
+assert.ok(!html.includes('ከ 100 ብር ጀምሮ'), 'the 100 birr deposit notice is gone');
+assert.ok(!html.includes('id="dynamic-dep-banner"'), 'the deposit announcement is removed');
 assert.ok(lobby.includes('id="h-lbl-derash"'), 'the prize label remains');
 assert.strictEqual((lobby.match(/class="new-timer-box lobby-card/g) || []).length, 2, 'timer and prize are the only lobby cards');
 
