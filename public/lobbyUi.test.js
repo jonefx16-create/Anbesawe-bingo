@@ -14,12 +14,18 @@ function between(source, start, end) {
 }
 
 const lobby = between(html, 'class="lobby-trio"', 'grid-subtitle-row');
-assert.ok(lobby.includes('id="boost-box-wrapper"'), 'dershe bonus card is in the lobby row');
-assert.ok(lobby.includes('የደራሽ ቦነስ በቅርቡ ይጠብቁ'), 'dershe bonus label is visible');
-assert.ok(lobby.includes('class="bonus-glass"'), 'dershe bonus shows the hourglass');
-assert.ok(!lobby.includes('pulse-bonus-box'), 'waiting bonus card stays visible instead of pulsing away');
-assert.ok(!lobby.includes('grayscale'), 'waiting bonus card is not faded out');
-assert.strictEqual((lobby.match(/class="new-timer-box lobby-card"/g) || []).length, 3, 'timer, prize, and bonus share one row');
+assert.ok(lobby.includes('class="lobby-open"'), 'middle of the lobby row stays open');
+assert.ok(lobby.includes('prize-corner'), 'dershe prize sits in the corner');
+assert.ok(lobby.includes('id="h-lbl-derash"'), 'dershe label remains on the prize card');
+assert.ok(!lobby.includes('የደራሽ ቦነስ'), 'bonus reached text is gone from the lobby');
+assert.ok(!lobby.includes('boost-box-wrapper'), 'bonus card is no longer in the lobby row');
+assert.ok(html.includes('const TOTAL_CARDS = 550'), 'the lobby offers 550 kartelas');
+assert.ok(html.includes('for (let i = 1; i <= TOTAL_CARDS; i++)'), 'the card grid uses the 550 count');
+assert.ok(html.includes('minimum-scale=1') && html.includes('user-scalable=no'), 'viewport zoom is locked');
+assert.ok(html.includes('id="sound-toggle" class="live-sound corner-sound"'), 'speaker sits in the corner');
+assert.ok(!html.includes('id="prof-played"') && !html.includes('id="prof-won"'), 'profile stat boxes are removed');
+assert.ok(!html.includes('id="dynamic-dep-banner"') && !html.includes('id="dynamic-wit-banner"') && !html.includes('id="static-dep-warning"'), 'wallet notices are removed');
+assert.ok(html.includes('.mb-cell { background: #0b2e22;'), 'master board cells use the theme color');
 
 assert.ok(html.includes("const kColors = ['#8a6430', '#1c6344', '#a07d38', '#124e38', '#c6a15a']"), 'kartela palette matches the emerald and gold theme');
 const tickets = between(html, 'function renderConfirmedTickets', 'function buildMasterBoard');

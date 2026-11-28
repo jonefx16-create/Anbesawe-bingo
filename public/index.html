@@ -2,12 +2,14 @@
 <html lang="am">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
     <title>AMAR BINGO - LIVE ULTIMATE</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         :root { --bg-dark: #07261c; --panel: #0e3a2c; --faded-green: #d4bc78; --border-color: #7a6844; --orange: #d4924a; --text-gray: #d4cba8; --white: #f7f1df; --blue: #3e8f6e; --cyan: #e6d7a8; --gold: #e0c98a; --purple: #b08968; --red: #c45656;}
+        html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
         body { background-color: var(--bg-dark); color: var(--white); font-family: 'Segoe UI', Roboto, sans-serif; margin: 0; padding-bottom: 80px; overflow-x: hidden; background-image: linear-gradient(118deg, rgba(198,168,90,0.09) 1px, transparent 1px), linear-gradient(62deg, rgba(198,168,90,0.06) 1px, transparent 1px); background-size: 78px 78px, 110px 110px; }
+        input, textarea, select { font-size: 16px; }
         .page { display: none; padding: 10px; animation: fadeIn 0.3s; }
         .active-page { display: block; }
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -127,9 +129,9 @@
         #game-page .game-layout-container { flex-grow: 1; display: flex; min-height: 0; align-items: stretch; gap: 2%; }
         
         .master-board-wrapper { width: 45%; flex: 0 0 45%; display: flex; flex-direction: column; justify-content: center; min-height: 0;}
-        .mb-board { height: 100%; display: grid; grid-template-rows: auto repeat(15, minmax(0, 1fr)); grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; background: #1e293b; border: 1px solid #1e293b; border-radius: 4px; width: 100%; }
-        .mb-head { background: var(--faded-green); color: black; display: flex; align-items: center; justify-content: center; font-size: 2vh; font-weight: 900;}
-        .mb-cell { background: #111827; display: flex; align-items: center; justify-content: center; font-size: 2vh; font-weight: bold; transition: 0.2s; min-height: 0; overflow: hidden;}
+        .mb-board { height: 100%; display: grid; grid-template-rows: auto repeat(15, minmax(0, 1fr)); grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; background: #6e5a32; border: 1px solid #c6a85a; border-radius: 4px; width: 100%; }
+        .mb-head { background: #14543c; color: #f6e7c1; display: flex; align-items: center; justify-content: center; font-size: 2vh; font-weight: 900;}
+        .mb-cell { background: #0b2e22; color: #f3e6c0; display: flex; align-items: center; justify-content: center; font-size: 2vh; font-weight: bold; transition: 0.2s; min-height: 0; overflow: hidden;}
         
         .mb-cell.called { background: #e0c16a !important; color: #1a1408 !important; font-weight: 900; border: 1px solid #a8843a; box-shadow: none;}
         .mb-cell.current { background: #f6e7c1 !important; color: #1a1408 !important; font-weight: 900; z-index: 2; transform: scale(1.05); box-shadow: 0 0 8px rgba(224, 193, 106, 0.9); border: 2px solid #fff6d8;}
@@ -157,42 +159,52 @@
         .history-top-bar { display: flex; gap: 8px; overflow-x: auto; padding: 8px 10px; background: rgba(8, 40, 30, 0.72); border: 1px solid #7a6844; border-radius: 28px; box-shadow: inset 0 0 0 1px rgba(212, 188, 120, 0.15); align-items: center; scrollbar-width: none; flex-shrink: 0; min-height: 52px;}
         .history-top-bar::-webkit-scrollbar { display: none; }
         .hist-top-ball { min-width: 42px; height: 42px; border-radius: 50%; border: 2px solid #d4bc78; background: rgba(12, 51, 38, 0.95); color: #f3e6c0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; box-shadow: inset 0 0 0 1px rgba(212, 188, 120, 0.35); flex-shrink: 0;}
-        .live-stat-row { display: grid; grid-template-columns: 1.15fr 46px 1fr 1.15fr; gap: 6px; align-items: stretch; margin: 6px 0 8px; }
+        .live-stat-row { display: grid; grid-template-columns: 1.15fr 1fr 1.15fr; gap: 6px; align-items: stretch; margin: 6px 0 8px; }
         .live-stat { background: rgba(10, 48, 36, 0.92); border: 1px solid #c6a85a; border-radius: 12px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; text-align: center; box-shadow: inset 0 0 0 1px rgba(212, 188, 120, 0.12); }
         .live-stat-k { color: #e6d7a8; font-size: 9px; font-weight: 800; letter-spacing: 0.2px; line-height: 1.15; }
         .live-stat-v { color: #f7f1df; font-size: 15px; font-weight: 900; margin-top: 2px; line-height: 1; }
         .live-stat-prize .live-stat-v { color: #e6c878; }
-        .live-sound { width: 46px; height: 46px; border-radius: 50%; border: 2px solid #d4bc78; background: radial-gradient(circle at 50% 40%, #1a5640, #0a3024); color: #f6e7c1; font-size: 18px; padding: 0; cursor: pointer; align-self: center; box-shadow: 0 0 10px rgba(212, 188, 120, 0.28); }
+        .live-sound { width: 42px; height: 42px; border-radius: 50%; border: 2px solid #d4bc78; background: radial-gradient(circle at 50% 40%, #1a5640, #0a3024); color: #f6e7c1; font-size: 18px; padding: 0; cursor: pointer; box-shadow: 0 0 10px rgba(212, 188, 120, 0.28); }
+        .corner-sound { position: absolute; top: 4px; right: 4px; z-index: 30; }
         #ticket-page .caller-box { height: auto; width: 58px; min-height: 52px; background: transparent; border: none; box-shadow: none; padding: 0; }
 
         /* 🟢 TICKETS PAGE STYLES 🟢 */
-        #ticket-page.active-page { display: flex !important; flex-direction: column; height: calc(100svh - 60px); overflow: hidden; padding: 8px; box-sizing: border-box; }
+        body:has(#ticket-page.active-page) { display: flex; flex-direction: column; height: 100svh; overflow: hidden; padding-bottom: 64px; box-sizing: border-box; }
+        #ticket-page.active-page { display: flex !important; flex-direction: column; flex: 1 1 auto; height: auto; min-height: 0; overflow: hidden; padding: 8px; box-sizing: border-box; }
         
         .ticket-top-section { flex-shrink: 0; display: flex; flex-direction: column; gap: 4px; margin-bottom: 4px; position: relative;}
         
-        .t-page-badges-container { position: absolute; top: 0; right: 5px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; z-index: 10; }
+        .t-page-badges-container { position: absolute; top: 0; right: 52px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; z-index: 10; }
         .t-badge-box { background: transparent; display: flex; align-items: center; gap: 5px; }
         .t-badge-box span { font-size: 9px; color: var(--text-gray); font-weight: bold; text-transform: uppercase; }
         .t-badge-box b { font-size: 12px; color: var(--white); font-family: monospace; }
         .t-badge-box.prize-b { background: rgba(212, 188, 120, 0.12); border: 1px solid #c6a85a; border-radius: 8px; padding: 2px 6px; box-shadow: none; }
         .t-badge-box.prize-b b { color: #e6c878; }
 
-        #ticket-mb-container { display: none; width: 85%; max-width: 320px; margin: 0 auto 6px auto; flex: 0 0 24vh; min-height: 0; }
+        #ticket-mb-container { display: none; width: 100%; max-width: none; margin: 0 auto 4px auto; flex: 0 0 16vh; height: 16vh; max-height: 148px; min-height: 0; }
         #ticket-page.show-mb #ticket-mb-container { display: flex; flex-direction: column; }
+        #ticket-page.show-mb .ticket-top-section { gap: 2px; margin-bottom: 2px; }
+        #ticket-page.show-mb #t-page-title { font-size: 15px; margin-bottom: 0; }
+        #ticket-page.show-mb #t-info { display: none; }
+        #ticket-page.show-mb .live-stat { padding: 4px 2px; }
+        #ticket-page.show-mb .live-stat-row { margin: 2px 0 4px; }
+        #ticket-page.show-mb .history-top-bar { min-height: 40px; padding-top: 4px; padding-bottom: 4px; }
+        #ticket-page.show-mb #t-btn-mb { padding: 5px 12px; font-size: 12px; }
         
         #ticket-master-board { height: 100%; }
         #ticket-master-board .mb-head { font-size: 1.2vh; padding: 1px 0; min-height: 0;}
         #ticket-master-board .mb-cell { font-size: 1.4vh; line-height: 1; min-height: 0; padding: 0;}
         
-        #ticket-list { flex-grow: 1; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; width: 100%; box-sizing: border-box; overflow: hidden; align-content: start; min-height: 0; padding-bottom: 4px; padding-top: 4px;}
-        #ticket-page.show-mb #ticket-list { grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 6px; } 
+        #ticket-list { flex-grow: 1; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; width: 100%; box-sizing: border-box; overflow: hidden; align-content: stretch; min-height: 0; padding-bottom: 4px; padding-top: 4px;}
+        #ticket-page.show-mb #ticket-list { flex: 1 1 auto; grid-template-rows: none; grid-auto-rows: minmax(0, 1fr); gap: 6px; align-content: stretch; }
+        #ticket-page.show-mb #ticket-list:has(.t-card:only-child) { grid-template-columns: minmax(0, 1fr); }
 
         .t-card { background: #0c3326; color: #f7f1df; border-radius: 8px; padding: 4px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); border: 2px solid #c6a85a; display: flex; flex-direction: column; box-sizing: border-box; min-height: 0; height: 100%;}
-        #ticket-page.show-mb .t-card { padding: 3px; border-radius: 6px; border-width: 1px;}
+        #ticket-page.show-mb .t-card { padding: 4px; border-radius: 8px; border-width: 2px; min-height: 0; height: 100%; }
 
         .t-grid { display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 1px; background: #8d7344; flex-grow: 1; min-height: 0;}
         .t-cell { background: #f6efd8; color: #1a1408; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: clamp(8px, 1.8vh, 16px); min-height: 0;}
-        #ticket-page.show-mb .t-cell { font-size: clamp(7px, 1.5vh, 12px); }
+        #ticket-page.show-mb .t-cell { font-size: clamp(11px, 2vh, 15px); }
         
         .t-cell.marked { background: #d4bc78 !important; color: #1a1408 !important;}
 
@@ -246,16 +258,16 @@
         .prof-tabs { display:flex; gap:8px; margin-bottom:12px; }
         .prof-tab-btn { flex:1; display:block; background:#111827; color:#e2e8f0; border:1px solid #fbbf24; border-radius:8px; padding:12px 6px; font-size:13px; font-weight:900; cursor:pointer; }
         .prof-tab-btn.active { color:#0b111a; background:var(--faded-green); border-color:var(--faded-green); }
-        .hist-round-card { background:linear-gradient(180deg,#111827,#0b111a); border:1px solid var(--border-color); border-radius:12px; padding:12px; margin-bottom:10px; text-align:left; }
+        .hist-round-card { background: rgba(10, 48, 36, 0.92); border:1px solid #c6a85a; border-radius:12px; padding:12px; margin-bottom:10px; text-align:left; box-shadow: inset 0 0 0 1px rgba(212, 188, 120, 0.12); }
         .hist-won-badge { text-align:right; line-height:1.15; flex-shrink:0; }
-        .hist-won-amount { display:block; color:#4ade80; font-weight:900; font-size:13px; }
-        .hist-won-split { display:block; margin-top:3px; font-size:10px; color:#94a3b8; font-weight:700; }
+        .hist-won-amount { display:block; color:#e6c878; font-weight:900; font-size:13px; }
+        .hist-won-split { display:block; margin-top:3px; font-size:10px; color:#e6d7a8; font-weight:700; }
         .hist-lost-badge { text-align:right; line-height:1.15; flex-shrink:0; }
-        .hist-lost-label { display:block; color:#f87171; font-weight:900; font-size:13px; }
-        .hist-lines-needed { display:block; margin-top:3px; font-size:10px; color:#fca5a5; font-weight:700; }
-        .hist-round-time { margin-top:6px; font-size:11px; color:#e2e8f0; font-weight:700; letter-spacing:0.2px; }
-        .hist-num { display:inline-flex; min-width:22px; height:22px; align-items:center; justify-content:center; border-radius:50%; font-size:10px; font-weight:800; margin:2px; background:#1e293b; color:#cbd5e1; }
-        .hist-num.match { background:#16a34a; color:white; box-shadow:0 0 8px rgba(34,197,94,.6); }
+        .hist-lost-label { display:block; color:#f0c2c2; font-weight:900; font-size:13px; }
+        .hist-lines-needed { display:block; margin-top:3px; font-size:10px; color:#e7c2a8; font-weight:700; }
+        .hist-round-time { margin-top:6px; font-size:11px; color:#e6d7a8; font-weight:700; letter-spacing:0.2px; }
+        .hist-num { display:inline-flex; min-width:22px; height:22px; align-items:center; justify-content:center; border-radius:50%; font-size:10px; font-weight:800; margin:2px; background:#0c3326; color:#f3e6c0; border:1px solid #7a6844; }
+        .hist-num.match { background:#d4bc78; color:#1a1408; border-color:#f6e7c1; box-shadow:0 0 8px rgba(212,188,120,.55); }
         .prof-avatar-circle { width: 50px; height: 50px; background: linear-gradient(135deg, var(--faded-green), #059669); border-radius: 50%; margin: 0 auto 8px auto; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 900; color: #000; box-shadow: 0 4px 10px rgba(74, 222, 128, 0.4);}
         .prof-list-btn { background: transparent; border: none; border-bottom: 1px solid rgba(198, 168, 90, 0.28); color: #f7f1df; padding: 13px 14px; border-radius: 0; margin: 0; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-size: 13px; font-weight: 800; width: 100%; box-sizing: border-box; text-align: left;}
         .prof-actions { background: rgba(10, 48, 36, 0.92); border: 1px solid #c6a85a; border-radius: 14px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(212, 188, 120, 0.12); }
@@ -264,7 +276,10 @@
         .prof-list-btn.logout { color: #f0c2c2; }
         .prof-chev { color: #e6d7a8; font-size: 16px; font-weight: 700; }
         .lobby-trio { display: flex; gap: 8px; align-items: stretch; }
-        .lobby-card { flex: 1; min-width: 0; height: 86px; margin: 0; flex-direction: column; justify-content: center; align-items: center; padding: 8px 4px; text-align: center; box-sizing: border-box; }
+        .lobby-open { flex: 1; min-width: 12px; }
+        .lobby-card { flex: 0 0 118px; min-width: 0; height: 86px; margin: 0; flex-direction: column; justify-content: center; align-items: center; padding: 8px 4px; text-align: center; box-sizing: border-box; }
+        .prize-corner { flex: 0 0 118px; background: linear-gradient(180deg, #ffe7a3 0%, #fbbf24 48%, #d4a017 100%); border-color: #fbbf24; box-shadow: 0 0 16px rgba(251, 191, 36, 0.55), inset 0 0 0 1px rgba(255, 246, 216, 0.75); }
+        .prize-corner .nt-badge, .prize-corner .nt-value, .prize-corner span { color: #1a1408 !important; }
         .lobby-card .nt-badge, .lobby-card .nt-status { margin: 0 0 4px 0; font-size: 9px; line-height: 1.25; text-align: center; color: #e6d7a8; font-weight: 800; background: transparent; border: none; padding: 0 2px; }
         #h-lbl-boost { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
         .bonus-amt { font-size: 20px; color: #e6c878; line-height: 1; min-height: 24px; display: flex; align-items: center; justify-content: center; }
@@ -276,33 +291,34 @@
         .wallet-unit { font-size: 12px; color: #e6d7a8; font-family: inherit; margin-left: 4px; }
         .wallet-actions { display: flex; }
         .wallet-action { border-radius: 999px; padding: 10px 16px; font-size: 12px; font-weight: 800; cursor: pointer; }
-        .wallet-action.deposit { background: linear-gradient(180deg, #e6c878, #b8923e); color: #1a1408; border: 1px solid #f6e7c1; }
-        .wallet-action.withdraw { background: transparent; color: #f6e7c1; border: 1px solid #c6a85a; }
+        .wallet-action.deposit { background: linear-gradient(180deg, #ffe7a3, #fbbf24 55%, #d4a017); color: #1a1408; border: 1px solid #fff1c2; }
+        .wallet-action.withdraw { background: linear-gradient(180deg, #1f6b4a, #0c3326); color: #f6e7c1; border: 1px solid #e6c878; }
         .wallet-history { margin-top: 22px; padding: 0 4px 12px; }
         .wallet-history h4 { color: #e6d7a8; font-size: 13px; border-bottom: 1px solid #7a6844; padding-bottom: 8px; margin: 0 0 12px; }
         
         /* Modals */
         .trx-modal-overlay, .pw-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(5px); z-index: 9999; display: none; flex-direction: column; justify-content: flex-end; }
         .pw-modal-overlay { justify-content: center; align-items: center; }
-        .trx-modal { background: #0f172a; width: 100%; border-radius: 25px 25px 0 0; padding: 20px 20px 30px 20px; box-sizing: border-box; transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1); max-height: 90vh; overflow-y: auto;}
+        .trx-modal { background: #0c3326; border-top: 1px solid #c6a85a; width: 100%; border-radius: 25px 25px 0 0; padding: 20px 20px 30px 20px; box-sizing: border-box; transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1); max-height: 90vh; overflow-y: auto;}
         .trx-modal.show { transform: translateY(0); }
         .trx-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-        .trx-title { color: white; font-size: 18px; font-weight: 900; margin: 0; }
+        .trx-title { color: #e6c878; font-size: 18px; font-weight: 900; margin: 0; }
         .trx-close { color: #64748b; font-size: 14px; cursor: pointer; font-weight: bold; background: none; border: none;}
         .dep-banner { background: linear-gradient(90deg, rgba(217, 119, 6, 0.15), rgba(180, 83, 9, 0.15)); border: 1px solid rgba(217, 119, 6, 0.4); border-radius: 12px; padding: 15px; margin-bottom: 20px; display: flex; gap: 10px; align-items: center; }
         .bank-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
-        .bank-btn { display: flex; align-items: center; justify-content: center; gap: 8px; background: #1e293b; color: white; border: 1px solid #334155; padding: 12px; border-radius: 10px; font-size: 13px; font-weight: bold; cursor: pointer; transition: 0.3s;}
-        .bank-btn.active { background: white; color: black; border-color: white; transform: scale(1.05); }
+        .trx-label { color: #e6d7a8; font-size: 12px; font-weight: 800; display: block; margin-bottom: 6px; }
+        .bank-btn { display: flex; align-items: center; justify-content: center; gap: 8px; background: #0a3024; color: #f6e7c1; border: 1px solid #7a6844; padding: 12px; border-radius: 10px; font-size: 13px; font-weight: bold; cursor: pointer; transition: 0.3s;}
+        .bank-btn.active { background: linear-gradient(180deg, #ffe7a3, #fbbf24 55%, #d4a017); color: #1a1408; border-color: #fbbf24; transform: scale(1.05); }
         .bank-logo { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 900; }
         .logo-tb { background: #00b0f0; color: white; } .logo-cbe { background: #502179; color: #fdb913; font-size: 9px;}
-        .trx-copy-box { background: #020617; border: 1px solid #1e293b; padding: 15px; border-radius: 10px; margin-bottom: 20px; display: none; justify-content: space-between; align-items: center;}
+        .trx-copy-box { background: #07261c; border: 1px solid #c6a85a; padding: 15px; border-radius: 10px; margin-bottom: 20px; display: none; justify-content: space-between; align-items: center;}
         .trx-copy-box.show { display: flex; }
         @keyframes popIn { 0% { transform: scale(0.95); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
         .pop-anim { animation: popIn 0.3s ease-out; }
         
-        .trx-input, .pw-input { width: 100%; background: #020617; border: 1px solid #1e293b; color: white; padding: 15px; border-radius: 10px; box-sizing: border-box; margin-bottom: 4px; font-size: 14px;}
-        .trx-submit-btn { background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: white; font-weight: 900; width: 100%; padding: 16px; border-radius: 12px; border: none; font-size: 18px; cursor: pointer;}
-        .trx-submit-btn.red-btn { background: linear-gradient(135deg, #ef4444, #b91c1c); }
+        .trx-input, .pw-input { width: 100%; background: #07261c; border: 1px solid #7a6844; color: #f7f1df; padding: 15px; border-radius: 10px; box-sizing: border-box; margin-bottom: 4px; font-size: 16px;}
+        .trx-submit-btn { background: linear-gradient(180deg, #ffe7a3, #fbbf24 55%, #d4a017); color: #1a1408; font-weight: 900; width: 100%; padding: 16px; border-radius: 12px; border: none; font-size: 18px; cursor: pointer;}
+        .trx-submit-btn.red-btn { background: linear-gradient(180deg, #1f6b4a, #0c3326); color: #f6e7c1; border: 1px solid #e6c878; }
         .pw-modal { background: #131b2f; border-radius: 20px; padding: 30px 25px; width: 85%; max-width: 350px; border: 1px solid #1e293b;}
         .pw-btn-row { display: flex; gap: 15px; margin-top: 10px; }
         .pw-btn { flex: 1; padding: 14px; border-radius: 10px; font-weight: bold; border: none; cursor: pointer; }
@@ -369,14 +385,6 @@
 <div id="dep-modal-overlay" class="trx-modal-overlay" onclick="closeDepositModal(event)">
     <div id="dep-modal" class="trx-modal" onclick="event.stopPropagation()">
         <div class="trx-header"><button class="trx-close" onclick="closeDepositModal()">Close</button><h3 class="trx-title" id="dep-title">Deposit Funds</h3><span style="width:40px;"></span></div>
-        <div class="dep-banner">
-            <div class="dep-banner-icon">🔥</div>
-            <div class="dep-banner-text" id="dynamic-dep-banner">ልዩ ስጦታ<br>ከ 100 ብር ጀምሮ ገቢ ሲያደርጉ ተጨማሪ 20% ጉርሻ ያግኙ!</div>
-        </div>
-        
-        <div id="static-dep-warning" style="background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.4); border-radius: 8px; padding: 10px; margin-bottom: 10px; font-size: 11px; color: #fde047; text-align: center;">
-            ⚠️ <b>ማሳሰቢያ:</b> ገንዘብ ገቢ ማድረግ እሚቻለዉ ከቴሌብር ወደ ቴሌብር እንዲሁም ከሲቢኢ ወደ ሲቢኢ ነዉ </b> ብቻ ነው።
-        </div>
 
         <span class="trx-label">ባንክ ይምረጡ</span>
         <div class="bank-grid" id="dep-bank-grid">
@@ -385,18 +393,17 @@
         </div>
         <div id="dep-copy-box" class="trx-copy-box show">
             <div>
-                <small style="color:#64748b; font-size:10px;">Account Name:</small><br><b id="m-dep-name" style="font-size:13px; color:white;">YOUR_ACCOUNT_NAME</b><br>
+                <small style="color:#e6d7a8; font-size:10px;">Account Name:</small><br><b id="m-dep-name" style="font-size:13px; color:#f7f1df;">YOUR_ACCOUNT_NAME</b><br>
                 <b id="m-dep-acc" style="font-size:18px; color:var(--cyan); font-family:monospace; margin-top:3px; display:block;">YOUR_PHONE_NUMBER</b>
             </div>
-            <button style="background: #1e293b; border: none; color: white; padding: 8px 15px; border-radius: 8px; font-weight: bold; cursor: pointer;" onclick="copyModalNumber('m-dep-acc')">Copy</button>
+            <button style="background: #fbbf24; border: none; color: #1a1408; padding: 8px 15px; border-radius: 8px; font-weight: bold; cursor: pointer;" onclick="copyModalNumber('m-dep-acc')">Copy</button>
         </div>
         <span class="trx-label">መጠን (ብር)</span>
         <input type="number" id="m-dep-amt" class="trx-input" placeholder="">
-        <span style="color: #475569; font-size: 10px; display: block; margin-bottom: 20px;">Min: 50 ETB | Max: 100,000 ETB</span>
+        <span style="color: #e6d7a8; font-size: 10px; display: block; margin-bottom: 20px;">Min: 50 ETB | Max: 100,000 ETB</span>
         
         <span class="trx-label" id="lbl-dep-sms">የከፈሉበት ማረጋገጫ (SMS)</span>
-        <textarea id="m-dep-sms" class="trx-input" style="height: 60px; resize: none; margin-bottom: 5px;" placeholder="ከባንክ የተላከሎትን SMS በሙሉ እዚህ Paste ያድርጉ (ትክክለኛ የከፈሉበትን ደረሰኝ)"></textarea>
-        <div id="dep-sms-hint" style="font-size: 10px; color: var(--gold); margin-bottom: 20px; line-height: 1.4;">💡 <b>ማሳሰቢያ:</b> ከባንክ የተላከሎትን SMS <b>ሙሉውን</b> ኮፒ በማድረግ እዚህ ይለጥፉ። በተለይ በ <b>CBE Birr</b> ሲያስገቡ የባንኩን ሙሉ ደረሰኝ (SMS) ማካተትዎን አይርሱ።</div>
+        <textarea id="m-dep-sms" class="trx-input" style="height: 60px; resize: none; margin-bottom: 20px;" placeholder="ከባንክ የተላከሎትን SMS በሙሉ እዚህ Paste ያድርጉ (ትክክለኛ የከፈሉበትን ደረሰኝ)"></textarea>
         
         <button class="trx-submit-btn" onclick="processNewDeposit()" id="m-dep-btn">ላክ</button>
     </div>
@@ -412,16 +419,12 @@
         </div>
         
         <span class="trx-label">ወጪ የሚደረግበት ስልክ ቁጥር (የተመዘገቡበት)</span>
-        <div id="dynamic-wit-banner" style="background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.4); border-radius: 8px; padding: 10px; margin-bottom: 10px; font-size: 11px; color: #fde047; text-align: center;">
-            ⚠️ <b>ማሳሰቢያ:</b> ለደህንነት ሲባል ገንዘብ ወጪ ማድረግ የሚቻለው <b>ሲመዘገቡ በተጠቀሙበት ስልክ ቁጥር</b> ብቻ ነው።
-        </div>
 
-        <input type="tel" id="m-wit-phone" class="trx-input disabled-input" readonly style="opacity:0.6; pointer-events:none; background: #111827;">
+        <input type="tel" id="m-wit-phone" class="trx-input disabled-input" readonly style="opacity:0.6; pointer-events:none; background: #0a241c;">
         
-        <span style="display: block; margin-bottom: 10px;">&nbsp;</span>
         <span class="trx-label">መጠን (ብር)</span>
         <input type="number" id="m-wit-amt" class="trx-input" placeholder="">
-        <span style="color: #475569; font-size: 10px; display: block; margin-bottom: 25px;">Min: 50 ETB | Max: 300,000 ETB</span>
+        <span style="color: #e6d7a8; font-size: 10px; display: block; margin-bottom: 25px;">Min: 50 ETB | Max: 300,000 ETB</span>
         <button class="trx-submit-btn red-btn" onclick="processNewWithdraw()" id="m-wit-btn">ላክ</button>
     </div>
 </div>
@@ -603,19 +606,15 @@
             </div>
         </div>
 
-        <!-- 3 BOXES: Timer (Left) | Jackpot (Center) | Dershe bonus (Right) -->
         <div class="lobby-trio">
             <div class="new-timer-box lobby-card">
                 <div class="nt-status">ጨዋታው ሊጀምር ነው</div>
                 <div class="nt-value" id="timer" style="font-size: 22px; color: #f7f1df;">00:40</div>
             </div>
-            <div class="new-timer-box lobby-card">
+            <div class="lobby-open" aria-hidden="true"></div>
+            <div class="new-timer-box lobby-card prize-corner">
                 <div class="nt-badge" id="h-lbl-derash">ደራሽ</div>
-                <div class="nt-value" style="font-size: 18px; color: #e6c878;"><span id="jp">0.00</span> <span style="font-size: 11px; color: #e6d7a8;">ETB</span></div>
-            </div>
-            <div class="new-timer-box lobby-card" id="boost-box-wrapper">
-                <div class="nt-badge" id="h-lbl-boost">የደራሽ ቦነስ በቅርቡ ይጠብቁ</div>
-                <div class="nt-value bonus-amt" id="h-boost-amt"><span class="waiting-hourglass" aria-hidden="true"><svg class="bonus-glass" viewBox="0 0 32 40"><rect x="6" y="1" width="20" height="3.2" rx="1" fill="#e6c878"/><rect x="6" y="35.8" width="20" height="3.2" rx="1" fill="#e6c878"/><path fill="#e6c878" d="M8 5h16c-.2 6.2-5.2 8.4-8 11.2C18.8 19 24 21.4 24 28H8c0-6.6 5.2-9 8-11.8C13.2 13.4 8.2 11.2 8 5z"/></svg></span></div>
+                <div class="nt-value" style="font-size: 18px;"><span id="jp">0.00</span> <span style="font-size: 11px;">ETB</span></div>
             </div>
         </div>
 
@@ -695,12 +694,12 @@
         
         <h3 id="t-page-title" style="text-align:left; color:var(--faded-green); margin: 0 0 5px 0; font-size: 18px;">የእኔ ካርቴላዎች</h3>
 
+        <button type="button" id="sound-toggle" class="live-sound corner-sound" onclick="toggleSound()" aria-label="Mute">🔊</button>
         <div class="live-stat-row">
             <div class="live-stat">
                 <div class="live-stat-k" id="g-lbl-round">#ዙር (Round)</div>
                 <div class="live-stat-v" id="g-id">#---</div>
             </div>
-            <button type="button" id="sound-toggle" class="live-sound" onclick="toggleSound()" aria-label="Mute">🔊</button>
             <div class="live-stat">
                 <div class="live-stat-k" id="g-lbl-bet">መወራረጃ</div>
                 <div class="live-stat-v" id="g-val-bet">10.00</div>
@@ -778,31 +777,17 @@
     <h3 id="prof-title" style="text-align:center; margin-top: 0; font-size: 16px; color: #e6c878;">👤 የእኔ ፕሮፋይል</h3>
     <div id="prof-account-panel">
     
-    <div class="profile-stat-box" style="padding: 15px; margin-bottom: 10px;">
+    <div class="profile-stat-box" style="padding: 15px; margin-bottom: 12px;">
         <div id="prof-avatar" class="prof-avatar-circle">U</div>
         <h2 id="prof-name" style="margin: 0; color: white; font-size: 16px;">User Name</h2>
         <p id="prof-phone" style="color: var(--text-gray); margin-top: 4px; font-size: 11px;">09...</p>
-        <p id="prof-id-display" style="color: var(--gold); margin-top: 2px; font-size: 10px; font-weight: bold;">ID: #---</p>
-    </div>
-
-    <div style="display: flex; gap: 10px; margin-bottom: 12px;">
-        <div class="profile-stat-box" style="flex: 1; margin: 0; border-color: #c6a85a; padding: 12px;">
-            <div style="font-size: 10px; color: var(--text-gray);"><span id="prof-played-lbl">ካርቴላ (Ticket)</span> <span class="week-stat-badge">1 Week</span></div>
-            <div style="font-size: 18px; font-weight: bold; color: #e6c878;" id="prof-played">0</div>
-        </div>
-        <div class="profile-stat-box" style="flex: 1; margin: 0; border-color: #c6a85a; padding: 12px;">
-            <div style="font-size: 10px; color: var(--text-gray);"><span id="prof-won-lbl">ያሸነፉት (Won)</span> <span class="week-stat-badge">1 Week</span></div>
-            <div style="font-size: 18px; font-weight: bold; color: #e6c878;" id="prof-won">0 ETB</div>
-        </div>
-    </div>
-
-    <div style="background: rgba(10, 48, 36, 0.92); border: 1px solid #c6a85a; border-radius: 12px; padding: 12px 15px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; box-shadow: inset 0 0 0 1px rgba(212, 188, 120, 0.12);">
-        <div style="overflow: hidden;">
-            <div id="prof-bot-lbl" style="font-size: 11px; color: #e6c878; font-weight: bold; margin-bottom: 4px;">🤖 የራስዎ መጋበዣ ሊንክ (Share)</div>
-            <div id="prof-ref-text" style="font-size: 11px; color: white; font-family: monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px;">t.me/amar_bingo_bot</div>
-        </div>
-        <div style="display: flex; gap: 8px;">
-            <button id="prof-btn-copy" style="background: #d4bc78; color: #1a1408; border: none; padding: 6px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 11px;">Copy</button>
+        <p id="prof-id-display" style="color: var(--gold); margin: 2px 0 12px; font-size: 10px; font-weight: bold;">ID: #---</p>
+        <div style="border-top: 1px solid rgba(198,168,90,0.35); padding-top: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left;">
+            <div style="overflow: hidden;">
+                <div id="prof-bot-lbl" style="font-size: 11px; color: #e6c878; font-weight: bold; margin-bottom: 4px;">🤖 የራስዎ መጋበዣ ሊንክ (Share)</div>
+                <div id="prof-ref-text" style="font-size: 11px; color: white; font-family: monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px;">t.me/amar_bingo_bot</div>
+            </div>
+            <button id="prof-btn-copy" style="background: #fbbf24; color: #1a1408; border: none; padding: 6px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 11px; flex-shrink: 0;">Copy</button>
         </div>
     </div>
 
@@ -832,7 +817,7 @@
             <div style="display:flex; align-items:center;"><span class="icon-bg" style="padding: 0 8px 0 0; font-size: 16px;">←</span> <span id="prof-history-back-lbl">ወደ ፕሮፋይል ተመለስ</span></div><span class="prof-chev">›</span>
         </button>
         <div id="player-game-history-list"><p style="text-align:center; color:var(--text-gray); font-size:11px;">ታሪክ የለም</p></div>
-        <button id="hist-load-more" style="display:none; width:100%; margin-top:8px; background:#1e293b; color:white; border:1px solid var(--border-color); border-radius:8px; padding:10px; font-weight:bold;" onclick="loadPlayerGameHistory(true)">Load more</button>
+        <button id="hist-load-more" style="display:none; width:100%; margin-top:8px; background:#0c3326; color:#f6e7c1; border:1px solid #c6a85a; border-radius:8px; padding:10px; font-weight:bold;" onclick="loadPlayerGameHistory(true)">Load more</button>
     </div>
 </div>
 
@@ -846,6 +831,9 @@
 
 <script src="/socket.io/socket.io.js"></script>
 <script>
+    document.addEventListener('gesturestart', (event) => event.preventDefault(), { passive: false });
+    document.addEventListener('touchmove', (event) => { if (event.touches && event.touches.length > 1) event.preventDefault(); }, { passive: false });
+    document.addEventListener('wheel', (event) => { if (event.ctrlKey) event.preventDefault(); }, { passive: false });
     const socket = io();
     // 🔥 ኢንተርኔት ሲቋረጥ ሜሴጅ የሚያሳየው ፈንክሽን 🔥
     function showOfflineAlert() {
@@ -1014,7 +1002,7 @@
             document.getElementById('nav-txt-home').innerText = "Home"; document.getElementById('nav-txt-ticket').innerText = "Ticket"; document.getElementById('nav-txt-wallet').innerText = "Wallet"; document.getElementById('nav-txt-rank').innerText = "Rank"; document.getElementById('nav-txt-profile').innerText = "Profile";
             document.getElementById('wal-title').innerText = "የእኔ ሂሳብ (Wallet)"; document.getElementById('wal-main-lbl').innerHTML = "ዋና ሂሳብ <span style='font-size:9px; color:#fbbf24;'>(ያሸነፉት/ወጪ የሚደረግ)</span>"; document.getElementById('wal-play-lbl').innerText = "መጫወቻ ሂሳብ:"; document.getElementById('wal-hist-lbl').innerText = "የሂሳብ ዝውውር ታሪክ (History)"; document.getElementById('wal-btn-dep').innerText = "➕ Deposit"; document.getElementById('wal-btn-wit').innerText = "💸 Withdraw";
             document.getElementById('rnk-title').innerText = "🏆 አሸናፊዎች (Top 10 Rank)";
-            document.getElementById('prof-title').innerText = "👤 የእኔ ፕሮፋይል"; document.getElementById('prof-bot-lbl').innerText = "🤖 የራስዎ መጋበዣ ሊንክ (Share)"; document.getElementById('prof-played-lbl').innerText = "ካርቴላ (Ticket)"; document.getElementById('prof-won-lbl').innerText = "ያሸነፉት (Won)"; document.getElementById('prof-help-lbl').innerText = "እርዳታ ያስፈልጎታል?"; 
+            document.getElementById('prof-title').innerText = "👤 የእኔ ፕሮፋይል"; document.getElementById('prof-bot-lbl').innerText = "🤖 የራስዎ መጋበዣ ሊንክ (Share)"; document.getElementById('prof-help-lbl').innerText = "እርዳታ ያስፈልጎታል?"; 
             
             // 🔥 የፕሮፋይል እና የመመሪያ ቋንቋ ቀያሪ 🔥
             document.getElementById('prof-guide-lbl').innerText = "የጨዋታው መመሪያ እና ደንብ"; 
@@ -1041,7 +1029,6 @@
             let warnEl = document.getElementById('dep-strict-warn'); if(warnEl) warnEl.innerHTML = "⚠️ <b>ማሳሰቢያ:</b> እባክዎ ከ ቴሌብር ወደ ቴሌብር፣ እንዲሁም ከ ሲቢኢ ብር ወደ ሲቢኢ ብር (CBE Birr) ብቻ ገቢ ያድርጉ።";
             document.getElementById('lbl-dep-sms').innerText = "የከፈሉበት ማረጋገጫ (SMS)";
             document.getElementById('m-dep-sms').placeholder = "ከባንክ የተላከሎትን SMS በሙሉ እዚህ Paste ያድርጉ (ትክክለኛ የከፈሉበትን ደረሰኝ)";
-            document.getElementById('dep-sms-hint').innerHTML = "💡 <b>ማሳሰቢያ:</b> ከባንክ የተላከሎትን SMS <b>ሙሉውን</b> ኮፒ በማድረግ እዚህ ይለጥፉ። በተለይ በ <b>CBE Birr</b> ሲያስገቡ የባንኩን ሙሉ ደረሰኝ (SMS) ማካተትዎን አይርሱ።";
             document.getElementById('m-dep-btn').innerText = "ላክ";
             document.getElementById('m-wit-btn').innerText = "ላክ";
 
@@ -1064,7 +1051,7 @@
             document.getElementById('nav-txt-home').innerText = "Home"; document.getElementById('nav-txt-ticket').innerText = "Tickets"; document.getElementById('nav-txt-wallet').innerText = "Wallet"; document.getElementById('nav-txt-rank').innerText = "Rank"; document.getElementById('nav-txt-profile').innerText = "Profile";
             document.getElementById('wal-title').innerText = "My Wallet"; document.getElementById('wal-main-lbl').innerHTML = "Main Balance <span style='font-size:9px; color:#fbbf24;'>(Withdrawable)</span>"; document.getElementById('wal-play-lbl').innerText = "Play Balance:"; document.getElementById('wal-hist-lbl').innerText = "Transaction History"; document.getElementById('wal-btn-dep').innerText = "➕ Deposit"; document.getElementById('wal-btn-wit').innerText = "💸 Withdraw";
             document.getElementById('rnk-title').innerText = "🏆 Leaderboard (Top 10)";
-            document.getElementById('prof-title').innerText = "👤 My Profile"; document.getElementById('prof-bot-lbl').innerText = "🤖 Your Referral Link (Share)"; document.getElementById('prof-played-lbl').innerText = "Tickets"; document.getElementById('prof-won-lbl').innerText = "Won"; document.getElementById('prof-help-lbl').innerText = "Need Help?"; 
+            document.getElementById('prof-title').innerText = "👤 My Profile"; document.getElementById('prof-bot-lbl').innerText = "🤖 Your Referral Link (Share)"; document.getElementById('prof-help-lbl').innerText = "Need Help?"; 
             
             // 🔥 የፕሮፋይል እና የመመሪያ ቋንቋ ቀያሪ (English) 🔥
             document.getElementById('prof-guide-lbl').innerText = "Game Guide & Rules";
@@ -1091,7 +1078,6 @@
             let warnEl = document.getElementById('dep-strict-warn'); if(warnEl) warnEl.innerHTML = "⚠️ <b>Notice:</b> Please transfer Telebirr to Telebirr ONLY, and CBE Birr to CBE Birr ONLY.";
             document.getElementById('lbl-dep-sms').innerText = "Payment Confirmation (SMS)";
             document.getElementById('m-dep-sms').placeholder = "Paste the full SMS receipt from your bank here";
-            document.getElementById('dep-sms-hint').innerHTML = "💡 <b>Hint:</b> Copy and paste the <b>full</b> SMS message you received from the bank. Especially for <b>CBE Birr</b>, make sure to include the entire receipt.";
             document.getElementById('m-dep-btn').innerText = "Send";
             document.getElementById('m-wit-btn').innerText = "Send";
         }
@@ -1672,10 +1658,10 @@
                 const roundNo = (round.roundId != null && round.roundId !== '') ? round.roundId : round.gameId;
                 const card = document.createElement('div');
                 card.className = 'hist-round-card';
-                card.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;"><b style="color:#38bdf8;">Round #${roundNo}</b>${outcome}</div>
+                card.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;"><b style="color:#e6c878;">Round #${roundNo}</b>${outcome}</div>
                     ${timeHtml}
-                    <div style="margin-top:6px; font-size:11px; color:#94a3b8;">Cards/Tickets Held: <b style="color:white;">${(round.cardIds || []).join(', ') || '-'}</b></div>
-                    <div style="margin-top:8px; font-size:10px; color:#94a3b8;">Called Numbers</div>
+                    <div style="margin-top:6px; font-size:11px; color:#e6d7a8;">Cards/Tickets Held: <b style="color:#f7f1df;">${(round.cardIds || []).join(', ') || '-'}</b></div>
+                    <div style="margin-top:8px; font-size:10px; color:#e6d7a8;">Called Numbers</div>
                     <div style="margin-top:4px;">${called || '-'}</div>`;
                 list.appendChild(card);
                 if (round.date) playerHistoryCursor = round.date;
@@ -1972,16 +1958,14 @@
         let sharedListHtml = "";
         if (data.isShared && data.winnerDetails) {
             // ፎንቶች አነስ ተደርገዋል፣ max-height: 140px ተደርጓል (በትክክል 3 ሰው ብቻ ያሳያል፣ 4+ ከሆነ scroll ይሆናል)
-            sharedListHtml = `<div style="background: rgba(0,0,0,0.5); padding: 10px; border-radius: 12px; border: 1px solid #4ade80; margin-top: 10px; width: 100%; box-sizing: border-box;">
-                <h4 style="margin:0 0 8px 0; color:#4ade80; font-size:13px; text-align:center;">✨ አሸናፊዎች (${data.winnerCount}) ✨</h4>
-                <ul style="list-style:none; padding:0; margin:0; text-align:left; max-height: 140px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; padding-right: 4px;">`;
+            sharedListHtml = `<div style="background: rgba(10, 48, 36, 0.92); padding: 10px; border-radius: 12px; border: 1px solid #c6a85a; margin-top: 10px; width: 100%; box-sizing: border-box;">
+                <h4 style="margin:0 0 8px 0; color:#f6e7c1; font-size:13px; text-align:center;">አሸናፊዎች (${data.winnerCount})</h4>
+                <ul style="list-style:none; padding:0; margin:0; text-align:left; max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;">`;
             data.winnerDetails.forEach(w => {
-                sharedListHtml += `<li style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center;">
-                    <div>
-                        <div style="font-size: 13px; font-weight: bold; color: #ffffff;">👤 ${w.name}</div>
-                        <div style="color:#94a3b8; font-size:10px; margin-top:3px;">ስልክ: <span style="color:white;">09XXXXXX</span> | ካርቴላ: <b style="color:#38bdf8; font-size:12px;">#${w.ticket}</b></div>
-                    </div>
-                    <div style="color:#fbbf24; font-weight:900; font-size: 14px;">${w.prize.toLocaleString('en-US', {maximumFractionDigits: 0})} ETB</div>
+                sharedListHtml += `<li style="background: rgba(7, 32, 24, 0.72); border: 1px solid #7a6844; border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px;">
+                    <div style="font-size: 14px; font-weight: 900; color: #f7f1df;">${w.name}</div>
+                    <div style="color:#e6d7a8; font-size:11px;">ካርቴላ <b style="color:#fbbf24;">#${w.ticket}</b> · ስልክ <span style="color:#f7f1df;">09XXXXXX</span></div>
+                    <div style="color:#1a1408; background:#fbbf24; border-radius:999px; padding:2px 8px; font-weight:900; font-size: 13px;">${w.prize.toLocaleString('en-US', {maximumFractionDigits: 0})} ETB</div>
                 </li>`;
             });
             sharedListHtml += `</ul></div>`;
@@ -1991,20 +1975,19 @@
         let winnerCard = document.querySelector('.winner-card');
 
         if (!data.isShared) {
-            // 1 ሰው ብቻ ሲያሸንፍ (ካርቴላውን ያሳያል)
             winnerCard.innerHTML = `
-                <h3 style="margin:0; color:${amIWinner ? '#4ade80' : 'white'}; font-size:${amIWinner ? '20px' : '16px'}; letter-spacing: 2px; text-transform: uppercase;">${titleHtml}</h3>
-                <h1 class="bingo-text">B I N G O !</h1>
+                <h1 class="bingo-text" style="margin-bottom:8px;">B I N G O !</h1>
+                <div style="background: linear-gradient(180deg, #ffe7a3, #fbbf24 55%, #d4a017); padding: 12px 18px; border-radius: 14px; width: fit-content; margin: 0 auto 12px; color:#1a1408;">
+                    <p style="margin:0; font-size:11px; font-weight:800; letter-spacing:1px; text-transform:uppercase;">የገንዘብ ሽልማት (Prize)</p>
+                    <h1 style="margin:4px 0 0 0; color:#1a1408; font-size: 30px;" id="win-prize">${data.totalPrize.toLocaleString('en-US', {maximumFractionDigits: 0})} ETB</h1>
+                </div>
+                <h3 style="margin:0; color:${amIWinner ? '#e6c878' : 'white'}; font-size:${amIWinner ? '16px' : '14px'}; letter-spacing: 1px; text-transform: uppercase;">${titleHtml}</h3>
+                <h2 id="win-name" style="margin:6px 0 8px 0; color:#f6e7c1; font-size:24px; font-weight:900;">${nameHtml}</h2>
+                <div style="display:flex; justify-content:center; gap:14px; flex-wrap:wrap; margin-bottom: 8px;">
+                    <div style="font-size:14px; color:#e6d7a8; font-weight:bold;">አሸናፊ ካርቴላ <b id="win-ticket" style="font-size:20px; color:#fbbf24;">#${data.ticketId}</b></div>
+                    <div style="font-size:14px; color:#e6d7a8; font-weight:bold;">ስልክ <span style="color:#f7f1df;">09XXXXXX</span></div>
+                </div>
                 <div id="win-ticket-display"></div>
-                <h2 id="win-name" style="margin:15px 0 10px 0; color:${amIWinner ? '#fbbf24' : '#ffffff'}; font-size:28px; font-weight:900; text-shadow: 0 0 15px rgba(255,255,255,0.5);">${nameHtml}</h2>
-                <div style="margin-bottom: 20px;">
-                    <div style="font-size:16px; color:var(--text-gray); font-weight:bold; margin-bottom:5px;">ስልክ: <span style="color:#fff;">09XXXXXX</span></div>
-                    <div style="font-size:16px; color:var(--text-gray); font-weight:bold;">አሸናፊ ካርቴላ: <b id="win-ticket" style="font-size:28px; color:#38bdf8; text-shadow: 0 0 10px rgba(56,189,248,0.5);">#${data.ticketId}</b></div>
-                </div>
-                <div style="background: rgba(0, 0, 0, 0.4); padding: 12px; border-radius: 12px; border: 1px solid #fbbf24; width: fit-content; margin: 0 auto;">
-                    <p style="margin:0; font-size:12px; color:#fff; font-weight:bold; letter-spacing:1px; text-transform:uppercase;">የገንዘብ ሽልማት (Prize)</p>
-                    <h1 style="margin:5px 0 0 0; color:#fff; font-size: 28px; text-shadow: 0 0 15px rgba(255, 255, 255, 0.6);" id="win-prize">${data.totalPrize.toLocaleString('en-US', {maximumFractionDigits: 0})} ETB</h1>
-                </div>
             `;
 
             let g = data.ticketGrid; let cld = data.calledNumbers;
@@ -2031,16 +2014,13 @@
         } else {
             // በጋራ ሲያሸንፉ ቦክሱ እና ስም ዝርዝሩ ብቻ ይታያል
             winnerCard.innerHTML = `
-                <h3 style="margin:0; color:${amIWinner ? '#4ade80' : 'white'}; font-size:${amIWinner ? '20px' : '16px'}; letter-spacing: 2px; text-transform: uppercase;">${titleHtml}</h3>
-                <h1 class="bingo-text" style="margin: 5px 0;">B I N G O !</h1>
-                
-                <h2 style="margin:5px 0 10px 0; color:#fbbf24; font-size:22px; font-weight: 900; text-shadow: 0 0 15px rgba(251,191,36,0.5);">${nameHtml}</h2>
-                
-                <div style="background: rgba(0, 0, 0, 0.4); padding: 8px 15px; border-radius: 12px; border: 1px solid #fbbf24; width: fit-content; margin: 0 auto;">
-                    <p style="margin:0; font-size:11px; color:#fff; font-weight:bold; letter-spacing:1px; text-transform:uppercase;">ጠቅላላ የደራሽ ሽልማት</p>
-                    <h1 style="margin:2px 0 0 0; color:#fff; font-size: 24px; text-shadow: 0 0 15px rgba(255, 255, 255, 0.6);" id="win-prize">${data.totalPrize.toLocaleString('en-US', {maximumFractionDigits: 0})} ETB</h1>
+                <h1 class="bingo-text" style="margin: 0 0 8px;">B I N G O !</h1>
+                <div style="background: linear-gradient(180deg, #ffe7a3, #fbbf24 55%, #d4a017); padding: 10px 16px; border-radius: 14px; width: fit-content; margin: 0 auto 10px; color:#1a1408;">
+                    <p style="margin:0; font-size:11px; font-weight:800; letter-spacing:1px; text-transform:uppercase;">ጠቅላላ የደራሽ ሽልማት</p>
+                    <h1 style="margin:2px 0 0 0; color:#1a1408; font-size: 26px;" id="win-prize">${data.totalPrize.toLocaleString('en-US', {maximumFractionDigits: 0})} ETB</h1>
                 </div>
-                
+                <h3 style="margin:0 0 4px; color:#e6c878; font-size:14px; letter-spacing: 1px; text-transform: uppercase;">${titleHtml}</h3>
+                <h2 style="margin:0 0 8px 0; color:#f6e7c1; font-size:20px; font-weight: 900;">${nameHtml}</h2>
                 ${sharedListHtml}
             `;
         }
@@ -2059,7 +2039,7 @@
         if(amIWinner) fetchUpdatedBalance(); 
     });
 
-    const TOTAL_CARDS = 700;
+    const TOTAL_CARDS = 550;
     let roundSeedLockId = null;
     function noteRoundCardSeed(seed, roundId, state) {
         const round = roundId == null || roundId === '' ? boundRoundId : Number(roundId);
@@ -2077,7 +2057,7 @@
     }
     function getCardBoardOrder() {
         const order = [];
-        for (let i = 1; i <= 700; i++) order.push(i);
+        for (let i = 1; i <= TOTAL_CARDS; i++) order.push(i);
         return order;
     }
     function initGrid() { 
@@ -2211,15 +2191,15 @@
 
     function buildMasterBoard() {
         const board = document.getElementById('master-board'); board.innerHTML = '';
-        for(let c=0; c<5; c++) { let h = document.createElement('div'); h.className = 'mb-head'; h.style.background = bColors[c]; h.innerText = bHeads[c]; board.appendChild(h); }
-        for(let r=1; r<=15; r++) { for(let c=0; c<5; c++) { let num = r + (c * 15); let d = document.createElement('div'); d.className = 'mb-cell'; d.id = 'mb-' + num; d.innerText = num; d.style.color = bColors[c]; board.appendChild(d); } }
+        for(let c=0; c<5; c++) { let h = document.createElement('div'); h.className = 'mb-head'; h.style.background = '#14543c'; h.style.color = '#f6e7c1'; h.innerText = bHeads[c]; board.appendChild(h); }
+        for(let r=1; r<=15; r++) { for(let c=0; c<5; c++) { let num = r + (c * 15); let d = document.createElement('div'); d.className = 'mb-cell'; d.id = 'mb-' + num; d.innerText = num; d.style.color = '#f3e6c0'; d.style.background = '#0b2e22'; board.appendChild(d); } }
     }
 
     function buildTicketMasterBoard() {
         const tBoard = document.getElementById('ticket-master-board');
         if(!tBoard) return;
         tBoard.innerHTML = '';
-        for(let c=0; c<5; c++) { let h = document.createElement('div'); h.className = 'mb-head'; h.style.background = bColors[c]; h.innerText = bHeads[c]; tBoard.appendChild(h); }
+        for(let c=0; c<5; c++) { let h = document.createElement('div'); h.className = 'mb-head'; h.style.background = '#14543c'; h.style.color = '#f6e7c1'; h.innerText = bHeads[c]; tBoard.appendChild(h); }
         for(let r=1; r<=15; r++) { 
             for(let c=0; c<5; c++) { 
                 let num = r + (c * 15); 
@@ -2227,7 +2207,8 @@
                 d.className = 'mb-cell'; 
                 d.id = 'tmb-' + num; 
                 d.innerText = num; 
-                d.style.color = bColors[c]; 
+                d.style.color = '#f3e6c0'; 
+                d.style.background = '#0b2e22';
                 tBoard.appendChild(d); 
             } 
         }
