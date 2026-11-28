@@ -14,12 +14,12 @@ function between(source, start, end) {
 }
 
 const lobby = between(html, 'class="lobby-trio"', 'grid-subtitle-row');
-assert.ok(lobby.includes('id="boost-box-wrapper"'), 'dershe bonus card is in the lobby row');
-assert.ok(lobby.includes('የደራሽ ቦነስ በቅርቡ ይጠብቁ'), 'dershe bonus label is visible');
-assert.ok(lobby.includes('class="bonus-glass"'), 'dershe bonus shows the hourglass');
-assert.ok(!lobby.includes('pulse-bonus-box'), 'waiting bonus card stays visible instead of pulsing away');
-assert.ok(!lobby.includes('grayscale'), 'waiting bonus card is not faded out');
-assert.strictEqual((lobby.match(/class="new-timer-box lobby-card"/g) || []).length, 3, 'timer, prize, and bonus share one row');
+assert.ok(!lobby.includes('id="boost-box-wrapper"'), 'dershe bonus card is removed');
+assert.ok(!lobby.includes('የደራሽ ቦነስ'), 'dershe bonus label is gone');
+assert.ok(lobby.includes('class="lobby-spacer"'), 'the middle of the lobby row stays open');
+assert.ok(lobby.includes('dershe-box'), 'the prize box sits in the corner');
+assert.ok(lobby.includes('id="h-lbl-derash"'), 'the prize label remains');
+assert.strictEqual((lobby.match(/class="new-timer-box lobby-card/g) || []).length, 2, 'timer and prize are the only lobby cards');
 
 assert.ok(html.includes("const kColors = ['#8a6430', '#1c6344', '#a07d38', '#124e38', '#c6a15a']"), 'kartela palette matches the emerald and gold theme');
 const tickets = between(html, 'function renderConfirmedTickets', 'function buildMasterBoard');
