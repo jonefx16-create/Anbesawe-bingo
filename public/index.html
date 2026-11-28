@@ -106,10 +106,10 @@
         
         .preview-tickets-wrapper { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; margin-bottom: 8px; width: 100%; scrollbar-width: none; min-height: 48px; padding-bottom: 4px; }
         .preview-tickets-wrapper::-webkit-scrollbar { display: none; }
-        .preview-t-card { background: white; min-width: 85px; flex: 0 0 auto; border-radius: 12px; overflow: hidden; border: 1px solid #cbd5e1; padding: 1px;}
-        .preview-t-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px; background: #94a3b8; border: 1px solid #94a3b8;}
-        .preview-t-head { color: white; height: 10px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 7px;}
-        .preview-t-cell { background: #fff; height: 12px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 8px; color: #000;}
+        .preview-t-card { background: #0c3326; min-width: 85px; flex: 0 0 auto; border-radius: 12px; overflow: hidden; border: 1px solid #c6a85a; padding: 1px;}
+        .preview-t-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px; background: #8d7344; border: 1px solid #8d7344;}
+        .preview-t-head { color: #f7f1df; height: 10px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 7px;}
+        .preview-t-cell { background: #f6efd8; height: 12px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 8px; color: #1a1408;}
 
         /* Game Page Top Info */
         .top-info-wrapper { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 5px; flex-shrink: 0; overflow-x: auto; scrollbar-width: none;}
@@ -141,18 +141,18 @@
         #game-page .tickets-history-box { flex-grow: 1; display: flex; flex-direction: column; overflow: hidden; padding: 5px; background: var(--panel); border: 1px solid var(--border-color); border-radius: 8px; min-height: 0; }
         
         #game-page .game-mini-tickets { flex-grow: 1; display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 6px; overflow: hidden; align-content: stretch; min-height: 0; padding-bottom: 2px; }
-        .mini-t-card { background: white; border-radius: 8px; border: 1px solid #ddd; padding: 2px; display: flex; flex-direction: column; box-sizing: border-box; height: 100%; min-height: 0; }
+        .mini-t-card { background: #0c3326; border-radius: 8px; border: 1px solid #c6a85a; padding: 2px; display: flex; flex-direction: column; box-sizing: border-box; height: 100%; min-height: 0; }
         
-        .t-id-badge { text-align: center; font-size: 11px; font-weight: 900; color: #1e293b; margin-bottom: 2px; flex-shrink: 0; }
-        .mini-t-id-badge { text-align: center; font-size: 10px; font-weight: 900; color: #1e293b; margin-bottom: 2px; flex-shrink: 0; }
+        .t-id-badge { text-align: center; font-size: 11px; font-weight: 900; color: #e6c878; margin-bottom: 2px; flex-shrink: 0; }
+        .mini-t-id-badge { text-align: center; font-size: 10px; font-weight: 900; color: #e6c878; margin-bottom: 2px; flex-shrink: 0; }
         .t-grid-wrapper { display: flex; flex-grow: 1; min-height: 0; align-items: stretch; }
         
         .t-side-text { writing-mode: vertical-rl; transform: rotate(180deg); color: #94a3b8; opacity: 0.5; font-weight: normal; font-size: 4px !important; margin-right: 2px; letter-spacing: 0.5px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
 
-        .mini-t-grid { display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 1px; background: #e2e8f0; flex-grow: 1; min-height: 0;}
-        .mini-t-head { color: white; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: clamp(7px, 1.5vh, 12px); padding: 2px 0; min-height: 0;}
-        .mini-t-cell { background: #fff; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: clamp(7px, 1.5vh, 12px); color: #000; min-height: 0;}
-        .mini-t-cell.marked { background: #000 !important; color: #fff !important; }
+        .mini-t-grid { display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 1px; background: #8d7344; flex-grow: 1; min-height: 0;}
+        .mini-t-head { color: #f7f1df; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: clamp(7px, 1.5vh, 12px); padding: 2px 0; min-height: 0;}
+        .mini-t-cell { background: #f6efd8; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: clamp(7px, 1.5vh, 12px); color: #1a1408; min-height: 0;}
+        .mini-t-cell.marked { background: #d4bc78 !important; color: #1a1408 !important; }
 
         .history-top-bar { display: flex; gap: 8px; overflow-x: auto; padding: 8px 10px; background: rgba(8, 40, 30, 0.72); border: 1px solid #7a6844; border-radius: 28px; box-shadow: inset 0 0 0 1px rgba(212, 188, 120, 0.15); align-items: center; scrollbar-width: none; flex-shrink: 0; min-height: 52px;}
         .history-top-bar::-webkit-scrollbar { display: none; }
@@ -187,14 +187,14 @@
         #ticket-list { flex-grow: 1; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; width: 100%; box-sizing: border-box; overflow: hidden; align-content: start; min-height: 0; padding-bottom: 4px; padding-top: 4px;}
         #ticket-page.show-mb #ticket-list { grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 6px; } 
 
-        .t-card { background: #fff; color: #000; border-radius: 8px; padding: 4px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); border: 2px solid #ddd; display: flex; flex-direction: column; box-sizing: border-box; min-height: 0; height: 100%;}
+        .t-card { background: #0c3326; color: #f7f1df; border-radius: 8px; padding: 4px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); border: 2px solid #c6a85a; display: flex; flex-direction: column; box-sizing: border-box; min-height: 0; height: 100%;}
         #ticket-page.show-mb .t-card { padding: 3px; border-radius: 6px; border-width: 1px;}
 
-        .t-grid { display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 1px; background: #000; flex-grow: 1; min-height: 0;}
-        .t-cell { background: #fff; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: clamp(8px, 1.8vh, 16px); min-height: 0;}
+        .t-grid { display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 1px; background: #8d7344; flex-grow: 1; min-height: 0;}
+        .t-cell { background: #f6efd8; color: #1a1408; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: clamp(8px, 1.8vh, 16px); min-height: 0;}
         #ticket-page.show-mb .t-cell { font-size: clamp(7px, 1.5vh, 12px); }
         
-        .t-cell.marked { background: #000 !important; color: white !important;}
+        .t-cell.marked { background: #d4bc78 !important; color: #1a1408 !important;}
 
         /* Bingo Winner Overlay */
         .bingo-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10, 15, 24, 0.95); z-index: 9999; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; backdrop-filter: blur(8px);}
@@ -228,10 +228,11 @@
         .my-rank-value { font-size: 22px; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 0 12px rgba(251, 191, 36, 0.35); }
         .my-rank-cards { font-size: 13px; font-weight: 900; color: var(--faded-green); white-space: nowrap; background: rgba(0,0,0,0.35); border: 1px solid rgba(74, 222, 128, 0.35); border-radius: 999px; padding: 6px 10px; }
         
-        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; height: 64px; background: #0a3024; display: flex; padding: 6px 0 8px; border-top: 1px solid #7a6844; z-index: 3000; justify-content: space-around; box-sizing: border-box; }
-        .nav-item { text-align: center; color: #c6a85a; font-size: 11px; cursor: pointer; flex: 1; transition: 0.2s; font-weight: 700; position: relative;}
+        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; height: 64px; background: linear-gradient(180deg, #0c3a2a, #071f17); display: flex; padding: 6px 0 8px; border-top: 1px solid #c6a85a; z-index: 3000; justify-content: space-around; box-sizing: border-box; box-shadow: 0 -8px 18px rgba(0,0,0,0.28); }
+        .nav-item { text-align: center; color: #c6a85a; font-size: 11px; cursor: pointer; flex: 1; transition: 0.2s; font-weight: 700; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;}
         .nav-item.active { color: #f6e7c1; text-shadow: 0 0 8px rgba(212, 188, 120, 0.45);}
-        .nav-icon { font-size: 20px; margin-bottom: 2px; display: block; }
+        .nav-icon { width: 22px; height: 22px; margin-bottom: 1px; display: flex; align-items: center; justify-content: center; }
+        .nav-icon svg { width: 22px; height: 22px; display: block; }
         #lang-toggle #btn-am[style*="background: white"],
         #lang-toggle #btn-en[style*="background: white"] { background: #d4bc78 !important; color: #1a1408 !important; }
         #lang-toggle #btn-am[style*="background: black"],
@@ -256,7 +257,29 @@
         .hist-num { display:inline-flex; min-width:22px; height:22px; align-items:center; justify-content:center; border-radius:50%; font-size:10px; font-weight:800; margin:2px; background:#1e293b; color:#cbd5e1; }
         .hist-num.match { background:#16a34a; color:white; box-shadow:0 0 8px rgba(34,197,94,.6); }
         .prof-avatar-circle { width: 50px; height: 50px; background: linear-gradient(135deg, var(--faded-green), #059669); border-radius: 50%; margin: 0 auto 8px auto; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 900; color: #000; box-shadow: 0 4px 10px rgba(74, 222, 128, 0.4);}
-        .prof-list-btn { background: var(--panel); border: 1px solid var(--border-color); color: white; padding: 12px 15px; border-radius: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-size: 12px; font-weight: bold; width: 100%; box-sizing: border-box;}
+        .prof-list-btn { background: transparent; border: none; border-bottom: 1px solid rgba(198, 168, 90, 0.28); color: #f7f1df; padding: 13px 14px; border-radius: 0; margin: 0; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-size: 13px; font-weight: 800; width: 100%; box-sizing: border-box; text-align: left;}
+        .prof-actions { background: rgba(10, 48, 36, 0.92); border: 1px solid #c6a85a; border-radius: 14px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(212, 188, 120, 0.12); }
+        .prof-actions .prof-list-btn:last-child { border-bottom: none; }
+        .prof-history-btn { background: rgba(212, 188, 120, 0.16); color: #f6e7c1; }
+        .prof-list-btn.logout { color: #f0c2c2; }
+        .prof-chev { color: #e6d7a8; font-size: 16px; font-weight: 700; }
+        .lobby-trio { display: flex; gap: 8px; align-items: stretch; }
+        .lobby-card { flex: 1; min-width: 0; height: 86px; margin: 0; flex-direction: column; justify-content: center; align-items: center; padding: 8px 4px; text-align: center; box-sizing: border-box; }
+        .lobby-card .nt-badge, .lobby-card .nt-status { margin: 0 0 4px 0; font-size: 9px; line-height: 1.25; text-align: center; color: #e6d7a8; font-weight: 800; background: transparent; border: none; padding: 0 2px; }
+        #h-lbl-boost { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .bonus-amt { font-size: 20px; color: #e6c878; line-height: 1; min-height: 24px; display: flex; align-items: center; justify-content: center; }
+        .bonus-glass { width: 16px; height: 22px; display: block; }
+        .wallet-stack { display: flex; flex-direction: column; gap: 10px; }
+        .wallet-card { background: rgba(10, 48, 36, 0.92); border: 1px solid #c6a85a; border-radius: 14px; padding: 14px; box-shadow: inset 0 0 0 1px rgba(212, 188, 120, 0.12); display: flex; flex-direction: column; gap: 12px; }
+        .wallet-kicker { color: #e6d7a8; font-size: 12px; font-weight: 800; }
+        .wallet-amt { color: #f7f1df; font-size: 30px; font-weight: 900; font-family: monospace; margin-top: 2px; line-height: 1.1; }
+        .wallet-unit { font-size: 12px; color: #e6d7a8; font-family: inherit; margin-left: 4px; }
+        .wallet-actions { display: flex; }
+        .wallet-action { border-radius: 999px; padding: 10px 16px; font-size: 12px; font-weight: 800; cursor: pointer; }
+        .wallet-action.deposit { background: linear-gradient(180deg, #e6c878, #b8923e); color: #1a1408; border: 1px solid #f6e7c1; }
+        .wallet-action.withdraw { background: transparent; color: #f6e7c1; border: 1px solid #c6a85a; }
+        .wallet-history { margin-top: 22px; padding: 0 4px 12px; }
+        .wallet-history h4 { color: #e6d7a8; font-size: 13px; border-bottom: 1px solid #7a6844; padding-bottom: 8px; margin: 0 0 12px; }
         
         /* Modals */
         .trx-modal-overlay, .pw-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(5px); z-index: 9999; display: none; flex-direction: column; justify-content: flex-end; }
@@ -580,24 +603,19 @@
             </div>
         </div>
 
-        <!-- 3 BOXES: Timer (Left) | Jackpot (Center) | Bonus (Right) -->
-        <div style="display: flex; gap: 8px;">
-            <!-- Timer (Left) -->
-            <div class="new-timer-box" style="flex: 1; margin-bottom: 0; flex-direction: column; justify-content: center; align-items: center; padding: 10px 4px; min-height: 72px;">
-                <div class="nt-status" style="margin-bottom: 5px; font-size: 9px; text-align: center; color: #e6d7a8;">ጨዋታው ሊጀምር ነው</div>
-                <div class="nt-value" id="timer" style="font-size: 22px; color: #f7f1df;">00:40</div> 
+        <!-- 3 BOXES: Timer (Left) | Jackpot (Center) | Dershe bonus (Right) -->
+        <div class="lobby-trio">
+            <div class="new-timer-box lobby-card">
+                <div class="nt-status">ጨዋታው ሊጀምር ነው</div>
+                <div class="nt-value" id="timer" style="font-size: 22px; color: #f7f1df;">00:40</div>
             </div>
-            
-            <!-- Jackpot (Middle/Center) -->
-            <div class="new-timer-box" style="flex: 1; margin-bottom: 0; flex-direction: column; justify-content: center; align-items: center; padding: 10px 4px; min-height: 72px;">
-                <div class="nt-badge" id="h-lbl-derash" style="margin-bottom: 5px; font-size: 11px; background: transparent; color: #e6d7a8; padding: 0; border-radius: 0; border: none; font-weight: 800;">ደራሽ</div>
-                <div class="nt-value" style="font-size: 18px; color: #e6c878; text-shadow: none;"><span id="jp">0.00</span> <span style="font-size: 11px; color: #e6d7a8;">ETB</span></div>
+            <div class="new-timer-box lobby-card">
+                <div class="nt-badge" id="h-lbl-derash">ደራሽ</div>
+                <div class="nt-value" style="font-size: 18px; color: #e6c878;"><span id="jp">0.00</span> <span style="font-size: 11px; color: #e6d7a8;">ETB</span></div>
             </div>
-
-            <!-- Bonus Boost (Right - Animated) -->
-            <div class="new-timer-box pulse-bonus-box" id="boost-box-wrapper" style="flex: 1; margin-bottom: 0; flex-direction: column; justify-content: center; align-items: center; padding: 10px 4px; min-height: 72px; background: rgba(10, 48, 36, 0.88); transition: 0.4s; opacity: 0.85; filter: none;">
-                <div class="nt-badge" id="h-lbl-boost" style="margin-bottom: 4px; font-size: 8px; background: transparent; color: #e6d7a8; padding: 0 2px; border-radius: 0; border: none; font-weight: 700; text-align: center; line-height: 1.2;">የደራሽ ቦነስ በቅርቡ ይጠብቁ</div>
-                <div class="nt-value" style="font-size: 22px; color: #e6c878; text-shadow: none;"><span id="h-boost-amt"><span class="waiting-hourglass">⏳</span></span></div>
+            <div class="new-timer-box lobby-card" id="boost-box-wrapper">
+                <div class="nt-badge" id="h-lbl-boost">የደራሽ ቦነስ በቅርቡ ይጠብቁ</div>
+                <div class="nt-value bonus-amt" id="h-boost-amt"><span class="waiting-hourglass" aria-hidden="true"><svg class="bonus-glass" viewBox="0 0 32 40"><rect x="6" y="1" width="20" height="3.2" rx="1" fill="#e6c878"/><rect x="6" y="35.8" width="20" height="3.2" rx="1" fill="#e6c878"/><path fill="#e6c878" d="M8 5h16c-.2 6.2-5.2 8.4-8 11.2C18.8 19 24 21.4 24 28H8c0-6.6 5.2-9 8-11.8C13.2 13.4 8.2 11.2 8 5z"/></svg></span></div>
             </div>
         </div>
 
@@ -660,7 +678,7 @@
                 <div class="live-indicator" style="font-size: 8px;"><span class="dot" style="width:5px; height:5px;"></span> <span id="live-text-game">LIVE</span></div>
                 <div id="lbl-derash-game" style="font-size:7px; color:#94a3b8; font-weight:bold;">ደራሽ</div>
                 <div class="jp-amount"><span id="g-jp-amt">0.00</span></div>
-                <div style="font-size:6px; font-weight:normal; color:#38bdf8;">ETB</div>
+                <div style="font-size:6px; font-weight:normal; color:#f3e6c0;">ETB</div>
             </div>
         </div>
     </div>
@@ -718,20 +736,29 @@
 
 <!-- 5. WALLET PAGE -->
 <div id="wallet-page" class="page">
-    <h3 id="wal-title" style="text-align:center; margin-top: 0; font-size: 20px;">የእኔ ሂሳብ (Wallet)</h3>
-    <div style="background: linear-gradient(135deg, #0b111a, #131b2f); border-radius: 15px; padding: 25px 20px; margin-bottom: 10px; border: 1px solid var(--border-color); text-align: center;">
-        <div id="wal-main-lbl" style="color: var(--text-gray); font-size: 13px; font-weight:bold;">ዋና ሂሳብ <span style="font-size:9px; color:#fbbf24;'>(ያሸነፉት/ወጪ የሚደረግ)</span></div>
-        <div style="font-size: 36px; font-weight: 900; color: white; margin: 5px 0; font-family: monospace;" id="main-bal">0.00</div>
-        <div style="color: #dbeafe; font-size: 12px; margin-bottom: 10px; display: inline-block;">
-            <span id="wal-play-lbl">መጫወቻ ሂሳብ:</span> <b style="color:#38bdf8;"><span id="play-bal">0.00</span> ETB</b>
-        </div>
-        <div style="display: flex; gap: 15px; justify-content: center; margin-top: 15px;">
-            <button id="wal-btn-dep" style="background: linear-gradient(135deg, #0d9488, #0f766e); color: white; border: none; padding: 10px 20px; border-radius: 20px; font-size: 12px; font-weight:bold; cursor:pointer; box-shadow: 0 4px 10px rgba(13, 148, 136, 0.3);" onclick="openDepositModal()">➕ Deposit</button>
-            <button id="wal-btn-wit" style="background: linear-gradient(135deg, #e11d48, #be123c); color: white; border: none; padding: 10px 20px; border-radius: 20px; font-size: 12px; font-weight:bold; cursor:pointer; box-shadow: 0 4px 10px rgba(225, 29, 72, 0.3);" onclick="openWithdrawModal()">💸 Withdraw</button>
-        </div>
+    <h3 id="wal-title" style="text-align:center; margin-top: 0; font-size: 20px; color: #e6c878;">የእኔ ሂሳብ (Wallet)</h3>
+    <div class="wallet-stack">
+        <section class="wallet-card">
+            <div>
+                <div id="wal-play-lbl" class="wallet-kicker">መጫወቻ ሂሳብ</div>
+                <div class="wallet-amt"><span id="play-bal">0.00</span><span class="wallet-unit">ETB</span></div>
+            </div>
+            <div class="wallet-actions">
+                <button id="wal-btn-dep" class="wallet-action deposit" onclick="openDepositModal()">➕ Deposit</button>
+            </div>
+        </section>
+        <section class="wallet-card">
+            <div>
+                <div id="wal-main-lbl" class="wallet-kicker">ዋና ሂሳብ <span style="font-size:9px; color:#e6c878;">(ያሸነፉት/ወጪ የሚደረግ)</span></div>
+                <div class="wallet-amt" id="main-bal">0.00</div>
+            </div>
+            <div class="wallet-actions">
+                <button id="wal-btn-wit" class="wallet-action withdraw" onclick="openWithdrawModal()">💸 Withdraw</button>
+            </div>
+        </section>
     </div>
-    <div style="margin-top: 30px; padding: 0 10px;">
-        <h4 id="wal-hist-lbl" style="color:var(--text-gray); font-size: 13px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; margin-bottom: 15px;">የሂሳብ ዝውውር ታሪክ (History)</h4>
+    <div class="wallet-history">
+        <h4 id="wal-hist-lbl">የሂሳብ ዝውውር ታሪክ (History)</h4>
         <div id="wallet-history-list"><p style="text-align:center; color:var(--text-gray); font-size:11px;">ታሪክ የለም / No History</p></div>
     </div>
 </div>
@@ -748,68 +775,61 @@
 
 <!-- 7. PROFILE PAGE -->
 <div id="profile-page" class="page">
-    <h3 id="prof-title" style="text-align:center; margin-top: 0; font-size: 16px;">👤 የእኔ ፕሮፋይል</h3>
-    <button type="button" id="prof-history-btn" onclick="switchProfileTab('history')" style="width:100%; box-sizing:border-box; display:flex; justify-content:space-between; align-items:center; background:linear-gradient(135deg,#fbbf24,#d97706); color:#0b111a; border:none; border-radius:12px; padding:14px 16px; font-size:15px; font-weight:900; margin:0 0 12px 0; cursor:pointer;">
-        <span id="prof-history-lbl">📜 Game History (የጨዋታ ታሪክ)</span><span>></span>
-    </button>
-    <div class="prof-tabs">
-        <button type="button" class="prof-tab-btn active" id="prof-tab-account" onclick="switchProfileTab('account')">Account</button>
-        <button type="button" class="prof-tab-btn" id="prof-tab-history" onclick="switchProfileTab('history')" style="background:#fbbf24; color:#0b111a; border:2px solid #fbbf24;">Game History</button>
-    </div>
+    <h3 id="prof-title" style="text-align:center; margin-top: 0; font-size: 16px; color: #e6c878;">👤 የእኔ ፕሮፋይል</h3>
     <div id="prof-account-panel">
     
     <div class="profile-stat-box" style="padding: 15px; margin-bottom: 10px;">
         <div id="prof-avatar" class="prof-avatar-circle">U</div>
         <h2 id="prof-name" style="margin: 0; color: white; font-size: 16px;">User Name</h2>
         <p id="prof-phone" style="color: var(--text-gray); margin-top: 4px; font-size: 11px;">09...</p>
-        <p id="prof-id-display" style="color: var(--cyan); margin-top: 2px; font-size: 10px; font-weight: bold;">ID: #---</p>
+        <p id="prof-id-display" style="color: var(--gold); margin-top: 2px; font-size: 10px; font-weight: bold;">ID: #---</p>
     </div>
 
-    <div style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.8), rgba(15, 23, 42, 0.9)); border: 1px solid var(--faded-green); border-radius: 12px; padding: 12px 15px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 10px rgba(0,0,0,0.5);">
+    <div style="display: flex; gap: 10px; margin-bottom: 12px;">
+        <div class="profile-stat-box" style="flex: 1; margin: 0; border-color: #c6a85a; padding: 12px;">
+            <div style="font-size: 10px; color: var(--text-gray);"><span id="prof-played-lbl">ካርቴላ (Ticket)</span> <span class="week-stat-badge">1 Week</span></div>
+            <div style="font-size: 18px; font-weight: bold; color: #e6c878;" id="prof-played">0</div>
+        </div>
+        <div class="profile-stat-box" style="flex: 1; margin: 0; border-color: #c6a85a; padding: 12px;">
+            <div style="font-size: 10px; color: var(--text-gray);"><span id="prof-won-lbl">ያሸነፉት (Won)</span> <span class="week-stat-badge">1 Week</span></div>
+            <div style="font-size: 18px; font-weight: bold; color: #e6c878;" id="prof-won">0 ETB</div>
+        </div>
+    </div>
+
+    <div style="background: rgba(10, 48, 36, 0.92); border: 1px solid #c6a85a; border-radius: 12px; padding: 12px 15px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; box-shadow: inset 0 0 0 1px rgba(212, 188, 120, 0.12);">
         <div style="overflow: hidden;">
-            <div id="prof-bot-lbl" style="font-size: 11px; color: var(--faded-green); font-weight: bold; margin-bottom: 4px;">🤖 የራስዎ መጋበዣ ሊንክ (Share)</div>
+            <div id="prof-bot-lbl" style="font-size: 11px; color: #e6c878; font-weight: bold; margin-bottom: 4px;">🤖 የራስዎ መጋበዣ ሊንክ (Share)</div>
             <div id="prof-ref-text" style="font-size: 11px; color: white; font-family: monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px;">t.me/amar_bingo_bot</div>
         </div>
         <div style="display: flex; gap: 8px;">
-            <button id="prof-btn-copy" style="background: #334155; color: white; border: none; padding: 6px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 11px;">Copy</button>
+            <button id="prof-btn-copy" style="background: #d4bc78; color: #1a1408; border: none; padding: 6px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 11px;">Copy</button>
         </div>
     </div>
 
-    <div style="display: flex; gap: 10px; margin-bottom: 15px;">
-        <div class="profile-stat-box" style="flex: 1; margin: 0; border-color: var(--blue); padding: 12px;">
-            <div style="font-size: 10px; color: var(--text-gray);"><span id="prof-played-lbl">ካርቴላ (Ticket)</span> <span class="week-stat-badge">1 Week</span></div>
-            <div style="font-size: 18px; font-weight: bold; color: var(--blue);" id="prof-played">0</div>
-        </div>
-        <div class="profile-stat-box" style="flex: 1; margin: 0; border-color: var(--faded-green); padding: 12px;">
-            <div style="font-size: 10px; color: var(--text-gray);"><span id="prof-won-lbl">ያሸነፉት (Won)</span> <span class="week-stat-badge">1 Week</span></div>
-            <div style="font-size: 18px; font-weight: bold; color: var(--faded-green);" id="prof-won">0 ETB</div>
-        </div>
-    </div>
-    <div style="display:flex; flex-direction:column; gap:0px;">
-        <button class="prof-list-btn" style="padding: 12px 15px; font-size: 12px; margin-bottom: 8px; border-color: var(--cyan);" onclick="window.location.href='https://t.me/amarbingo'">
-            <div style="display:flex; align-items:center;"><span class="icon-bg" style="padding: 6px; font-size: 14px; margin-right: 10px;">📞</span> <span id="prof-help-lbl" style="color:var(--cyan);">እርዳታ ያስፈልጎታል?</span></div><span style="color:var(--cyan)">></span>
+    <div class="prof-actions">
+        <button type="button" id="prof-history-btn" class="prof-list-btn prof-history-btn" onclick="switchProfileTab('history')">
+            <div style="display:flex; align-items:center;"><span class="icon-bg" style="padding: 0 8px 0 0; font-size: 16px;">📜</span> <span id="prof-history-lbl">የጨዋታ ታሪክ (Game History)</span></div><span class="prof-chev">›</span>
         </button>
-        
-        <!-- 🔥 የተስተካከለው የመመሪያ በተን (Guide Button) 🔥 -->
-        <button class="prof-list-btn" style="padding: 12px 15px; font-size: 12px; margin-bottom: 8px;" onclick="openGuideModal()">
-            <div style="display:flex; align-items:center;"><span class="icon-bg" style="padding: 6px; font-size: 14px; margin-right: 10px;">📖</span> <span id="prof-guide-lbl">የጨዋታው መመሪያ እና ደንብ</span></div><span style="color:var(--text-gray)">></span>
+        <button class="prof-list-btn" onclick="window.location.href='https://t.me/amarbingo'">
+            <div style="display:flex; align-items:center;"><span class="icon-bg" style="padding: 0 8px 0 0; font-size: 16px;">📞</span> <span id="prof-help-lbl">እርዳታ ያስፈልጎታል?</span></div><span class="prof-chev">›</span>
         </button>
-        
-        <button class="prof-list-btn" style="padding: 12px 15px; font-size: 12px; margin-bottom: 8px; border-color: var(--gold);" onclick="window.location.href='/promo_app?phone=' + currentUser.phone + '&pass=' + currentUser.password">
-            <div style="display:flex; align-items:center;"><span class="icon-bg" style="padding: 6px; font-size: 14px; margin-right: 10px;">🎟️</span> <span id="prof-promo-lbl" style="color:var(--gold);">ፕሮሞ ኮድ (Promo Code)</span></div><span style="color:var(--gold)">></span>
+        <button class="prof-list-btn" onclick="openGuideModal()">
+            <div style="display:flex; align-items:center;"><span class="icon-bg" style="padding: 0 8px 0 0; font-size: 16px;">📖</span> <span id="prof-guide-lbl">የጨዋታው መመሪያ እና ደንብ</span></div><span class="prof-chev">›</span>
         </button>
-        
-        <button class="prof-list-btn" style="padding: 12px 15px; font-size: 12px; margin-bottom: 8px;" onclick="document.getElementById('pw-modal-overlay').style.display='flex'">
-            <div style="display:flex; align-items:center;"><span class="icon-bg" style="padding: 6px; font-size: 14px; margin-right: 10px;">🔐</span> <span id="prof-pw-lbl">የይለፍ ቃል ቀይር</span></div><span style="color:var(--text-gray)">></span>
+        <button class="prof-list-btn" onclick="window.location.href='/promo_app?phone=' + currentUser.phone + '&pass=' + currentUser.password">
+            <div style="display:flex; align-items:center;"><span class="icon-bg" style="padding: 0 8px 0 0; font-size: 16px;">🎟️</span> <span id="prof-promo-lbl">ፕሮሞ ኮድ (Promo Code)</span></div><span class="prof-chev">›</span>
         </button>
-        <button class="prof-list-btn logout" style="padding: 12px 15px; font-size: 12px;" onclick="logout()">
-            <div style="display:flex; align-items:center;"><span class="icon-bg" style="background:transparent; padding: 6px; font-size: 14px; margin-right: 10px;">🚪</span> <span id="prof-out-lbl">ከሲስተም ውጣ</span></div>
+        <button class="prof-list-btn" onclick="document.getElementById('pw-modal-overlay').style.display='flex'">
+            <div style="display:flex; align-items:center;"><span class="icon-bg" style="padding: 0 8px 0 0; font-size: 16px;">🔐</span> <span id="prof-pw-lbl">የይለፍ ቃል ቀይር</span></div><span class="prof-chev">›</span>
+        </button>
+        <button class="prof-list-btn logout" onclick="logout()">
+            <div style="display:flex; align-items:center;"><span class="icon-bg" style="padding: 0 8px 0 0; font-size: 16px;">🚪</span> <span id="prof-out-lbl">ከሲስተም ውጣ</span></div><span class="prof-chev">›</span>
         </button>
     </div>
     </div>
     <div id="prof-history-panel" style="display:none;">
-        <button type="button" class="prof-list-btn" id="prof-history-back" style="padding: 12px 15px; font-size: 12px; margin-bottom: 8px; border-color: var(--faded-green); display:flex;" onclick="switchProfileTab('account')">
-            <div style="display:flex; align-items:center;"><span class="icon-bg" style="padding: 6px; font-size: 14px; margin-right: 10px;">←</span> <span id="prof-history-back-lbl">Back to Profile</span></div><span style="color:var(--text-gray)">></span>
+        <button type="button" class="prof-list-btn" id="prof-history-back" style="margin-bottom: 8px; border: 1px solid #c6a85a; border-radius: 12px; background: rgba(10, 48, 36, 0.92);" onclick="switchProfileTab('account')">
+            <div style="display:flex; align-items:center;"><span class="icon-bg" style="padding: 0 8px 0 0; font-size: 16px;">←</span> <span id="prof-history-back-lbl">ወደ ፕሮፋይል ተመለስ</span></div><span class="prof-chev">›</span>
         </button>
         <div id="player-game-history-list"><p style="text-align:center; color:var(--text-gray); font-size:11px;">ታሪክ የለም</p></div>
         <button id="hist-load-more" style="display:none; width:100%; margin-top:8px; background:#1e293b; color:white; border:1px solid var(--border-color); border-radius:8px; padding:10px; font-weight:bold;" onclick="loadPlayerGameHistory(true)">Load more</button>
@@ -817,11 +837,11 @@
 </div>
 
 <nav id="navbar" class="bottom-nav" style="display: none;">
-    <div class="nav-item active" id="nav-home" onclick="handleHomeNav()"><span class="nav-icon" id="nav-icon-home">🏠</span><span id="nav-txt-home">Home</span></div>
-    <div class="nav-item" id="nav-ticket" onclick="showPage('ticket')"><div id="ticket-live-arrow" class="ticket-alert-arrow">⬇️</div><span class="nav-icon">🎟️</span><span id="nav-txt-ticket">Ticket</span></div>
-    <div class="nav-item" onclick="showPage('wallet')"><span class="nav-icon">💰</span><span id="nav-txt-wallet">Wallet</span></div>
-    <div class="nav-item" onclick="loadLeaderboard()"><span class="nav-icon">🏆</span><span id="nav-txt-rank">Rank</span></div>
-    <div class="nav-item" onclick="showPage('profile')"><span class="nav-icon">👤</span><span id="nav-txt-profile">Profile</span></div>
+    <div class="nav-item active" id="nav-home" onclick="handleHomeNav()"><span class="nav-icon" id="nav-icon-home"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3.2 3.4 11h2.1v8.6h4.7v-5h3.6v5h4.7V11h2.1L12 3.2z"/></svg></span><span id="nav-txt-home">Home</span></div>
+    <div class="nav-item" id="nav-ticket" onclick="showPage('ticket')"><div id="ticket-live-arrow" class="ticket-alert-arrow">⬇️</div><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 8.2h20v2.15a1.65 1.65 0 0 0 0 3.3V15.8H2v-2.15a1.65 1.65 0 0 0 0-3.3V8.2z"/><path d="M8 8.8v6.4" fill="none" stroke="#071f17" stroke-width="1.3" stroke-dasharray="1.15 1.35"/></svg></span><span id="nav-txt-ticket">Ticket</span></div>
+    <div class="nav-item" id="nav-wallet" onclick="showPage('wallet')"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2" fill="currentColor"/><path d="M12 7.2v9.6M14.7 9.2c0-1-.9-1.7-2.7-1.7s-2.7.6-2.7 1.7 1 1.5 2.7 1.9 2.7.8 2.7 1.9-1.1 1.8-2.7 1.8-2.7-.7-2.7-1.7" fill="none" stroke="#0c3326" stroke-width="1.4" stroke-linecap="round"/></svg></span><span id="nav-txt-wallet">Wallet</span></div>
+    <div class="nav-item" id="nav-rank" onclick="loadLeaderboard()"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4h10v5.2a5 5 0 0 1-10 0V4z"/><path fill="currentColor" d="M7 6.2H4.2v1.6A3.2 3.2 0 0 0 7.2 11H7V6.2zM17 6.2h2.8v1.6A3.2 3.2 0 0 1 16.8 11H17V6.2zM9 16.2h6v1.6H9zM8 19.2h8v1.6H8z"/><path fill="currentColor" d="M11 14h2v2.4h-2z"/></svg></span><span id="nav-txt-rank">Rank</span></div>
+    <div class="nav-item" id="nav-profile" onclick="showPage('profile')"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.2" fill="currentColor"/><path fill="currentColor" d="M5.2 19.6c1.2-3.2 3.5-4.8 6.8-4.8s5.6 1.6 6.8 4.8H5.2z"/></svg></span><span id="nav-txt-profile">Profile</span></div>
 </nav>
 
 <script src="/socket.io/socket.io.js"></script>
@@ -955,7 +975,9 @@
 
     const depAccounts = { 'telebirr': {num: 'YOUR_PHONE_NUMBER', name: 'YOUR_ACCOUNT_NAME'}, 'cbe': {num: 'YOUR_PHONE_NUMBER', name: 'YOUR_ACCOUNT_NAME'} };
     const bHeads = ['B', 'I', 'N', 'G', 'O'];
-    const bColors = ['#3b82f6', '#6366f1', '#a855f7', '#4ade80', '#f97316']; 
+    const bColors = ['#3b82f6', '#6366f1', '#a855f7', '#4ade80', '#f97316'];
+    const kColors = ['#8a6430', '#1c6344', '#a07d38', '#124e38', '#c6a15a'];
+    const BONUS_WAIT_MARK = '<span class="waiting-hourglass" aria-hidden="true"><svg class="bonus-glass" viewBox="0 0 32 40"><rect x="6" y="1" width="20" height="3.2" rx="1" fill="#e6c878"/><rect x="6" y="35.8" width="20" height="3.2" rx="1" fill="#e6c878"/><path fill="#e6c878" d="M8 5h16c-.2 6.2-5.2 8.4-8 11.2C18.8 19 24 21.4 24 28H8c0-6.6 5.2-9 8-11.8C13.2 13.4 8.2 11.2 8 5z"/></svg></span>'; 
 
     // 🔥 አዲሱ የመመሪያ (Guide) ፖፕ-አፕ መቆጣጠሪያ 🔥
     function openGuideModal() { 
@@ -1783,11 +1805,11 @@
         } else {
             if(boostBoxWrapper) {
                 boostBoxWrapper.classList.remove('pulse-bonus-box');
-                boostBoxWrapper.style.opacity = '0.6';
-                boostBoxWrapper.style.filter = 'grayscale(70%)';
+                boostBoxWrapper.style.opacity = '1';
+                boostBoxWrapper.style.filter = 'none';
             }
             if(hBoostLbl) hBoostLbl.innerText = isAm ? "የደራሽ ቦነስ በቅርቡ ይጠብቁ" : "BONUS COMING SOON";
-            if(boostAmtBox) boostAmtBox.innerHTML = '<span class="waiting-hourglass">⏳</span>';
+            if(boostAmtBox) boostAmtBox.innerHTML = BONUS_WAIT_MARK;
         }
 
         // 🔥 ማስተካከያ: Backend ላይ totalPrizePool ካልተደመረ እንዲደምረው၊ ከተደመረ እንዳይደግመው በ Frontend Explicitly መደመር አድርገን አስተካክለናል 🔥
@@ -1902,21 +1924,21 @@
         bots.forEach((card) => {
             const g = card.grid;
             html += `<div data-closed="1" data-bot-kartela="${card.id}" style="width:160px;">`;
-            html += `<div style="font-size:12px; color:#38bdf8; font-weight:900; margin-bottom:4px;">ካርቴላ #${card.id}</div>`;
-            html += `<div style="border-radius: 18px; overflow: hidden; background: #ffffff; box-shadow: 0 0 16px rgba(34,197,94,0.45); border: 3px solid #22c55e; padding: 4px;">`;
-            html += `<div class="preview-t-grid" style="gap: 1px; background: #cbd5e1; border-radius: 14px; overflow: hidden;">`;
+            html += `<div style="font-size:12px; color:#e6c878; font-weight:900; margin-bottom:4px;">ካርቴላ #${card.id}</div>`;
+            html += `<div style="border-radius: 18px; overflow: hidden; background: #0c3326; box-shadow: 0 0 16px rgba(198,168,90,0.35); border: 3px solid #c6a85a; padding: 4px;">`;
+            html += `<div class="preview-t-grid" style="gap: 1px; background: #8d7344; border-radius: 14px; overflow: hidden;">`;
             for (let i = 0; i < 5; i++) {
-                html += `<div class="preview-t-head" style="background:${bColors[i]}; color:#fff; height:18px; font-size:10px; display:flex; align-items:center; justify-content:center;">${bHeads[i]}</div>`;
+                html += `<div class="preview-t-head" style="background:${kColors[i]}; color:#f7f1df; height:18px; font-size:10px; display:flex; align-items:center; justify-content:center;">${bHeads[i]}</div>`;
             }
             for (let r = 0; r < 5; r++) {
                 for (let c = 0; c < 5; c++) {
                     const num = g[c][r];
                     if (r === 2 && c === 2) {
-                        html += `<div class="preview-t-cell marked" style="background:#fff; height:22px; display:flex; align-items:center; justify-content:center; color:#38bdf8; font-size:14px;">★</div>`;
+                        html += `<div class="preview-t-cell marked" style="background:#f6efd8; height:22px; display:flex; align-items:center; justify-content:center; color:#a07d38; font-size:14px;">★</div>`;
                     } else if (cld.includes(num)) {
-                        html += `<div class="preview-t-cell marked" style="background:#fff; height:22px; display:flex; align-items:center; justify-content:center;"><div style="background: linear-gradient(135deg, #22c55e, #16a34a); border-radius: 50%; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; color:#fff; font-size: 9px; font-weight: 900;">${num}</div></div>`;
+                        html += `<div class="preview-t-cell marked" style="background:#f6efd8; height:22px; display:flex; align-items:center; justify-content:center;"><div style="background: linear-gradient(135deg, #f0e2b0, #c6a85a); border-radius: 50%; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; color:#1a1408; font-size: 9px; font-weight: 900;">${num}</div></div>`;
                     } else {
-                        html += `<div class="preview-t-cell" style="background:#fff; color:#000; height:22px; font-size:9px; font-weight:bold; display:flex; align-items:center; justify-content:center;">${num}</div>`;
+                        html += `<div class="preview-t-cell" style="background:#f6efd8; color:#1a1408; height:22px; font-size:9px; font-weight:bold; display:flex; align-items:center; justify-content:center;">${num}</div>`;
                     }
                 }
             }
@@ -1986,20 +2008,20 @@
             `;
 
             let g = data.ticketGrid; let cld = data.calledNumbers;
-            let html = `<div style="width:200px; margin: 15px auto 0 auto; border-radius: 30px; overflow: hidden; background: #ffffff; box-shadow: 0 0 25px rgba(255, 255, 255, 0.4); border: 3px solid #cbd5e1; padding: 6px;">`;
-            html += `<div class="preview-t-grid" style="gap: 1px; background: #cbd5e1; border-radius: 24px; overflow: hidden;">`;
-            for(let i=0; i<5; i++) { html += `<div class="preview-t-head" style="background:${bColors[i]}; color:#fff; height:25px; font-size:12px; display:flex; align-items:center; justify-content:center;">${bHeads[i]}</div>`; }
+            let html = `<div style="width:200px; margin: 15px auto 0 auto; border-radius: 30px; overflow: hidden; background: #0c3326; box-shadow: 0 0 25px rgba(198, 168, 90, 0.35); border: 3px solid #c6a85a; padding: 6px;">`;
+            html += `<div class="preview-t-grid" style="gap: 1px; background: #8d7344; border-radius: 24px; overflow: hidden;">`;
+            for(let i=0; i<5; i++) { html += `<div class="preview-t-head" style="background:${kColors[i]}; color:#f7f1df; height:25px; font-size:12px; display:flex; align-items:center; justify-content:center;">${bHeads[i]}</div>`; }
             for(let r=0; r<5; r++){
                 for(let c=0; c<5; c++){
                     let num = g[c][r];
                     if(r===2 && c===2) { 
-                        html += `<div class="preview-t-cell marked" style="background:#fff; height:30px; display:flex; align-items:center; justify-content:center; color:#38bdf8; font-size:18px; text-shadow:0 0 5px #38bdf8;">★</div>`; 
+                        html += `<div class="preview-t-cell marked" style="background:#f6efd8; height:30px; display:flex; align-items:center; justify-content:center; color:#a07d38; font-size:18px;">★</div>`; 
                     } 
                     else if(cld.includes(num)) { 
-                        html += `<div class="preview-t-cell" style="background:#fff; height:30px; display:flex; align-items:center; justify-content:center;"><div style="background: linear-gradient(135deg, #22c55e, #16a34a); border-radius: 50%; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; color:#fff; font-size: 12px; font-weight: 900; box-shadow: 0 0 8px rgba(34,197,94,0.6);">${num}</div></div>`; 
+                        html += `<div class="preview-t-cell" style="background:#f6efd8; height:30px; display:flex; align-items:center; justify-content:center;"><div style="background: linear-gradient(135deg, #f0e2b0, #c6a85a); border-radius: 50%; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; color:#1a1408; font-size: 12px; font-weight: 900;">${num}</div></div>`; 
                     } 
                     else { 
-                        html += `<div class="preview-t-cell" style="background:#fff; color:#000; height:30px; font-size:12px; font-weight:bold; display:flex; align-items:center; justify-content:center;">${num}</div>`; 
+                        html += `<div class="preview-t-cell" style="background:#f6efd8; color:#1a1408; height:30px; font-size:12px; font-weight:bold; display:flex; align-items:center; justify-content:center;">${num}</div>`; 
                     }
                 }
             }
@@ -2140,10 +2162,10 @@
             document.getElementById('slip-price').innerText = userTicketsData.length * currentTicketPrice;
             userTicketsData.forEach(t => {
                 let card = document.createElement('div'); card.className = 'preview-t-card'; 
-                let html = `<div style="text-align:center; font-size:10px; font-weight:bold; color:#1e293b; padding:1px;">#${t.id}</div><div class="preview-t-grid">`;
-                for(let i=0; i<5; i++) { html += `<div class="preview-t-head" style="background:${bColors[i]}; color: #ffffff; text-shadow: 0 0 5px #ffffff;">${bHeads[i]}</div>`; }
+                let html = `<div style="text-align:center; font-size:10px; font-weight:bold; color:#e6c878; padding:1px;">#${t.id}</div><div class="preview-t-grid">`;
+                for(let i=0; i<5; i++) { html += `<div class="preview-t-head" style="background:${kColors[i]}; color: #f7f1df;">${bHeads[i]}</div>`; }
                 for(let r=0; r<5; r++) { for(let c=0; c<5; c++) { 
-                    if(r==2 && c==2) html += `<div class="preview-t-cell marked" style="color:#38bdf8; font-size:12px; text-shadow:0 0 5px #38bdf8;">★</div>`; 
+                    if(r==2 && c==2) html += `<div class="preview-t-cell" style="color:#a07d38; font-size:12px;">★</div>`; 
                     else html += `<div class="preview-t-cell">${t.grid[c][r]}</div>`; 
                 } }
                 card.innerHTML = html + "</div>"; previewBox.appendChild(card);
@@ -2166,14 +2188,14 @@
             let htmlMini = `<div class="mini-t-id-badge">#${id}</div><div class="t-grid-wrapper"><div class="t-side-text" style="font-size:3px;">AMAR BINGO</div><div class="mini-t-grid">`;
 
             for(let i=0; i<5; i++) { 
-                htmlMain += `<div class="t-cell" style="background:${bColors[i]}; color:white; border:none;">${bHeads[i]}</div>`; 
-                htmlMini += `<div class="mini-t-head" style="background:${bColors[i]}; border:none;">${bHeads[i]}</div>`; 
+                htmlMain += `<div class="t-cell" style="background:${kColors[i]}; color:#f7f1df; border:none;">${bHeads[i]}</div>`; 
+                htmlMini += `<div class="mini-t-head" style="background:${kColors[i]}; border:none;">${bHeads[i]}</div>`; 
             } 
             for(let r=0; r<5; r++) { 
                 for(let c=0; c<5; c++) { 
                     if(r==2 && c==2) { 
-                        htmlMain += `<div class="t-cell marked" style="color:#38bdf8; font-size:16px; text-shadow:0 0 5px #38bdf8;">★</div>`; 
-                        htmlMini += `<div class="mini-t-cell marked" style="color:#38bdf8; font-size:14px; text-shadow:0 0 5px #38bdf8;">★</div>`; 
+                        htmlMain += `<div class="t-cell" style="color:#a07d38; font-size:16px; background:#f6efd8;">★</div>`; 
+                        htmlMini += `<div class="mini-t-cell" style="color:#a07d38; font-size:14px; background:#f6efd8;">★</div>`; 
                     } else { 
                         htmlMain += `<div class="t-cell t-v-${cols[c][r]}">${cols[c][r]}</div>`; 
                         htmlMini += `<div class="mini-t-cell t-v-${cols[c][r]}">${cols[c][r]}</div>`; 
@@ -2287,9 +2309,10 @@
         if(id === 'ticket') { let tla = document.getElementById('ticket-live-arrow'); if(tla) tla.style.display = 'none'; }
         if(id !== 'rank') hideMyRankBanner();
 
-        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active')); 
-        if(event && event.currentTarget && event.currentTarget.classList && event.currentTarget.classList.contains('nav-item')) { event.currentTarget.classList.add('active'); }
-        else if(id === 'ticket') { document.getElementById('nav-ticket').classList.add('active'); }
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        const navForPage = document.getElementById('nav-' + id);
+        if (navForPage) navForPage.classList.add('active');
+        else if (id === 'ticket') { document.getElementById('nav-ticket').classList.add('active'); }
         else { document.getElementById('nav-home').classList.add('active'); }
     }
 </script>
