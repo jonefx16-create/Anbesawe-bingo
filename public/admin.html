@@ -3314,7 +3314,7 @@ async function submitManualDeposit() {
 
                 const generalTxs = (tData.txs || []).filter(t => {
                     const kind = String(t.type || '').toLowerCase().replace(/[\s-]+/g, '_');
-                    return kind === 'deposit' || kind === 'withdraw' || kind === 'win';
+                    return kind === 'deposit' || kind === 'withdraw' || kind === 'win' || kind === 'card' || kind === 'card_refund';
                 });
                 let txHtml = generalTxs.map(t => {
                     let statusColor = t.status === 'Approved' ? 'color:var(--faded-green);' : (t.status === 'Pending' ? 'color:var(--orange);' : 'color:var(--red);');
