@@ -6435,7 +6435,7 @@ function releaseBannedBotState(user) {
 const t = {
     am: {
         welcome: "🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 <b>እንኳን ወደ ANBESAW BINGO በደህና መጡ!</b> 🎉\n\nየኢትዮጵያ #1 እና በጣም ታማኝ የሆነው የቢንጎ መጫወቻ ፕላትፎርም። አሁኑኑ ይጫወቱ፣ ያሸንፉ፣ እና ወዲያውኑ ወደ ሂሳብዎ ገቢ ያድርጉ!\n\n👇 <b>ከታች ካሉት አማራጮች የሚፈልጉትን ይምረጡ፡</b>",
-        btn_play: "🎮 ቢንጎ ተጫወት", btn_profile: "👤 ፕሮፋይል", btn_balance: "👜 ቦርሳ", btn_deposit: "📥 ገቢ (Deposit)", btn_withdraw: "📤 ወጪ (Withdraw)", btn_invite: "🔗 ጋብዝ & አግኝ", btn_promo: "📣 ልዩ ማስታወቂያዎች", btn_guide: "📖 መመሪያ እና ደንቦች", btn_help: "🆘 እርዳታ", btn_rules: "📜 ደንቦች", btn_lang: "🌐 ቋንቋ (Language)", btn_bonus: "🎁 ቦነስ (Claim Promo)", btn_back: "🔙 ወደ ኋላ ተመለስ", btn_promocode: "🎟️ ፕሮሞ ኮድ",
+        btn_play: "🎮 ቢንጎ ተጫወት", btn_profile: "👤 ፕሮፋይል", btn_balance: "👜 ቦርሳ", btn_deposit: "📥 ገቢ (Deposit)", btn_withdraw: "📤 ወጪ (Withdraw)", btn_invite: "🔗 ጋብዝ & አግኝ", btn_promo: "📣 ልዩ ማስታወቂያዎች", btn_guide: "📖 መመሪያ እና ደንቦች", btn_help: "🛟 ድጋፍ", btn_rules: "📜 ደንቦች", btn_lang: "🌐 ቋንቋ (Language)", btn_bonus: "🎁 ቦነስ (Claim Promo)", btn_back: "🔙 ወደ ኋላ ተመለስ", btn_promocode: "🎟️ ፕሮሞ ኮድ",
         share_contact: "📱 ለመመዝገብ ስልክ ቁጥር ያጋሩ", err_reg_first: "እባክዎ መጀመሪያ /start ብለው ይመዝገቡ።", err_cancel: "❌ ትዕዛዙ ተቋርጧል።",
         profile_text: (u) => `👤 <b>የእርስዎ ፕሮፋይል</b>\n\nሰላም <b>${u.name}</b>\n\n📱 <b>ስልክ</b>\n${u.phone}\n\n🆔 <b>መለያ</b>\n${u.refCode || "—"}\n\n👜 <b>ቦርሳ</b>\n🟢 የመጫወቻ ቦርሳ · <b>${Number(u.playBalance || 0).toFixed(2)} ETB</b>\n🟡 ዋና ቦርሳ · <b>${Number(u.mainBalance || 0).toFixed(2)} ETB</b>\n\nቢንጎ ለመጫወት ከታች <b>ቢንጎ ተጫወት</b> የሚለውን ይጫኑ።`,
         balance_text: (u) => `👜 <b>ቦርሳ</b>\n\n🟢 <b>የመጫወቻ ቦርሳ</b>\n${Number(u.playBalance || 0).toFixed(2)} ETB\nካርድ ለመግዛት ብቻ። ወጪ አይደረግም።\n\n🟡 <b>ዋና ቦርሳ</b>\n${Number(u.mainBalance || 0).toFixed(2)} ETB\nያሸነፉት እዚህ ይገባል። ከዚህ መውጣት ይችላሉ።`,
@@ -6450,11 +6450,12 @@ const t = {
         invalid_amt: (min) => `❌ ትክክለኛ መጠን ያስገቡ (ቢያንስ ${min} ብር):`, enter_sms: (amt) => `✅ መጠን: <b>${amt} ETB</b>\n\nእባክዎ ክፍያ የፈጸሙበትን የ <b>ትክክለኛውን የባንክ SMS ማረጋገጫ (Tx Ref) ፅሁፍ</b> አሁን እዚህ ይላኩ፦`,
         dep_success: "✅ <b>የገቢ ጥያቄዎ በተሳካ ሁኔታ ተልኳል!</b>\n\nሲረጋገጥ በሰከንዶች ውስጥ ይሞላል።",
         enter_wit_amt: (acc, min) => `✅ አካውንት: <b>${acc}</b>\n\nማውጣት የሚፈልጉትን መጠን ያስገቡ (ቢያንስ ${min} ብር):`, insufficient: "❌ በዋና ሂሳብዎ ላይ በቂ ብር የለም!", wit_success: (amt, acc) => `✅ <b>የወጪ ጥያቄዎ ተልኳል!</b>\n\nመጠን: ${amt} ETB\nወደ: ${acc}\n\nበቅርቡ ይላካል!`,
+        support_msg: `🛟 <b>ድጋፍ</b>\n\nጥያቄ፣ ገቢ ወይም ወጪ ችግር ካለዎት በዚህ ቅደም ተከተል ያግኙን።\n\n<b>1 · ቴሌግራም</b>\nቀጥታ ይጻፉ፦ <a href="https://t.me/anbesawbingo">@anbesawbingo</a>\nመልሱ በዚሁ ቦት ይመጣል።\n\n<b>2 · መመሪያ</b>\nየጨዋታ ደንብ፣ ቦርሳ፣ ገቢ እና ወጪ በ «መመሪያ እና ደንቦች» ውስጥ አሉ።\n\n<b>3 · ሲጽፉ ያክሉ</b>\nስምዎን፣ ስልክዎን እና የችግሩን አጭር መግለጫ ይላኩ።`,
         play_msg: "በአንበሳው ቢንጎ ቤት ይጫወቱ ይዝናኑ በሺዎች ያሸንፉ\nመልካም እድል ይሁንሎት"
     },
     en: {
         welcome: "🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 <b>Welcome to ANBESAW BINGO!</b> 🎉\n\nEthiopia's #1 BINGO platform.\n\n👇 <b>Choose an option:</b>",
-        btn_play: "🎮 PLAY BINGO", btn_profile: "👤 Profile", btn_balance: "👜 Wallet", btn_deposit: "📥 Deposit", btn_withdraw: "📤 Withdraw", btn_invite: "🔗 Invite & Earn", btn_promo: "📣 Special Announcements", btn_guide: "📖 Guide & Rules", btn_help: "🆘 Help", btn_rules: "📜 Rules", btn_lang: "🌐 Language", btn_bonus: "🎁 Claim Promo Bonus", btn_back: "🔙 Go Back", btn_promocode: "🎟️ Promo Code",
+        btn_play: "🎮 PLAY BINGO", btn_profile: "👤 Profile", btn_balance: "👜 Wallet", btn_deposit: "📥 Deposit", btn_withdraw: "📤 Withdraw", btn_invite: "🔗 Invite & Earn", btn_promo: "📣 Special Announcements", btn_guide: "📖 Guide & Rules", btn_help: "🛟 Support", btn_rules: "📜 Rules", btn_lang: "🌐 Language", btn_bonus: "🎁 Claim Promo Bonus", btn_back: "🔙 Go Back", btn_promocode: "🎟️ Promo Code",
         share_contact: "📱 Share Contact", err_reg_first: "Register first by sending /start.", err_cancel: "❌ Action cancelled.",
         profile_text: (u) => `👤 <b>Your Profile</b>\n\nHello <b>${u.name}</b>\n\n📱 <b>Phone</b>\n${u.phone}\n\n🆔 <b>ID</b>\n${u.refCode || "—"}\n\n👜 <b>Wallet</b>\n🟢 Play wallet · <b>${Number(u.playBalance || 0).toFixed(2)} ETB</b>\n🟡 Main wallet · <b>${Number(u.mainBalance || 0).toFixed(2)} ETB</b>\n\nTap <b>PLAY BINGO</b> below to start.`,
         balance_text: (u) => `👜 <b>Wallet</b>\n\n🟢 <b>Play wallet</b>\n${Number(u.playBalance || 0).toFixed(2)} ETB\nFor buying cards. It cannot be withdrawn.\n\n🟡 <b>Main wallet</b>\n${Number(u.mainBalance || 0).toFixed(2)} ETB\nWinnings land here and can be withdrawn.`,
@@ -6468,24 +6469,27 @@ const t = {
         wit_info: (method) => `🏦 Bank: <b>${method}</b>\n\nEnter the <b>Account or Phone number</b>:`,
         invalid_amt: (min) => `❌ Invalid Amount. Min ${min} ETB:`, enter_sms: (amt) => `✅ Amount: <b>${amt} ETB</b>\n\nPaste exact <b>Bank SMS</b>:`,
         dep_success: "✅ <b>Deposit Request Sent!</b>", enter_wit_amt: (acc, min) => `✅ Account: <b>${acc}</b>\n\nEnter withdrawal amount (Min ${min} ETB):`, insufficient: "❌ Insufficient Main Balance!", wit_success: (amt, acc) => `✅ <b>Withdrawal Request Sent!</b>\nAmount: ${amt} ETB\nTo: ${acc}`,
+        support_msg: `🛟 <b>Support</b>\n\nFor a question, a deposit, or a withdrawal, use this order.\n\n<b>1 · Telegram</b>\nWrite directly: <a href="https://t.me/anbesawbingo">@anbesawbingo</a>\nThe reply comes back in this bot.\n\n<b>2 · Guide</b>\nGame rules, the wallet, and deposit or withdrawal steps are in Guide &amp; Rules.\n\n<b>3 · What to include</b>\nSend your name, phone number, and a short description of the problem.`,
         play_msg: "Play and have fun at Anbesaw Bingo and win thousands!\nGood luck!"
     },
     or: {
-        welcome: "🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 <b>Baga nagaan dhuftan!</b> 🎉", btn_play: "🎮 Bingo Taphadhu", btn_profile: "👤 Pirofaayilii", btn_balance: "👜 Borsaa", btn_deposit: "📥 Galchuu", btn_withdraw: "📤 Baasuu", btn_invite: "🔗 Afeeri", btn_promo: "📣 Beeksisa Addaa", btn_guide: "📖 Qajeelfama fi Seera", btn_help: "🆘 Gargaarsa", btn_rules: "📜 Seera", btn_lang: "🌐 Afaan", btn_bonus: "🎁 Boonasii", btn_back: "🔙 Duubatti", btn_promocode: "🎟️ Promo Code", share_contact: "📱 Lakkoofsa ergi", err_reg_first: "Dura /start tuqi.", err_cancel: "❌ Haqameera.",
+        welcome: "🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 <b>Baga nagaan dhuftan!</b> 🎉", btn_play: "🎮 Bingo Taphadhu", btn_profile: "👤 Pirofaayilii", btn_balance: "👜 Borsaa", btn_deposit: "📥 Galchuu", btn_withdraw: "📤 Baasuu", btn_invite: "🔗 Afeeri", btn_promo: "📣 Beeksisa Addaa", btn_guide: "📖 Qajeelfama fi Seera", btn_help: "🛟 Deeggarsa", btn_rules: "📜 Seera", btn_lang: "🌐 Afaan", btn_bonus: "🎁 Boonasii", btn_back: "🔙 Duubatti", btn_promocode: "🎟️ Promo Code", share_contact: "📱 Lakkoofsa ergi", err_reg_first: "Dura /start tuqi.", err_cancel: "❌ Haqameera.",
         profile_text: (u) => `👤 <b>Pirofaayilii</b>\n\n🔹 <b>Maqaa:</b> ${u.name}\n🔹 <b>Lakkoofsa:</b> ${u.phone}\n\n💰 <b>Herrega Taphaa:</b> ${u.playBalance.toFixed(2)} ETB\n💰 <b>Muummee:</b> ${u.mainBalance.toFixed(2)} ETB`,
         balance_text: (u) => `💰 <b>Herrega Kee:</b>\n\n🟢 Tapha: <b>${u.playBalance.toFixed(2)} ETB</b>\n🟡 Muummee: <b>${u.mainBalance.toFixed(2)} ETB</b>`,
         dep_msg: "🏦 <b>Baankii filadhu:</b>", wit_msg: "🏦 <b>Baankii baasuuf filadhu:</b>", invite_msg: (l) => `🔗 <b>Afeeri</b>\n\nLachuun keessan Boonasii argattu!\n\n👇 Liinkii Kee:\n${l}`, guide_msg: `📖 <b>Akkaataa Tapha:</b> Sarara guutu BINGO!`, rules_msg: `📜 <b>Seera:</b> Telebirr gara Telebirr QOFA. CBEBirr gara CBEBirr QOFA.`, choose_lang: "Afaan filadhu:", lang_set: "✅ Jijjiirameera!", warn_telebirr: "⚠️ Telebirr gara Telebirr QOFA!\n\n", warn_cbebirr: "⚠️ CBEBirr gara CBEBirr QOFA!\n\n",
         bank_info: (method, warning, name, num) => `🏦 Baankii: <b>${method}</b>\n\n${warning}Qarshii ergaa:\n👤 Maqaa: <b>${name}</b>\n👉 Lakkoofsa: <b>${num}</b>\n\n<b>Hamma qarshii</b> asitti barreessaa (Fkn: 100):`,
         wit_info: (method) => `🏦 Baankii: <b>${method}</b>\n\nLakkoofsa barreessaa:`, invalid_amt: (min) => `❌ Yoo xiqqaate ${min} ETB:`, enter_sms: (amt) => `✅ Hamma: <b>${amt} ETB</b>\n\nAmma <b>SMS Baankii</b> asitti ergaa:`, dep_success: "✅ <b>Ergameera!</b>", enter_wit_amt: (acc, min) => `✅ Herrega: <b>${acc}</b>\n\nHamma galchaa (Min ${min}):`, insufficient: "❌ Qarshiን ga'aan hin jiru!", wit_success: (amt, acc) => `✅ <b>Ergameera!</b>`,
+        support_msg: `🛟 <b>Deeggarsa</b>\n\n<b>1 · Telegram</b>\n<a href="https://t.me/anbesawbingo">@anbesawbingo</a>\n\n<b>2 · Qajeelfama</b>\nSeera, borsaa fi galchuu Qajeelfama fi Seera keessa jira.\n\n<b>3 · Ergi</b>\nMaqaa, lakkoofsa fi rakkoo gabaabaa ergi.`,
         play_msg: "ANBESAW BINGO irratti taphadhaa, bashannanaa, kumaatama mo'adhaa!\nCarraa Gaarii!"
     },
     ti: {
-        welcome: "🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 <b>እንቋዕ ብደሓን መጻእኩም!</b> 🎉", btn_play: "🎮 ቢንጎ ጻወት", btn_profile: "👤 ፕሮፋይል", btn_balance: "👜 ቦርሳ", btn_deposit: "📥 ኣእቱ", btn_withdraw: "📤 ኣውጽእ", btn_invite: "🔗 ዕደም", btn_promo: "📣 ፍሉይ መተሓሳሰቢ", btn_guide: "📖 መምርሒን ሕግን", btn_help: "🆘 ሓገዝ", btn_rules: "📜 ሕግታት", btn_lang: "🌐 ቋንቋ", btn_bonus: "🎁 ቦነስ", btn_back: "🔙 ንድሕሪት", btn_promocode: "🎟️ Promo Code", share_contact: "📱 ቁጽሪ ኣካፍል", err_reg_first: "ቅድም /start በሉ።", err_cancel: "❌ ተቋሪጹ።",
+        welcome: "🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 <b>እንቋዕ ብደሓን መጻእኩም!</b> 🎉", btn_play: "🎮 ቢንጎ ጻወት", btn_profile: "👤 ፕሮፋይል", btn_balance: "👜 ቦርሳ", btn_deposit: "📥 ኣእቱ", btn_withdraw: "📤 ኣውጽእ", btn_invite: "🔗 ዕደም", btn_promo: "📣 ፍሉይ መተሓሳሰቢ", btn_guide: "📖 መምርሒን ሕግን", btn_help: "🛟 ደገፍ", btn_rules: "📜 ሕግታት", btn_lang: "🌐 ቋንቋ", btn_bonus: "🎁 ቦነስ", btn_back: "🔙 ንድሕሪት", btn_promocode: "🎟️ Promo Code", share_contact: "📱 ቁጽሪ ኣካፍል", err_reg_first: "ቅድም /start በሉ።", err_cancel: "❌ ተቋሪጹ።",
         profile_text: (u) => `👤 <b>ፕሮፋይል</b>\n\n🔹 <b>ስም:</b> ${u.name}\n🔹 <b>ስልኪ:</b> ${u.phone}\n\n💰 <b>መጻወቲ:</b> ${u.playBalance.toFixed(2)} ETB\n💰 <b>ቀንዲ:</b> ${u.mainBalance.toFixed(2)} ETB`,
         balance_text: (u) => `💰 <b>ናይ ሕሳብ ሓበሬታ:</b>\n\n🟢 መጻወቲ: <b>${u.playBalance.toFixed(2)} ETB</b>\n🟡 ቀንዲ: <b>${u.mainBalance.toFixed(2)} ETB</b>`,
         dep_msg: "🏦 <b>ባንኪ ምረጽ?</b>", wit_msg: "🏦 <b>ባንኪ ምረጽ?</b>", invite_msg: (l) => `🔗 <b>ዕደምን ረኸብን</b>\n\nንስኹም ሆነ ንሱ ፍሉይ ቦነስ ክትረኽቡ ኢኹም!\n\n👇 ሊንክ:\n${l}`, guide_msg: `📖 <b>መምርሒ:</b> ምሉእ መስመር እንተሰሪሖም BINGO!`, rules_msg: `📜 <b>ሕግታት:</b> ካብ ቴሌብር ናብ ቴሌብር ጥራይ። ካብ CBEBirr ናብ CBEBirr ጥራይ።`, choose_lang: "ቋንቋ ምረጹ:", lang_set: "✅ ተቐይሩ ኣሎ!", warn_telebirr: "⚠️ ካብ ቴሌብር ናብ ቴሌብር ጥራይ!\n\n", warn_cbebirr: "⚠️ ካብ CBEBirr ናብ CBEBirr ጥራይ!\n\n",
         bank_info: (method, warning, name, num) => `🏦 ባንኪ: <b>${method}</b>\n\n${warning}ገንዘብ ናብዚ ኣእትዉ:\n👤 ስም: <b>${name}</b>\n👉 ቁጽሪ: <b>${num}</b>\n\n<b>መጠን ገንዘብ</b> ኣብዚ ጽሓፉ (ንኣብነት: 100):`,
         wit_info: (method) => `🏦 ባንኪ: <b>${method}</b>\n\n<b>ቁጽሪ ስልኪ ወይ ኣካውንት</b> ኣእትዉ፦`, invalid_amt: (min) => `❌ እንተወሓደ ${min} ብር:`, enter_sms: (amt) => `✅ መጠን: <b>${amt} ETB</b>\n\nሕጂ <b>ትኽክለኛ SMS</b> ስደዱ፦`, dep_success: "✅ <b>ተላኢኹ!</b>", enter_wit_amt: (acc, min) => `✅ ኣካውንት: <b>${acc}</b>\n\nመጠን ኣእትዉ (Min ${min}):`, insufficient: "❌ እኹል ገንዘብ የለን!", wit_success: (amt, acc) => `✅ <b>ተላኢኹ!</b>`,
+        support_msg: `🛟 <b>ደገፍ</b>\n\n<b>1 · ቴሌግራም</b>\n<a href="https://t.me/anbesawbingo">@anbesawbingo</a>\n\n<b>2 · መምርሒ</b>\nሕግታት፣ ቦርሳ፣ ምእታውን ምውጻእን ኣብ መምርሒን ሕግን ኣለዉ።\n\n<b>3 · ምስ ትጽሕፉ</b>\nስምኩም፣ ቁጽሪ ስልኪኩምን ሓጺር መግለጺ ጸገምን ስደዱ።`,
         play_msg: "ኣብ አንበሳው ቢንጎ ጻወቱ፡ ተዘናግዑ፡ ብኣሽሓት ድማ ዕወቱ!\nሰናይ ዕድል!"
     }
 };
@@ -6498,12 +6502,12 @@ function isBotMenuLabel(text) {
 function getMainMenu(user) {
     let ln = getLang(user);
     return { reply_markup: { keyboard: [ 
-        [{ text: ln.btn_play }], 
-        [{ text: ln.btn_profile }, { text: ln.btn_balance }], 
-        [{ text: ln.btn_deposit }, { text: ln.btn_withdraw }], 
-        [{ text: ln.btn_invite }, { text: ln.btn_promo }], 
-        [{ text: ln.btn_promocode }, { text: ln.btn_lang }], 
-        [{ text: ln.btn_guide }, { text: ln.btn_help }, { text: ln.btn_rules }]
+        [{ text: ln.btn_play }],
+        [{ text: ln.btn_profile }, { text: ln.btn_balance }],
+        [{ text: ln.btn_deposit }, { text: ln.btn_withdraw }],
+        [{ text: ln.btn_promocode }, { text: ln.btn_guide }],
+        [{ text: ln.btn_invite }, { text: ln.btn_promo }],
+        [{ text: ln.btn_help }, { text: ln.btn_lang }]
     ], resize_keyboard: true, is_persistent: true } };
 }
 const cancelKeyboard = (ln) => ({ reply_markup: { keyboard: [[{ text: ln.btn_back }]], resize_keyboard: true, is_persistent: true } });
@@ -6717,9 +6721,9 @@ bot.on('message', async (msg) => {
             reply_markup: { inline_keyboard: [[{ text: `📖 ${guideTxt}`, web_app: { url: `${WEB_URL}/guide?lang=${langParam}` } }]] }
         }); 
     }
-    else if (text === t.am.btn_help || text === t.en.btn_help || text === t.or.btn_help || text === t.ti.btn_help || text.includes('እርዳታ') || text.includes('Help') || text.includes('Gargaarsa') || text.includes('ሓገዝ') || text === '/help') { 
+    else if (text === t.am.btn_help || text === t.en.btn_help || text === t.or.btn_help || text === t.ti.btn_help || text.includes('ድጋፍ') || text.includes('Support') || text.includes('Deeggarsa') || text.includes('ደገፍ') || text.includes('እርዳታ') || text.includes('Help') || text.includes('Gargaarsa') || text.includes('ሓገዝ') || text === '/help') { 
         if(!user) return; 
-        bot.sendMessage(chatId, "💬 <b>ማንኛውም ጥያቄ ወይም አስተያየት ካለዎት አድሚኑን በቴሌግራም ቀጥታ በ @anbesawbingo ያናግሩ።\n\n📞 በተጨማሪም በቀጥታ በስልክ መስመራችን፡ YOUR_PHONE_NUMBER ይደውሉልን።</b>", { parse_mode: "HTML", ...getMainMenu(user) }); 
+        bot.sendMessage(chatId, ln.support_msg, { parse_mode: "HTML", disable_web_page_preview: true, ...getMainMenu(user) }); 
     }
     else if (text === t.am.btn_lang || text === t.en.btn_lang || text === t.or.btn_lang || text === t.ti.btn_lang || text.includes('ቋንቋ') || text.includes('Language') || text === '/lang') { 
         if(!user) return; 
