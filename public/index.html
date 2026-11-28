@@ -64,7 +64,7 @@
         .new-timer-box { background: rgba(10, 48, 36, 0.88); border: 1px solid #c6a85a; border-radius: 12px; padding: 12px 8px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; box-shadow: inset 0 0 0 1px rgba(212, 188, 120, 0.12); }
         .nt-status { color: #e6d7a8; font-size: 10px; font-weight: bold; letter-spacing: 0.3px; }
         .nt-value { color: #f7f1df; font-size: 16px; font-weight: 900; font-family: 'Arial Black', sans-serif; letter-spacing: 0.4px;}
-        #timer { color: #f7f1df; text-shadow: none; font-size: 20px; }
+        #timer { color: #f7f1df; text-shadow: none; font-size: 18px; }
 
         @keyframes claimDrift {
             0%, 100% { transform: translateY(0); box-shadow: 0 0 0 0 rgba(212, 188, 120, 0.55); }
@@ -104,8 +104,8 @@
         #game-page .jp-amount { font-size: 14px !important; }
         @keyframes pulseRed { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 70% { box-shadow: 0 0 0 5px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
 
-        .grid-subtitle-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: nowrap; padding: 0 2px; margin-bottom: 6px; }
-        .gs-left { color: #f3e6c0; font-size: 13px; font-weight: 800; letter-spacing: 0.2px; }
+        .grid-subtitle-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: nowrap; padding: 0 2px; margin-bottom: 6px; }
+        .gs-left { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; color: #f3e6c0; font-size: 13px; font-weight: 800; letter-spacing: 0.2px; }
         .gs-right { display: flex; align-items: center; gap: 8px; margin-left: auto; font-size: 15px; font-weight: 900; color: #e6d7a8; }
         .gs-right span.slash { color: #e6d7a8; font-weight: 800; font-size: 15px; margin-left: 3px; }
         .sel-slot { white-space: nowrap; color: #f3e6c0; }
@@ -337,13 +337,13 @@
         .prof-list-btn.logout { color: #f0c2c2; }
         .prof-chev { color: #e6d7a8; font-size: 16px; font-weight: 700; }
         .lobby-trio { display: flex; gap: 8px; align-items: stretch; }
-        .lobby-trio .lobby-card { flex: 0 0 130px; }
+        .lobby-trio .lobby-card { flex: 0 0 118px; }
         .lobby-spacer { flex: 1 1 auto; }
         .dershe-box { background: #d4bc78; border-color: #d4bc78; box-shadow: inset 0 0 0 1px rgba(246, 231, 193, 0.55); }
         .dershe-box .nt-badge { color: #1a1408; background: transparent; border: none; border-radius: 4px; padding: 1px 6px; }
-        .dershe-box .nt-value { color: #1a1408; text-shadow: none; font-size: 17px; }
-        .dershe-box .dershe-unit { color: #1a1408; font-size: 12px; }
-        .lobby-card { flex: 1; min-width: 0; height: 74px; margin: 0; flex-direction: column; justify-content: center; align-items: center; padding: 6px 4px; text-align: center; box-sizing: border-box; }
+        .dershe-box .nt-value { color: #1a1408; text-shadow: none; font-size: 15px; }
+        .dershe-box .dershe-unit { color: #1a1408; font-size: 11px; }
+        .lobby-card { flex: 1; min-width: 0; height: 66px; margin: 0; flex-direction: column; justify-content: center; align-items: center; padding: 4px; text-align: center; box-sizing: border-box; }
         .lobby-card .nt-badge, .lobby-card .nt-status { margin: 0 0 3px 0; font-size: 8px; line-height: 1.2; text-align: center; color: #e6d7a8; font-weight: 800; background: transparent; border: none; padding: 0 2px; }
         .dershe-box.lobby-card .nt-badge,
         .dershe-box.lobby-card .nt-value,
@@ -711,7 +711,7 @@
         <div class="lobby-trio">
             <div class="new-timer-box lobby-card">
                 <div class="nt-status">ጨዋታው ሊጀምር ነው</div>
-                <div class="nt-value" id="timer" style="font-size: 20px; color: #f7f1df;">00:40</div>
+                <div class="nt-value" id="timer" style="font-size: 18px; color: #f7f1df;">00:40</div>
             </div>
             <div class="lobby-spacer" aria-hidden="true"></div>
             <div class="new-timer-box lobby-card dershe-box">
@@ -721,9 +721,11 @@
         </div>
 
         <div class="grid-subtitle-row" style="margin-top: 10px; margin-bottom: 0;">
-            <div class="gs-left" id="h-lbl-select">ካርቴላ ይምረጡ (10 ብር)</div>
-            <div class="gs-right">
+            <div class="gs-left">
+                <div id="h-lbl-select">ካርቴላ ይምረጡ (10 ብር)</div>
                 <span class="occupied-cards-pill" id="occupied-cards-pill"><span id="occupied-cards-lbl">የተያዙ ካርዶች:</span> <b id="occupied-cards-count">0</b></span>
+            </div>
+            <div class="gs-right">
                 <span class="sel-slot"><span id="grid-sel-count">0</span><span class="slash">/ 4</span></span>
             </div>
         </div>
