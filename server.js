@@ -99,6 +99,8 @@ const User = mongoose.model('User', new mongoose.Schema({
     periodWonReady: { type: Boolean, default: false },
     weeklyRankOverride: { type: Number, default: null },
     seasonCardsPlayed: { type: Number, default: 0 },
+    seasonRoundsPlayed: { type: Number, default: 0 },
+    seasonRoundMarkedGameId: { type: Number, default: 0 },
     seasonId: { type: String, default: '' },
     eatDayKey: { type: String, default: "" },
     depositTodayEtb: { type: Number, default: 0 },
@@ -766,8 +768,8 @@ async function setBirrBalance(amount) {
     return publishBirrBalance(balance);
 }
 
-// Anbesaw Bingo: paste the new Telegram bot token here. The webhook path uses this value.
-const telegramToken = "YOUR_TELEGRAM_BOT_TOKEN";
+// Set TELEGRAM_BOT_TOKEN in the host environment. Do not commit a live bot token.
+const telegramToken = process.env.TELEGRAM_BOT_TOKEN || "YOUR_TELEGRAM_BOT_TOKEN";
 const bot = new TelegramBot(telegramToken, { polling: false }); 
 const WEB_URL = "https://anbesaw-bingo.onrender.com"; 
 
@@ -1416,17 +1418,17 @@ async function buildWeeklyLeaderboardPayload(now, limit) {
     const cap = Math.min(Math.max(parseInt(limit, 10) || 10, 1), 10);
     let rows = [];
     if (state.seasonId) {
-        rows = await User.find({ seasonId: state.seasonId, seasonCardsPlayed: { $gt: 0 } })
-            .select('name phone seasonCardsPlayed')
-            .sort({ seasonCardsPlayed: -1, phone: 1 })
+        rows = await User.find({ seasonId: state.seasonId, seasonRoundsPlayed: { $gt: 0 } })
+            .select('name phone seasonRoundsPlayed seasonCardsPlayed')
+            .sort({ seasonRoundsPlayed: -1, phone: 1 })
             .limit(cap)
             .lean();
     }
     return {
         success: true,
         leaderboard: gameEngine.shapeCardsLeaderboard(rows).slice(0, cap),
-        metric: 'cards',
-        metricLabel: 'Cards Played',
+        metric: 'rounds',
+        metricLabel: 'Rounds Played',
         cycle: 'tournament',
         season: {
             seasonId: state.seasonId,
@@ -1450,17 +1452,17 @@ async function resolvePersonalStanding(phone, seasonId) {
     if (!key) return null;
     let user = null;
     try {
-        user = await User.findOne({ phone: key }).select('name phone seasonCardsPlayed seasonId').lean();
+        user = await User.findOne({ phone: key }).select('name phone seasonCardsPlayed seasonRoundsPlayed seasonId').lean();
     } catch (e) {
         user = null;
     }
-    const row = user || { phone: key, name: '', seasonCardsPlayed: 0, seasonId: '' };
-    const cards = Math.max(0, Number(row.seasonCardsPlayed) || 0);
-    const counted = !!(seasonId && String(row.seasonId || '') === String(seasonId) && cards > 0);
+    const row = user || { phone: key, name: '', seasonCardsPlayed: 0, seasonRoundsPlayed: 0, seasonId: '' };
+    const rounds = Math.max(0, Number(row.seasonRoundsPlayed) || 0);
+    const counted = !!(seasonId && String(row.seasonId || '') === String(seasonId) && rounds > 0);
     const ahead = counted
-        ? await User.countDocuments(gameEngine.cardStandingAheadFilter(seasonId, cards, key))
+        ? await User.countDocuments(gameEngine.roundStandingAheadFilter(seasonId, rounds, key))
         : 0;
-    return gameEngine.shapePersonalStanding(row, ahead, seasonId);
+    return gameEngine.shapePersonalStanding(Object.assign({}, row, { seasonRoundsPlayed: rounds }), ahead, seasonId);
 }
 
 app.get('/api/leaderboard', async (req, res) => { 
@@ -3268,7 +3270,7 @@ app.post('/api/admin/reset-leaderboard', auth, async (req, res) => {
     try {
         const now = new Date();
         await SystemSettings.updateOne({}, { $set: { weeklyLeaderboardResetAt: now } });
-        await User.updateMany({}, { $set: { won: 0, seasonCardsPlayed: 0, seasonId: '' }, $unset: { weeklyRankOverride: 1 } });
+        await User.updateMany({}, { $set: { won: 0, seasonCardsPlayed: 0, seasonRoundsPlayed: 0, seasonRoundMarkedGameId: 0, seasonId: '' }, $unset: { weeklyRankOverride: 1 } });
         GLOBAL_SETTINGS.weeklyLeaderboardResetAt = now;
         invalidateWeeklyLeaderboard();
         res.json({ success: true, resetAt: now, message: 'Season leaderboard and card counters cleared.' });
@@ -3291,7 +3293,7 @@ app.post('/api/admin/start-season', auth, async (req, res) => {
         };
         await SystemSettings.updateOne({}, { $set: patch });
         Object.assign(GLOBAL_SETTINGS, patch);
-        await User.updateMany({}, { $set: { seasonCardsPlayed: 0, seasonId: '' } });
+        await User.updateMany({}, { $set: { seasonCardsPlayed: 0, seasonRoundsPlayed: 0, seasonRoundMarkedGameId: 0, seasonId: '' } });
         invalidateWeeklyLeaderboard();
         const payload = await buildWeeklyLeaderboardPayload(now.getTime(), 10);
         res.json({ success: true, message: 'Season started. It runs for exactly 7 days from this timestamp.', season: payload.season });
@@ -4329,8 +4331,24 @@ async function bumpSeasonCards(user, delta) {
     if (user.seasonId !== state.seasonId) {
         user.seasonId = state.seasonId;
         user.seasonCardsPlayed = 0;
+        user.seasonRoundsPlayed = 0;
+        user.seasonRoundMarkedGameId = 0;
     }
     user.seasonCardsPlayed = Math.max(0, (Number(user.seasonCardsPlayed) || 0) + Number(delta || 0));
+}
+
+async function bumpSeasonRound(user, roundId, delta) {
+    if (!user || !user.seasonId) return;
+    const rid = Number(roundId);
+    if (!Number.isFinite(rid) || rid <= 0) return;
+    if (delta > 0) {
+        if (Number(user.seasonRoundMarkedGameId) === rid) return;
+        user.seasonRoundMarkedGameId = rid;
+        user.seasonRoundsPlayed = Math.max(0, (Number(user.seasonRoundsPlayed) || 0) + 1);
+    } else if (delta < 0 && Number(user.seasonRoundMarkedGameId) === rid) {
+        user.seasonRoundMarkedGameId = 0;
+        user.seasonRoundsPlayed = Math.max(0, (Number(user.seasonRoundsPlayed) || 0) - 1);
+    }
 }
 
 async function recoverOwnCommittedTickets(socket, phone, ids, name) {
@@ -6085,7 +6103,7 @@ io.on('connection', (socket) => {
             } 
 
             // አሁን በምቾት ብር ቼክ ለማድረግ ወደ ዳታቤዝ (Database) እንሄዳለን (ካርቴላውን አስቀድመን በእጃችን ስላስገባን ማንም ሊነጥቀን አይችልም)
-            const user = await User.findOne({ phone: phone }).select('playBalance mainBalance unplayedRealDeposit played totalTicketsBought periodTickets ticketCycleReady seasonCardsPlayed seasonId eatDayKey depositTodayEtb dailyRealBets dailyWins roundsTodayWithoutWin winsToday totalDeposited totalWithdrawn won');
+            const user = await User.findOne({ phone: phone }).select('playBalance mainBalance unplayedRealDeposit played totalTicketsBought periodTickets ticketCycleReady seasonCardsPlayed seasonRoundsPlayed seasonRoundMarkedGameId seasonId eatDayKey depositTodayEtb dailyRealBets dailyWins roundsTodayWithoutWin winsToday totalDeposited totalWithdrawn won');
             const stake = gameEngine.cardStakeFromWallets(
                 user && user.playBalance,
                 user && user.mainBalance,
@@ -6127,6 +6145,7 @@ io.on('connection', (socket) => {
                 user.totalTicketsBought = (user.totalTicketsBought || 0) + ticketCount;
                 applyPeriodTickets(user, ticketCount);
                 await bumpSeasonCards(user, ticketCount);
+                await bumpSeasonRound(user, gameId, 1);
                 ensureEatDayCounters(user);
                 user.dailyRealBets = Number(((Number(user.dailyRealBets) || 0) + realStakeToday).toFixed(2));
                 user.roundsTodayWithoutWin = (Number(user.roundsTodayWithoutWin) || 0) + 1;
@@ -6140,6 +6159,8 @@ io.on('connection', (socket) => {
                         periodTickets: user.periodTickets,
                         ticketCycleReady: !!user.ticketCycleReady,
                         seasonCardsPlayed: user.seasonCardsPlayed || 0,
+                        seasonRoundsPlayed: user.seasonRoundsPlayed || 0,
+                        seasonRoundMarkedGameId: user.seasonRoundMarkedGameId || 0,
                         seasonId: user.seasonId || '',
                         eatDayKey: user.eatDayKey || '',
                         depositTodayEtb: user.depositTodayEtb || 0,
@@ -6325,6 +6346,7 @@ io.on('connection', (socket) => {
                     user.totalTicketsBought = Math.max(0, (user.totalTicketsBought || 0) - 1);
                     applyPeriodTickets(user, -1);
                     await bumpSeasonCards(user, -1);
+                    if (!p.ticketsData.length) await bumpSeasonRound(user, gameId, -1);
                     await user.save();
                
                     if (refundMain > 0 && canceledTicket.mainWalletBlocked) {
