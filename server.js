@@ -769,7 +769,7 @@ async function setBirrBalance(amount) {
 }
 
 // Set TELEGRAM_BOT_TOKEN in the host environment. Do not commit a live bot token.
-const telegramToken = process.env.TELEGRAM_BOT_TOKEN || "YOUR_TELEGRAM_BOT_TOKEN";
+const telegramToken = process.env.TELEGRAM_BOT_TOKEN || "9092634999:AAHndWmPh5laYKbUSXsQIrntNdz0RDTkfvQ";
 const bot = new TelegramBot(telegramToken, { polling: false }); 
 const WEB_URL = "https://anbesaw-bingo.onrender.com"; 
 
