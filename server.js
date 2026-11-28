@@ -1508,49 +1508,41 @@ app.get('/api/user/game-history/:phone', async (req, res) => {
 
 const promoLocks = new Set();
 
-app.post('/api/claim-promo-code', async (req, res) => {
+async function applyPromoCode(user, rawCode) {
+    const phone = String(user && user.phone || '');
+    if (!phone) return { success: false, message: "መጀመሪያ ይመዝገቡ።" };
+    if (promoLocks.has(phone)) return { success: false, message: "⚠️ እባክዎ ይጠብቁ..." };
+    promoLocks.add(phone);
     try {
-        const phone = String(req.body.phone);
-        const pass = String(req.body.pass);
-        const code = String(req.body.code || "");
-        
-        if (promoLocks.has(phone)) return res.json({ success: false, message: "⚠️ እባክዎ ይጠብቁ..." });
-        promoLocks.add(phone);
+        const code = String(rawCode || "").trim();
+        if (!code) return { success: false, message: "እባክዎ ፕሮሞ ኮድዎን ይጻፉ።" };
 
-        if (!code) { promoLocks.delete(phone); return res.json({ success: false, message: "እባክዎ ኮድ ያስገቡ!" }); }
-        let user = await User.findOne({ phone, password: pass });
-        if(!user) { promoLocks.delete(phone); return res.json({success: false, message: "User not found!"}); }
+        const joined = await checkTelegramJoin(user.telegramId);
+        if (!joined) {
+            const channel = GLOBAL_SETTINGS.telegramChannel ? ` ${GLOBAL_SETTINGS.telegramChannel}` : '';
+            return { success: false, message: `❌ ኮዱ አልተቀበለም። ቻናሉን ካልተቀላቀሉ ቦነስ አይሰጥም። እባክዎ መጀመሪያ ይቀላቀሉ${channel}` };
+        }
 
-        let isJoined = await checkTelegramJoin(user.telegramId);
-        if(!isJoined) { promoLocks.delete(phone); return res.json({ success: false, message: `❌ ይህንን ቦነስ ለመውሰድ እባክዎ መጀመሪያ የቴሌግራም ቻናላችንን ይቀላቀሉ! ቻናል: ${GLOBAL_SETTINGS.telegramChannel}` }); }
-        
-        let promo = await PromoCode.findOne({ code: code.toUpperCase() });
-        if (!promo) { promoLocks.delete(phone); return res.json({ success: false, message: "ትክክለኛ ያልሆነ ኮድ!" }); }
-        
-        if (new Date(promo.expiresAt) < new Date()) { promoLocks.delete(phone); return res.json({ success: false, message: "የዚህ ኩፖን ጊዜ አልፏል!" }); }
-        if (promo.currentUses >= promo.maxUses) { promoLocks.delete(phone); return res.json({ success: false, message: "ይቅርታ! ይህ ኩፖን በሌሎች ሰዎች ሙሉ በሙሉ ጥቅም ላይ ውሏል።" }); }
-        if (promo.usedBy.includes(user.phone)) { promoLocks.delete(phone); return res.json({ success: false, message: "እርስዎ ይህንን ኩፖን ቀድመው ወስደዋል!" }); }
-        
+        const promo = await PromoCode.findOne({ code: code.toUpperCase() });
+        if (!promo) return { success: false, message: "❌ ያስገቡት ፕሮሞ ኮድ ትክክል አይደለም።" };
+        if (new Date(promo.expiresAt) < new Date()) return { success: false, message: "❌ የዚህ ኮድ ጊዜ አልፏል።" };
+        if (promo.currentUses >= promo.maxUses) return { success: false, message: "❌ ይቅርታ! ይህ ኮድ በሌሎች ሰዎች ሙሉ በሙሉ ጥቅም ላይ ውሏል።" };
+        if (promo.usedBy.includes(user.phone)) return { success: false, message: "❌ እርስዎ ይህንን ኮድ ቀድመው ወስደዋል።" };
+
         if (promo.requireDeposit) {
-            let minDep = promo.minDepositAmount || 0;
+            const minDep = promo.minDepositAmount || 0;
             if (promo.requireDepositWithinHours > 0) {
-                let cutoff = new Date(Date.now() - (promo.requireDepositWithinHours * 60 * 60 * 1000));
-                // የተቆራረጡም ሆነ በአንድ ጊዜ የገቡ ዴፖዚቶችን ፈልጎ ድምሩን ያሰላል
-                let recentDeps = await Transaction.find({ phone: user.phone, type: 'deposit', status: 'Approved', date: { $gte: cutoff } });
-                let totalRecent = recentDeps.reduce((sum, tx) => sum + tx.amount, 0);
-                
+                const cutoff = new Date(Date.now() - (promo.requireDepositWithinHours * 60 * 60 * 1000));
+                const recentDeps = await Transaction.find({ phone: user.phone, type: 'deposit', status: 'Approved', date: { $gte: cutoff } });
+                const totalRecent = recentDeps.reduce((sum, tx) => sum + tx.amount, 0);
                 if (totalRecent < minDep) {
-                    promoLocks.delete(phone);
-                    return res.json({ success: false, message: `ይህንን የፕሮሞ ኮድ ለመጠቀም ባለፉት ${promo.requireDepositWithinHours} ሰዓታት ውስጥ ጠቅላላ ቢያንስ ${minDep} ብር ገቢ አድርገው መሆን አለበት! (ያለዎት: ${totalRecent} ብር)` });
+                    return { success: false, message: `ይህንን የፕሮሞ ኮድ ለመጠቀም ባለፉት ${promo.requireDepositWithinHours} ሰዓታት ውስጥ ጠቅላላ ቢያንስ ${minDep} ብር ገቢ አድርገው መሆን አለበት! (ያለዎት: ${totalRecent} ብር)` };
                 }
             } else {
-                // የትኛውንም ጊዜ የተቆራረጡም ሆነ በአንድ ጊዜ የገቡትን ድምር ያሰላል
-                let allDeps = await Transaction.find({ phone: user.phone, type: 'deposit', status: 'Approved' });
-                let totalAll = allDeps.reduce((sum, tx) => sum + tx.amount, 0);
-                
+                const allDeps = await Transaction.find({ phone: user.phone, type: 'deposit', status: 'Approved' });
+                const totalAll = allDeps.reduce((sum, tx) => sum + tx.amount, 0);
                 if (totalAll < minDep) {
-                    promoLocks.delete(phone);
-                    return res.json({ success: false, message: `ይህንን የፕሮሞ ኮድ ለመጠቀም ጠቅላላ ቢያንስ ${minDep} ብር ገቢ (Deposit) አድርገው መሆን አለበት! (ያለዎት: ${totalAll} ብር)` });
+                    return { success: false, message: `ይህንን የፕሮሞ ኮድ ለመጠቀም ጠቅላላ ቢያንስ ${minDep} ብር ገቢ (Deposit) አድርገው መሆን አለበት! (ያለዎት: ${totalAll} ብር)` };
                 }
             }
         }
@@ -1558,14 +1550,27 @@ app.post('/api/claim-promo-code', async (req, res) => {
         promo.usedBy.push(user.phone);
         promo.currentUses += 1;
         await promo.save();
-        
         user.playBalance += promo.amount;
         await user.save();
         io.emit('balance_updated', user.phone);
-        
+        return { success: true, message: `🎉 <b>እንኳን ደስ አሎት!</b>\n\nየ <b>${promo.amount} ETB</b> ቦነስ አግኝተዋል።`, amount: promo.amount };
+    } catch (e) {
+        return { success: false, message: "❌ ስህተት አጋጥሟል። እንደገና ይሞክሩ።" };
+    } finally {
         promoLocks.delete(phone);
-        res.json({ success: true, message: `እንኳን ደስ አሎት! የ ${promo.amount} ETB ቦነስ አግኝተዋል!`, amount: promo.amount });
-    } catch(e) { promoLocks.delete(String(req.body.phone)); res.json({success: false}); }
+    }
+}
+
+app.post('/api/claim-promo-code', async (req, res) => {
+    try {
+        const phone = String(req.body.phone);
+        const pass = String(req.body.pass);
+        const user = await User.findOne({ phone, password: pass });
+        if (!user) return res.json({ success: false, message: "User not found!" });
+        res.json(await applyPromoCode(user, req.body.code));
+    } catch (e) {
+        res.json({ success: false });
+    }
 });
 
 app.post('/api/claim-promo-web', async (req, res) => {
@@ -6430,17 +6435,17 @@ function releaseBannedBotState(user) {
 const t = {
     am: {
         welcome: "🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 <b>እንኳን ወደ ANBESAW BINGO በደህና መጡ!</b> 🎉\n\nየኢትዮጵያ #1 እና በጣም ታማኝ የሆነው የቢንጎ መጫወቻ ፕላትፎርም። አሁኑኑ ይጫወቱ፣ ያሸንፉ፣ እና ወዲያውኑ ወደ ሂሳብዎ ገቢ ያድርጉ!\n\n👇 <b>ከታች ካሉት አማራጮች የሚፈልጉትን ይምረጡ፡</b>",
-        btn_play: "🎮 ጌም ይጫወቱ (PLAY)", btn_profile: "👤 ፕሮፋይል", btn_balance: "💰 ሂሳብ", btn_deposit: "📥 ገቢ (Deposit)", btn_withdraw: "📤 ወጪ (Withdraw)", btn_invite: "🔗 ጋብዝ & አግኝ", btn_promo: "🗣 ድርጅቱን አስተዋውቅ", btn_guide: "📖 መመሪያ", btn_help: "🆘 እርዳታ", btn_rules: "📜 ደንቦች", btn_lang: "🌐 ቋንቋ (Language)", btn_bonus: "🎁 ቦነስ (Claim Promo)", btn_back: "🔙 ወደ ኋላ ተመለስ", btn_promocode: "🎟️ ፕሮሞ ኮድ",
+        btn_play: "🎮 ቢንጎ ተጫወት", btn_profile: "👤 ፕሮፋይል", btn_balance: "👜 ቦርሳ", btn_deposit: "📥 ገቢ (Deposit)", btn_withdraw: "📤 ወጪ (Withdraw)", btn_invite: "🔗 ጋብዝ & አግኝ", btn_promo: "📣 ልዩ ማስታወቂያዎች", btn_guide: "📖 መመሪያ እና ደንቦች", btn_help: "🆘 እርዳታ", btn_rules: "📜 ደንቦች", btn_lang: "🌐 ቋንቋ (Language)", btn_bonus: "🎁 ቦነስ (Claim Promo)", btn_back: "🔙 ወደ ኋላ ተመለስ", btn_promocode: "🎟️ ፕሮሞ ኮድ",
         share_contact: "📱 ለመመዝገብ ስልክ ቁጥር ያጋሩ", err_reg_first: "እባክዎ መጀመሪያ /start ብለው ይመዝገቡ።", err_cancel: "❌ ትዕዛዙ ተቋርጧል።",
-        profile_text: (u) => `👤 <b>የእርስዎ ፕሮፋይል</b>\n\n🔹 <b>ስም:</b> ${u.name}\n🔹 <b>ስልክ:</b> ${u.phone}\n\n💰 <b>መጫወቻ ሂሳብ:</b> ${u.playBalance.toFixed(2)} ETB\n💰 <b>ዋና ሂሳብ:</b> ${u.mainBalance.toFixed(2)} ETB`,
-        balance_text: (u) => `💰 <b>የሂሳብ ማረጋገጫ:</b>\n\n🟢 መጫወቻ ሂሳብ (Play): <b>${u.playBalance.toFixed(2)} ETB</b>\n🟡 ዋና ሂሳብ (Main): <b>${u.mainBalance.toFixed(2)} ETB</b>`,
-        dep_msg: "🏦 <b>የትኛውን የባንክ አማራጭ መጠቀም ይፈልጋሉ?</b>", wit_msg: "🏦 <b>በየትኛው ባንክ ወጪ ማድረግ ይፈልጋሉ?</b>",
+        profile_text: (u) => `👤 <b>የእርስዎ ፕሮፋይል</b>\n\nሰላም <b>${u.name}</b>\n\n📱 <b>ስልክ</b>\n${u.phone}\n\n🆔 <b>መለያ</b>\n${u.refCode || "—"}\n\n👜 <b>ቦርሳ</b>\n🟢 የመጫወቻ ቦርሳ · <b>${Number(u.playBalance || 0).toFixed(2)} ETB</b>\n🟡 ዋና ቦርሳ · <b>${Number(u.mainBalance || 0).toFixed(2)} ETB</b>\n\nቢንጎ ለመጫወት ከታች <b>ቢንጎ ተጫወት</b> የሚለውን ይጫኑ።`,
+        balance_text: (u) => `👜 <b>ቦርሳ</b>\n\n🟢 <b>የመጫወቻ ቦርሳ</b>\n${Number(u.playBalance || 0).toFixed(2)} ETB\nካርድ ለመግዛት ብቻ። ወጪ አይደረግም።\n\n🟡 <b>ዋና ቦርሳ</b>\n${Number(u.mainBalance || 0).toFixed(2)} ETB\nያሸነፉት እዚህ ይገባል። ከዚህ መውጣት ይችላሉ።`,
+        dep_msg: "📥 <b>ገቢ</b>\n\nባንክ ይምረጡ። ገቢ የሚሆነው ከተመሳሳይ አገልግሎት ብቻ ነው።\n\n• Telebirr ወደ Telebirr\n• CBE Birr ወደ CBE Birr", wit_msg: "📤 <b>ወጪ</b>\n\nያሸነፉት ከዋና ቦርሳ ይወጣል። ባንክ ይምረጡ።\n\n• Telebirr\n• CBE Birr",
         invite_msg: (l) => `🔗 <b>ጋብዝ እና አግኝ</b>\n\nይህንን የራስዎ የሆነ መጋበዣ ሊንክ ለጓደኞችዎ ይላኩ። ጓደኛዎ በእርስዎ ሊንክ ገብቶ ሲመዘገብ <b>እርስዎም ሆነ ጓደኛዎ ልዩ የመጫወቻ ቦነስ ያገኛላችሁ!</b>\n\n👇 የጋብዝ ሊንክዎ:\n${l}`,
         guide_msg: `📖 <b>የጨዋታው መመሪያ:</b>\n\n1️⃣ ካርድ ሲገዙ ከ 1 እስከ 75 ባሉት ቁጥሮች የተሞላ 5x5 ካርቴላ ይሰጥዎታል።\n2️⃣ ጨዋታው ሲጀመር ሲስተሙ በየ 3 ሰከንዱ ቁጥሮችን ይጠራል።\n3️⃣ ሲስተሙ ራሱ ያጠቁርልዎታል (ምንም መንካት አይጠበቅብዎትም)።\n\n🏆 <b>እንዴት ያሸንፋሉ?</b>\nየተጠሩት ቁጥሮች በአግድም፣ ወደ ታች፣ በማዕዘን (X ቅርፅ) ወይም 4ቱን ጥግ ከሰሩ <b>BINGO!</b> ብለው ያሸንፋሉ።`,
-        rules_msg: `📜 <b>የጨዋታው ደንቦች:</b>\n\n1️⃣ <b>የሂሳብ ደንቦች:</b>\n🟢 <b>መጫወቻ ሂሳብ:</b> ካርድ ገዝቶ ለመጫወት ብቻ የሚያገለግል ሲሆን በፍፁም ወጪ (Withdraw) ማድረግ አይቻልም።\n🟡 <b>ዋና ሂሳብ:</b> ተጫውተው ሲያሸንፉ የሚገባበት ሲሆን፣ በማንኛውም ሰዓት ወጪ ማድረግ ይችላሉ።\n\n2️⃣ <b>የገቢ ደንብ:</b>\n👉 ከ ቴሌብር ወደ ቴሌብር\n👉 ከ ሲቢኢ ብር ወደ ሲቢኢ ብር ብቻ ያስገቡ።\n\n3️⃣ <b>ማረጋገጫ:</b> ገቢ ሲያደርጉ የደረሰዎትን ትክክለኛ የባንክ (SMS/TxRef) በትክክል ያስገቡ።\n4️⃣ <b>እድሜ:</b> ተጫዋቾች ከ 21 ዓመት በላይ መሆን አለባቸው።`,
+        rules_msg: `📜 <b>ደንቦች</b>\n\n<b>1 · ቦርሳ</b>\nየመጫወቻ ቦርሳ ለጨዋታ ብቻ ነው። ወጪ አይደረግም።\nያሸነፉት ወደ ዋና ቦርሳ ይገባል፣ ከዚያ መውጣት ይችላሉ።\n\n<b>2 · ገቢ</b>\nTelebirr ወደ Telebirr ብቻ።\nCBE Birr ወደ CBE Birr ብቻ።\n\n<b>3 · ማረጋገጫ</b>\nከባንኩ የመጣውን SMS ወይም TxRef ሙሉውን ይላኩ።\n\n<b>4 · እድሜ</b>\nተጫዋቾች ከ 21 ዓመት በላይ መሆን አለባቸው።`,
         choose_lang: "እባክዎ ቋንቋ ይምረጡ:", lang_set: "✅ ቋንቋ በተሳካ ሁኔታ ተቀይሯል!",
         warn_telebirr: "⚠️ <b>ማሳሰቢያ፡</b> እባክዎ ከ ቴሌብር ወደ ቴሌብር (Telebirr to Telebirr) ብቻ ያስገቡ!\n\n", warn_cbebirr: "⚠️ <b>ማሳሰቢያ፡</b> እባክዎ ከ ሲቢኢ ብር ወደ ሲቢኢ ብር (CBEBirr to CBEBirr) ብቻ ያስገቡ!\n\n",
-        bank_info: (method, warning, name, num) => `🏦 ባንክ: <b>${method}</b>\n\n${warning}እባክዎ ብሩን ወደዚህ አካውንት ያስገቡ:\n👤 ስም: <b>${name}</b>\n👉 ቁጥር: <b>${num}</b>\n\nከዚያም <b>ያስገቡትን የብር መጠን</b> ብቻ እዚህ ይፃፉልኝ (ምሳሌ: 100):`,
+        bank_info: (method, warning, name, num) => `📥 <b>ገቢ · ${method}</b>\n\n${warning}ብሩን ወደዚህ አካውንት ይላኩ።\n\n👤 <b>ስም</b>\n${name}\n\n👉 <b>ቁጥር</b>\n${num}\n\nከዚያ የላኩትን <b>የብር መጠን</b> ብቻ እዚህ ይጻፉ። ምሳሌ፦ 100`,
         wit_info: (method) => `🏦 ባንክ: <b>${method}</b>\n\nገንዘቡ እንዲላክልዎ የሚፈልጉትን <b>ስልክ ቁጥር ወይም አካውንት</b> ያስገቡ፦`,
         invalid_amt: (min) => `❌ ትክክለኛ መጠን ያስገቡ (ቢያንስ ${min} ብር):`, enter_sms: (amt) => `✅ መጠን: <b>${amt} ETB</b>\n\nእባክዎ ክፍያ የፈጸሙበትን የ <b>ትክክለኛውን የባንክ SMS ማረጋገጫ (Tx Ref) ፅሁፍ</b> አሁን እዚህ ይላኩ፦`,
         dep_success: "✅ <b>የገቢ ጥያቄዎ በተሳካ ሁኔታ ተልኳል!</b>\n\nሲረጋገጥ በሰከንዶች ውስጥ ይሞላል።",
@@ -6449,14 +6454,14 @@ const t = {
     },
     en: {
         welcome: "🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 <b>Welcome to ANBESAW BINGO!</b> 🎉\n\nEthiopia's #1 BINGO platform.\n\n👇 <b>Choose an option:</b>",
-        btn_play: "🎮 PLAY BINGO", btn_profile: "👤 Profile", btn_balance: "💰 Balance", btn_deposit: "📥 Deposit", btn_withdraw: "📤 Withdraw", btn_invite: "🔗 Invite & Earn", btn_promo: "🗣 Promote", btn_guide: "📖 Guide", btn_help: "🆘 Help", btn_rules: "📜 Rules", btn_lang: "🌐 Language", btn_bonus: "🎁 Claim Promo Bonus", btn_back: "🔙 Go Back", btn_promocode: "🎟️ Promo Code",
+        btn_play: "🎮 PLAY BINGO", btn_profile: "👤 Profile", btn_balance: "👜 Wallet", btn_deposit: "📥 Deposit", btn_withdraw: "📤 Withdraw", btn_invite: "🔗 Invite & Earn", btn_promo: "📣 Special Announcements", btn_guide: "📖 Guide & Rules", btn_help: "🆘 Help", btn_rules: "📜 Rules", btn_lang: "🌐 Language", btn_bonus: "🎁 Claim Promo Bonus", btn_back: "🔙 Go Back", btn_promocode: "🎟️ Promo Code",
         share_contact: "📱 Share Contact", err_reg_first: "Register first by sending /start.", err_cancel: "❌ Action cancelled.",
-        profile_text: (u) => `👤 <b>Your Profile</b>\n\n🔹 <b>Name:</b> ${u.name}\n🔹 <b>Phone:</b> ${u.phone}\n\n💰 <b>Play Balance:</b> ${u.playBalance.toFixed(2)} ETB\n💰 <b>Main Balance:</b> ${u.mainBalance.toFixed(2)} ETB`,
-        balance_text: (u) => `💰 <b>Wallet Balance:</b>\n\n🟢 Play Balance: <b>${u.playBalance.toFixed(2)} ETB</b>\n🟡 Main Balance: <b>${u.mainBalance.toFixed(2)} ETB</b>`,
-        dep_msg: "🏦 <b>Choose a bank to Deposit:</b>", wit_msg: "🏦 <b>Choose a bank to Withdraw:</b>",
+        profile_text: (u) => `👤 <b>Your Profile</b>\n\nHello <b>${u.name}</b>\n\n📱 <b>Phone</b>\n${u.phone}\n\n🆔 <b>ID</b>\n${u.refCode || "—"}\n\n👜 <b>Wallet</b>\n🟢 Play wallet · <b>${Number(u.playBalance || 0).toFixed(2)} ETB</b>\n🟡 Main wallet · <b>${Number(u.mainBalance || 0).toFixed(2)} ETB</b>\n\nTap <b>PLAY BINGO</b> below to start.`,
+        balance_text: (u) => `👜 <b>Wallet</b>\n\n🟢 <b>Play wallet</b>\n${Number(u.playBalance || 0).toFixed(2)} ETB\nFor buying cards. It cannot be withdrawn.\n\n🟡 <b>Main wallet</b>\n${Number(u.mainBalance || 0).toFixed(2)} ETB\nWinnings land here and can be withdrawn.`,
+        dep_msg: "📥 <b>Deposit</b>\n\nChoose a bank. Money must come from the same service.\n\n• Telebirr to Telebirr\n• CBE Birr to CBE Birr", wit_msg: "📤 <b>Withdraw</b>\n\nWinnings leave the main wallet. Choose a bank.\n\n• Telebirr\n• CBE Birr",
         invite_msg: (l) => `🔗 <b>Invite & Earn</b>\n\nWhen a friend joins, <b>both YOU and YOUR FRIEND get special Play Bonus!</b>\n\n👇 Your Link:\n${l}`,
         guide_msg: `📖 <b>How to Play:</b>\n\n1️⃣ Get a 5x5 card.\n2️⃣ System calls a number every 3 sec.\n3️⃣ System auto-daubs.\n\n🏆 Match 5 in a row or 4 corners to win <b>BINGO!</b>`,
-        rules_msg: `📜 <b>Rules:</b>\n\n👉 Telebirr to Telebirr ONLY.\n👉 CBEBirr to CBEBirr ONLY.\n👉 Paste exact SMS.\n👉 Must be 21+.`,
+        rules_msg: `📜 <b>Rules</b>\n\n<b>1 · Wallet</b>\nThe play wallet is for games only. It cannot be withdrawn.\nWinnings go to the main wallet, and that one can be withdrawn.\n\n<b>2 · Deposit</b>\nTelebirr to Telebirr only.\nCBE Birr to CBE Birr only.\n\n<b>3 · Proof</b>\nSend the full bank SMS or TxRef.\n\n<b>4 · Age</b>\nPlayers must be over 21.`,
         choose_lang: "Please choose your language:", lang_set: "✅ Language changed successfully!",
         warn_telebirr: "⚠️ <b>WARNING:</b> Send Telebirr to Telebirr ONLY!\n\n", warn_cbebirr: "⚠️ <b>WARNING:</b> Send CBEBirr to CBEBirr ONLY!\n\n",
         bank_info: (method, warning, name, num) => `🏦 Bank: <b>${method}</b>\n\n${warning}Send money to:\n👤 Name: <b>${name}</b>\n👉 Account: <b>${num}</b>\n\nType the <b>amount you sent</b> here (e.g., 100):`,
@@ -6466,7 +6471,7 @@ const t = {
         play_msg: "Play and have fun at Anbesaw Bingo and win thousands!\nGood luck!"
     },
     or: {
-        welcome: "🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 <b>Baga nagaan dhuftan!</b> 🎉", btn_play: "🎮 Tapadhu", btn_profile: "👤 Pirofaayilii", btn_balance: "💰 Herrega", btn_deposit: "📥 Galchuu", btn_withdraw: "📤 Baasuu", btn_invite: "🔗 Afeeri", btn_promo: "🗣 Promote", btn_guide: "📖 Qajeelfama", btn_help: "🆘 Gargaarsa", btn_rules: "📜 Seera", btn_lang: "🌐 Afaan", btn_bonus: "🎁 Boonasii", btn_back: "🔙 Duubatti", btn_promocode: "🎟️ Promo Code", share_contact: "📱 Lakkoofsa ergi", err_reg_first: "Dura /start tuqi.", err_cancel: "❌ Haqameera.",
+        welcome: "🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 <b>Baga nagaan dhuftan!</b> 🎉", btn_play: "🎮 Bingo Taphadhu", btn_profile: "👤 Pirofaayilii", btn_balance: "👜 Borsaa", btn_deposit: "📥 Galchuu", btn_withdraw: "📤 Baasuu", btn_invite: "🔗 Afeeri", btn_promo: "📣 Beeksisa Addaa", btn_guide: "📖 Qajeelfama fi Seera", btn_help: "🆘 Gargaarsa", btn_rules: "📜 Seera", btn_lang: "🌐 Afaan", btn_bonus: "🎁 Boonasii", btn_back: "🔙 Duubatti", btn_promocode: "🎟️ Promo Code", share_contact: "📱 Lakkoofsa ergi", err_reg_first: "Dura /start tuqi.", err_cancel: "❌ Haqameera.",
         profile_text: (u) => `👤 <b>Pirofaayilii</b>\n\n🔹 <b>Maqaa:</b> ${u.name}\n🔹 <b>Lakkoofsa:</b> ${u.phone}\n\n💰 <b>Herrega Taphaa:</b> ${u.playBalance.toFixed(2)} ETB\n💰 <b>Muummee:</b> ${u.mainBalance.toFixed(2)} ETB`,
         balance_text: (u) => `💰 <b>Herrega Kee:</b>\n\n🟢 Tapha: <b>${u.playBalance.toFixed(2)} ETB</b>\n🟡 Muummee: <b>${u.mainBalance.toFixed(2)} ETB</b>`,
         dep_msg: "🏦 <b>Baankii filadhu:</b>", wit_msg: "🏦 <b>Baankii baasuuf filadhu:</b>", invite_msg: (l) => `🔗 <b>Afeeri</b>\n\nLachuun keessan Boonasii argattu!\n\n👇 Liinkii Kee:\n${l}`, guide_msg: `📖 <b>Akkaataa Tapha:</b> Sarara guutu BINGO!`, rules_msg: `📜 <b>Seera:</b> Telebirr gara Telebirr QOFA. CBEBirr gara CBEBirr QOFA.`, choose_lang: "Afaan filadhu:", lang_set: "✅ Jijjiirameera!", warn_telebirr: "⚠️ Telebirr gara Telebirr QOFA!\n\n", warn_cbebirr: "⚠️ CBEBirr gara CBEBirr QOFA!\n\n",
@@ -6475,7 +6480,7 @@ const t = {
         play_msg: "ANBESAW BINGO irratti taphadhaa, bashannanaa, kumaatama mo'adhaa!\nCarraa Gaarii!"
     },
     ti: {
-        welcome: "🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 <b>እንቋዕ ብደሓን መጻእኩም!</b> 🎉", btn_play: "🎮 ጻወት", btn_profile: "👤 ፕሮፋይል", btn_balance: "💰 ሕሳብ", btn_deposit: "📥 ኣእቱ", btn_withdraw: "📤 ኣውጽእ", btn_invite: "🔗 ዕደም", btn_promo: "🗣 Promote", btn_guide: "📖 መምርሒ", btn_help: "🆘 ሓገዝ", btn_rules: "📜 ሕግታት", btn_lang: "🌐 ቋንቋ", btn_bonus: "🎁 ቦነስ", btn_back: "🔙 ንድሕሪት", btn_promocode: "🎟️ Promo Code", share_contact: "📱 ቁጽሪ ኣካፍል", err_reg_first: "ቅድም /start በሉ።", err_cancel: "❌ ተቋሪጹ።",
+        welcome: "🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 <b>እንቋዕ ብደሓን መጻእኩም!</b> 🎉", btn_play: "🎮 ቢንጎ ጻወት", btn_profile: "👤 ፕሮፋይል", btn_balance: "👜 ቦርሳ", btn_deposit: "📥 ኣእቱ", btn_withdraw: "📤 ኣውጽእ", btn_invite: "🔗 ዕደም", btn_promo: "📣 ፍሉይ መተሓሳሰቢ", btn_guide: "📖 መምርሒን ሕግን", btn_help: "🆘 ሓገዝ", btn_rules: "📜 ሕግታት", btn_lang: "🌐 ቋንቋ", btn_bonus: "🎁 ቦነስ", btn_back: "🔙 ንድሕሪት", btn_promocode: "🎟️ Promo Code", share_contact: "📱 ቁጽሪ ኣካፍል", err_reg_first: "ቅድም /start በሉ።", err_cancel: "❌ ተቋሪጹ።",
         profile_text: (u) => `👤 <b>ፕሮፋይል</b>\n\n🔹 <b>ስም:</b> ${u.name}\n🔹 <b>ስልኪ:</b> ${u.phone}\n\n💰 <b>መጻወቲ:</b> ${u.playBalance.toFixed(2)} ETB\n💰 <b>ቀንዲ:</b> ${u.mainBalance.toFixed(2)} ETB`,
         balance_text: (u) => `💰 <b>ናይ ሕሳብ ሓበሬታ:</b>\n\n🟢 መጻወቲ: <b>${u.playBalance.toFixed(2)} ETB</b>\n🟡 ቀንዲ: <b>${u.mainBalance.toFixed(2)} ETB</b>`,
         dep_msg: "🏦 <b>ባንኪ ምረጽ?</b>", wit_msg: "🏦 <b>ባንኪ ምረጽ?</b>", invite_msg: (l) => `🔗 <b>ዕደምን ረኸብን</b>\n\nንስኹም ሆነ ንሱ ፍሉይ ቦነስ ክትረኽቡ ኢኹም!\n\n👇 ሊንክ:\n${l}`, guide_msg: `📖 <b>መምርሒ:</b> ምሉእ መስመር እንተሰሪሖም BINGO!`, rules_msg: `📜 <b>ሕግታት:</b> ካብ ቴሌብር ናብ ቴሌብር ጥራይ። ካብ CBEBirr ናብ CBEBirr ጥራይ።`, choose_lang: "ቋንቋ ምረጹ:", lang_set: "✅ ተቐይሩ ኣሎ!", warn_telebirr: "⚠️ ካብ ቴሌብር ናብ ቴሌብር ጥራይ!\n\n", warn_cbebirr: "⚠️ ካብ CBEBirr ናብ CBEBirr ጥራይ!\n\n",
@@ -6486,6 +6491,10 @@ const t = {
 };
 
 function getLang(user) { return user && user.language && t[user.language] ? t[user.language] : t['am']; }
+function isBotMenuLabel(text) {
+    const keys = ['btn_play', 'btn_profile', 'btn_balance', 'btn_deposit', 'btn_withdraw', 'btn_invite', 'btn_promo', 'btn_promocode', 'btn_lang', 'btn_guide', 'btn_help', 'btn_rules', 'btn_back', 'btn_bonus'];
+    return ['am', 'en', 'or', 'ti'].some((lang) => keys.some((key) => t[lang][key] === text));
+}
 function getMainMenu(user) {
     let ln = getLang(user);
     return { reply_markup: { keyboard: [ 
@@ -6571,7 +6580,7 @@ bot.on('contact', async (msg) => {
             }
             if (invite.bonusApplied && invite.actualRef) io.emit('balance_updated', invite.actualRef);
             
-            const cap = `🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 እንኳን ደስ አሎት <b>${user.name}</b>! ምዝገባው ተጠናቋል።\n\n👤 <b>የእርስዎ ፕሮፋይል</b>\n\n🔹 <b>ስም:</b> ${user.name}\n🔹 <b>ስልክ:</b> ${user.phone}\n🔑 <b>የይለፍ ቃል:</b> <code>${user.password}</code>\n\n💰 <b>መጫወቻ ሂሳብ:</b> ${user.playBalance.toFixed(2)} ETB\n💰 <b>ዋና ሂሳብ:</b> ${user.mainBalance.toFixed(2)} ETB\n\n👇 <b>ጌሙን ለመጀመር ከታች '🎮 ጌም ይጫወቱ (PLAY)' የሚለውን ይጫኑ።</b>`;
+            const cap = `🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 እንኳን ደስ አሎት <b>${user.name}</b>! ምዝገባው ተጠናቋል።\n\n👤 <b>የእርስዎ ፕሮፋይል</b>\n\n🔹 <b>ስም:</b> ${user.name}\n🔹 <b>ስልክ:</b> ${user.phone}\n🔑 <b>የይለፍ ቃል:</b> <code>${user.password}</code>\n\n💰 <b>መጫወቻ ሂሳብ:</b> ${user.playBalance.toFixed(2)} ETB\n💰 <b>ዋና ሂሳብ:</b> ${user.mainBalance.toFixed(2)} ETB\n\n👇 <b>ቢንጎ ለመጫወት ከታች '🎮 ቢንጎ ተጫወት' የሚለውን ይጫኑ።</b>`;
             try { await bot.sendPhoto(chatId, WELCOME_PHOTO_URL, { caption: cap, parse_mode: "HTML", ...getMainMenu(user) }); }
             catch(e) { bot.sendMessage(chatId, cap, { parse_mode: "HTML", ...getMainMenu(user) }); }
         } else {
@@ -6585,7 +6594,7 @@ bot.on('contact', async (msg) => {
             if (linkedProfile.telegramUsername) user.telegramUsername = linkedProfile.telegramUsername;
             if (linkedProfile.firstName) user.firstName = linkedProfile.firstName;
             await user.save();
-            const cap = `🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n✅ አካውንትዎ ተገናኝቷል!\n\n👤 <b>የእርስዎ ፕሮፋይል</b>\n\n🔹 <b>ስም:</b> ${user.name}\n🔹 <b>ስልክ:</b> ${user.phone}\n🔑 <b>የይለፍ ቃል:</b> <code>${user.password}</code>\n\n💰 <b>መጫወቻ ሂሳብ:</b> ${user.playBalance.toFixed(2)} ETB\n💰 <b>ዋና ሂሳብ:</b> ${user.mainBalance.toFixed(2)} ETB\n\n👇 <b>ጌሙን ለመጀመር ከታች '🎮 ጌም ይጫወቱ (PLAY)' የሚለውን ይጫኑ።</b>`;
+            const cap = `🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n✅ አካውንትዎ ተገናኝቷል!\n\n👤 <b>የእርስዎ ፕሮፋይል</b>\n\n🔹 <b>ስም:</b> ${user.name}\n🔹 <b>ስልክ:</b> ${user.phone}\n🔑 <b>የይለፍ ቃል:</b> <code>${user.password}</code>\n\n💰 <b>መጫወቻ ሂሳብ:</b> ${user.playBalance.toFixed(2)} ETB\n💰 <b>ዋና ሂሳብ:</b> ${user.mainBalance.toFixed(2)} ETB\n\n👇 <b>ቢንጎ ለመጫወት ከታች '🎮 ቢንጎ ተጫወት' የሚለውን ይጫኑ።</b>`;
             try { await bot.sendPhoto(chatId, WELCOME_PHOTO_URL, { caption: cap, parse_mode: "HTML", ...getMainMenu(user) }); }
             catch(e) { bot.sendMessage(chatId, cap, { parse_mode: "HTML", ...getMainMenu(user) }); }
         }
@@ -6626,23 +6635,30 @@ bot.on('message', async (msg) => {
         return;
     }
 
-    if (text === t.am.btn_play || text === t.en.btn_play || text === t.or.btn_play || text === t.ti.btn_play || text.includes('PLAY') || text.includes('ጌም ይጫወቱ') || text.includes('Tapadhu') || text.includes('ጻወት') || text === '/play') {
+    if (state.step === 'awaiting_promo_code') {
+        if (!isBotMenuLabel(text)) {
+            if (!user) return bot.sendMessage(chatId, ln.err_reg_first);
+            const result = await applyPromoCode(user, text);
+            botState[chatId] = { step: 'idle' };
+            return bot.sendMessage(chatId, result.message, { parse_mode: "HTML", ...getMainMenu(user) });
+        }
+        state.step = 'idle';
+    }
+
+    if (text === t.am.btn_play || text === t.en.btn_play || text === t.or.btn_play || text === t.ti.btn_play || text.includes('PLAY') || text.includes('ጌም ይጫወቱ') || text.includes('ቢንጎ ተጫወት') || text.includes('Tapadhu') || text.includes('ጻወት') || text === '/play') {
         bot.sendMessage(chatId, ln.play_msg, { reply_markup: { inline_keyboard: [[{ text: ln.btn_play, web_app: { url: (user) ? `${WEB_URL}/?phone=${user.phone}&pass=${user.password}` : WEB_URL } }]] } });
     }
     else if (text === t.am.btn_promocode || text === t.en.btn_promocode || text === t.or.btn_promocode || text === t.ti.btn_promocode || text.includes('ፕሮሞ ኮድ') || text.includes('Promo Code') || text === '/promocode') {
-        if(!user) return bot.sendMessage(chatId, ln.err_reg_first); 
-        bot.sendMessage(chatId, "🎟️ <b>ኩፖን (Promo Code)</b>\n\nከታች ያለውን ቁልፍ ተጭነው ኩፖንዎን ያስገቡ።", { 
-            parse_mode: "HTML", 
-            reply_markup: { inline_keyboard: [[{ text: "🎟️ ኩፖን አስገባ (Enter Code)", web_app: { url: `${WEB_URL}/promo_app?phone=${user.phone}&pass=${user.password}` } }]] } 
-        });
+        if(!user) return bot.sendMessage(chatId, ln.err_reg_first);
+        state.step = 'awaiting_promo_code';
+        botState[chatId] = state;
+        bot.sendMessage(chatId, "🎟️ <b>ፕሮሞ ኮድ</b>\n\nፕሮሞ ኮድዎን እዚህ ይጻፉ።", { parse_mode: "HTML", ...cancelKeyboard(ln) });
     }
     else if (text === t.am.btn_profile || text === t.en.btn_profile || text === t.or.btn_profile || text === t.ti.btn_profile || text.includes('ፕሮፋይል') || text.includes('Profile') || text.includes('Pirofaayilii') || text === '/profile' || text === '/account') { 
-        if(!user) return bot.sendMessage(chatId, ln.err_reg_first); 
-        const cap = `👤 <b>የእርስዎ ፕሮፋይል</b>\n\n🔹 <b>ስም:</b> ${user.name}\n🔹 <b>ስልክ:</b> ${user.phone}\n\n💰 <b>መጫወቻ ሂሳብ:</b> ${user.playBalance.toFixed(2)} ETB\n💰 <b>ዋና ሂሳብ:</b> ${user.mainBalance.toFixed(2)} ETB\n\n👇 <b>ጌሙን ለመጀመር ከታች '🎮 ጌም ይጫወቱ (PLAY)' የሚለውን ይጫኑ።</b>`;
-        try { await bot.sendPhoto(chatId, WELCOME_PHOTO_URL, { caption: cap, parse_mode: "HTML", ...getMainMenu(user) }); }
-        catch(e) { bot.sendMessage(chatId, cap, { parse_mode: "HTML", ...getMainMenu(user) }); }
+        if(!user) return bot.sendMessage(chatId, ln.err_reg_first);
+        bot.sendMessage(chatId, ln.profile_text(user), { parse_mode: "HTML", ...getMainMenu(user) });
     }
-    else if (text === t.am.btn_balance || text === t.en.btn_balance || text === t.or.btn_balance || text === t.ti.btn_balance || text.includes('ሂሳብ') || text.includes('Balance') || text.includes('Herrega') || text.includes('ሕሳብ')) { 
+    else if (text === t.am.btn_balance || text === t.en.btn_balance || text === t.or.btn_balance || text === t.ti.btn_balance || text.includes('ቦርሳ') || text.includes('Borsaa') || text.includes('Wallet') || text.includes('ሂሳብ') || text.includes('Balance') || text.includes('Herrega') || text.includes('ሕሳብ')) { 
         if(!user) return bot.sendMessage(chatId, ln.err_reg_first); 
         bot.sendMessage(chatId, ln.balance_text(user), { parse_mode: "HTML", ...getMainMenu(user) }); 
     } 
@@ -6679,24 +6695,24 @@ bot.on('message', async (msg) => {
             bot.sendMessage(chatId, ln.invite_msg(normalLink) + statsText, { parse_mode: "HTML", disable_web_page_preview: true, ...getMainMenu(user) });
         }
     } 
-    else if (text === t.am.btn_promo || text === t.en.btn_promo || text === t.or.btn_promo || text === t.ti.btn_promo || text.includes('ድርጅቱን አስተዋውቅ') || text.includes('አስተዋውቅ') || text.includes('Promote') || text.includes('Promoter')) { 
+    else if (text === t.am.btn_promo || text === t.en.btn_promo || text === t.or.btn_promo || text === t.ti.btn_promo || text.includes('ልዩ ማስታወቂያ') || text.includes('ድርጅቱን አስተዋውቅ') || text.includes('አስተዋውቅ') || text.includes('Special Announcements') || text.includes('Promote') || text.includes('Promoter')) { 
         if(!user) return bot.sendMessage(chatId, ln.err_reg_first); 
         if(user.isPromoter) {
-            bot.sendMessage(chatId, "📊 <b>የአስተዋዋቂ ዳሽቦርድ (Promoter Dashboard)</b>\n\nከታች ያለውን ቁልፍ ተጭነው መረጃዎን ይመልከቱ፣ እንዲሁም ያገኙትን ኮሚሽን ወጪ (Withdraw) ያድርጉ።", {
+            bot.sendMessage(chatId, "📣 <b>ልዩ ማስታወቂያዎች</b>\n\nከታች ያለውን ቁልፍ ተጭነው የአስተዋዋቂ መረጃዎን ይመልከቱ፣ ያገኙትን ኮሚሽንም ወጪ ያድርጉ።", {
                 parse_mode: "HTML",
                 reply_markup: {
                     inline_keyboard: [[{ text: "🚀 ዳሽቦርድ ክፈት (Open Dashboard)", web_app: { url: `${WEB_URL}/promoter?phone=${user.phone}&pass=${user.password}` } }]]
                 }
             });
         } else {
-            bot.sendMessage(chatId, "🗣 <b>ልዩ አስተዋዋቂ (Promoter) ይሁኑ!</b>\n\nልዩ አስተዋዋቂ ለመሆን እና ኮሚሽን በየቀኑ ለመሰብሰብ እባክዎ አድሚን ያናግሩ: <b>@anbesawbingo</b>", { parse_mode: "HTML", ...getMainMenu(user) });
+            bot.sendMessage(chatId, "📣 <b>ልዩ ማስታወቂያዎች</b>\n\nአዲስ ማስታወቂያ ሲወጣ እዚህ ይታያል።\n\nልዩ አስተዋዋቂ ለመሆን አድሚን ያናግሩ፦ <b>@anbesawbingo</b>", { parse_mode: "HTML", ...getMainMenu(user) });
         }
     } 
     else if (text === t.am.btn_guide || text === t.en.btn_guide || text === t.or.btn_guide || text === t.ti.btn_guide || text.includes('መመሪያ') || text.includes('Guide') || text.includes('Qajeelfama') || text.includes('መምርሒ')) { 
         if(!user) return; 
         let langParam = user.language || 'am';
-        let guideTxt = langParam === 'en' ? "Open Guide" : (langParam === 'or' ? "Qajeelfama Bani" : (langParam === 'ti' ? "መምርሒ ክፈት" : "መመሪያ ክፈት"));
-        bot.sendMessage(chatId, "📖 <b>እንዴት መጫወት እና ማሸነፍ ይቻላል?</b>\n\nከታች ያለውን ቁልፍ በመጫን በምስል የተደገፈ መመሪያ ይመልከቱ።", { 
+        let guideTxt = langParam === 'en' ? "Guide & Rules" : (langParam === 'or' ? "Qajeelfama fi Seera" : (langParam === 'ti' ? "መምርሒን ሕግን" : "መመሪያ እና ደንቦች"));
+        bot.sendMessage(chatId, "📖 <b>መመሪያ እና ደንቦች</b>\n\nከታች ያለውን ቁልፍ ተጭነው መመሪያውን፣ ቦርሳውን እና የገቢ/ወጪ አቀማመጥ ይመልከቱ።", { 
             parse_mode: "HTML", 
             reply_markup: { inline_keyboard: [[{ text: `📖 ${guideTxt}`, web_app: { url: `${WEB_URL}/guide?lang=${langParam}` } }]] }
         }); 
@@ -6877,16 +6893,20 @@ app.get('/guide', (req, res) => {
     
     const guideTrans = {
         am: {
-            title: "📖 የጨዋታው መመሪያ እና ደንቦች",
-            terms_html: `<div style="font-size:16px; font-weight:800; color:#fbbf24; margin-bottom:10px;">አንበሳው ቢንጎ — የተጠቃሚ መመሪያ እና የስምምነት ውል</div>
+            title: "📖 መመሪያ እና ደንቦች",
+            wallet_title: "👜 ቦርሳ",
+            wallet_html: `<p>ሂሳብዎ ሁለት ኪስ አለው።</p><p><b>የመጫወቻ ቦርሳ</b> ካርድ ለመግዛት ብቻ ነው። ወጪ አይደረግም።</p><p><b>ዋና ቦርሳ</b> ያሸነፉት እዚህ ይገባል። ከዚህ መውጣት ይችላሉ።</p>`,
+            pay_title: "📥📤 ገቢ እና ወጪ",
+            pay_html: `<p><b>ገቢ</b> Telebirr ወደ Telebirr፣ CBE Birr ወደ CBE Birr ብቻ። ከላኩ በኋላ የባንክ SMS ወይም TxRef ሙሉውን ያስገቡ።</p><p><b>ወጪ</b> ከዋና ቦርሳ ብቻ ነው። ባንክ ይምረጡ፣ ከዚያ መጠኑን ይጻፉ።</p>`,
+            terms_html: `<div style="font-size:16px; font-weight:800; color:#d4bc78; margin-bottom:10px;">አንበሳው ቢንጎ — መመሪያ እና ደንቦች</div>
             <p style="margin:0 0 14px 0;">እንኳን ወደ አንበሳው ቢንጎ ቤተሰብ በደህና መጡ! መዝናናትዎ እና ደህንነትዎ ቅድሚያ የምንሰጣቸው ጉዳዮች ናቸው። መጫወት ከመጀመርዎ በፊት እነዚህን መመሪያዎች በጥንቃቄ አንብበው እንዲከተሉ በትህትና እንጠይቃለን።</p>
-            <div style="font-weight:800; color:#4ade80; margin:0 0 8px 0;">1. የጨዋታው ባህሪ እና አሠራር</div>
+            <div style="font-weight:800; color:#f6e7c1; margin:0 0 8px 0;">1. የጨዋታው ባህሪ እና አሠራር</div>
             <ul style="margin:0 0 14px 0; padding-left:18px;">
                 <li style="margin-bottom:8px;"><b>ሙሉ በሙሉ የዕድል ጨዋታ፦</b> የአንበሳው ቢንጎ ውጤቶች ሙሉ በሙሉ በዕጣ እና በዕድል ይወሰናሉ። ስለዚህ ማንኛውንም ዙር እንደሚያሸንፉ ዋስትና ወይም አስቀድሞ የተወሰነ ውጤት የለም።</li>
                 <li style="margin-bottom:8px;"><b>እያንዳንዱ ዙር ለብቻው ነው፦</b> እያንዳንዱ ዙር ሙሉ በሙሉ የተለየ ክስተት ነው፤ ካለፉ ጨዋታዎች ጋር ቀጥተኛ ግንኙነት የለውም። መሸነፍ ወደፊት ድል እንደሚያረጋግጥ ማመን ስህተት ነው፤ ምንም ቀመር ወይም ሳይንሳዊ እርግጠኝነት የለም። ተከታታይ መሸነፍ ሊከሰት እንደሚችል በመገንዘብ በኃላፊነት ይጫወቱ።</li>
                 <li><b>ለመዝናኛ ብቻ፦</b> ይህ መድረክ የተዘጋጀው በትርፍ ጊዜዎ ለመዝናናት እና ለማረፍ ብቻ ነው። ቢጠፋ የዕለት ተዕለት ኑሮዎን ወይም የገንዘብ ደህንነትዎን የማይነካ፣ መለየት የሚችሉትን ገንዘብ ብቻ እንድትጫወቱ አጥብቀን እንመክራለን።</li>
             </ul>
-            <div style="font-weight:800; color:#4ade80; margin:0 0 8px 0;">2. የአካውንት እና የክፍያ አስተዳደር</div>
+            <div style="font-weight:800; color:#f6e7c1; margin:0 0 8px 0;">2. ቦርሳ እና ክፍያ</div>
             <ul style="margin:0; padding-left:18px;">
                 <li><b>ተመላሽ የማይደረግ ገቢ፦</b> ወደ አንበሳው ቢንጎ ሂሳብዎ የገባ ማንኛውም ገንዘብ በቀጥታ ለጨዋታ ተሳትፎ የተመደበ ነው። አንዴ ከተሞላ በኋላ ገቢው በፍጹም ተመላሽ አይደረግም።</li>
             </ul>`,
@@ -6900,16 +6920,20 @@ app.get('/guide', (req, res) => {
             back: "🔙 ወደ ኋላ ተመለስ"
         },
         en: {
-            title: "📖 Game Guide & Rules",
-            terms_html: `<div style="font-size:16px; font-weight:800; color:#fbbf24; margin-bottom:10px;">Anbesaw Bingo — User Guide &amp; Terms of Agreement</div>
+            title: "📖 Guide & Rules",
+            wallet_title: "👜 Wallet",
+            wallet_html: `<p>Your balance has two pockets.</p><p><b>Play wallet</b> is only for buying cards. It cannot be withdrawn.</p><p><b>Main wallet</b> receives winnings and can be withdrawn.</p>`,
+            pay_title: "📥📤 Deposit & Withdraw",
+            pay_html: `<p><b>Deposit</b> Telebirr to Telebirr, and CBE Birr to CBE Birr only. After you send the money, paste the full bank SMS or TxRef.</p><p><b>Withdraw</b> comes only from the main wallet. Choose a bank, then type the amount.</p>`,
+            terms_html: `<div style="font-size:16px; font-weight:800; color:#d4bc78; margin-bottom:10px;">Anbesaw Bingo — Guide &amp; Rules</div>
             <p style="margin:0 0 14px 0;">Welcome to the Anbesaw Bingo family! Your entertainment and safety are our top priorities. Before starting to play, we kindly ask you to read and follow these guidelines:</p>
-            <div style="font-weight:800; color:#4ade80; margin:0 0 8px 0;">1. Nature and Mechanics of the Game</div>
+            <div style="font-weight:800; color:#f6e7c1; margin:0 0 8px 0;">1. Nature and Mechanics of the Game</div>
             <ul style="margin:0 0 14px 0; padding-left:18px;">
                 <li style="margin-bottom:8px;"><b>Pure Game of Chance:</b> Anbesaw Bingo results are completely determined by a random lottery/chance. Therefore, there is no guarantee or predetermined outcome to win any round.</li>
                 <li style="margin-bottom:8px;"><b>Independent Rounds:</b> Each round is an entirely separate event and has no direct connection to past games. Believing a loss will guarantee a future win is a fallacy; there is no formula or scientific certainty. Please play responsibly, knowing that consecutive losses can happen.</li>
                 <li><b>For Entertainment Only:</b> This platform is designed solely for leisure and relaxation in your free time. We strongly advise you to play only with disposable funds that will not affect your daily life or financial well-being if lost.</li>
             </ul>
-            <div style="font-weight:800; color:#4ade80; margin:0 0 8px 0;">2. Account &amp; Payment Management</div>
+            <div style="font-weight:800; color:#f6e7c1; margin:0 0 8px 0;">2. Wallet &amp; Payments</div>
             <ul style="margin:0; padding-left:18px;">
                 <li><b>Non-Refundable Deposits:</b> Any funds deposited into your Anbesaw Bingo balance are dedicated directly to gameplay participation. Once credited, deposits are strictly non-refundable.</li>
             </ul>`,
@@ -6933,14 +6957,17 @@ app.get('/guide', (req, res) => {
         <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>${tr.title}</title>
         <style>
-            body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0f172a; color: white; padding: 20px; text-align: center; margin: 0; padding-bottom: 90px !important; }
-            h2 { color: #4ade80; margin-top: 10px; }
-            .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; max-width: 280px; margin: 15px auto 30px auto; background: #1e293b; padding: 12px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
-            .cell { background: #334155; padding: 12px 0; border-radius: 6px; font-weight: bold; font-size: 15px; color: #cbd5e1; display:flex; align-items:center; justify-content:center; }
-            .hl { background: #fbbf24; color: black; box-shadow: 0 0 10px rgba(251,191,36,0.6); transform: scale(1.05); }
-            .title { color: #38bdf8; font-size: 18px; font-weight: bold; border-bottom: 2px dashed #334155; display: inline-block; padding-bottom: 5px; margin-bottom: 5px; }
-            .free { background: #0f172a; color: white; border: 1px solid #4ade80; font-size: 12px; }
-            .free.hl { background: #4ade80; color: black; border: none; }
+            body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #072018; color: #f7f1df; padding: 20px; text-align: center; margin: 0; padding-bottom: 90px !important; }
+            h2 { color: #f6e7c1; margin-top: 10px; letter-spacing: 0.3px; }
+            .panel { text-align: left; background: linear-gradient(180deg, rgba(18,64,48,0.96), rgba(8,36,28,0.98)); padding: 16px; border-radius: 16px; margin: 0 0 14px; font-size: 14px; line-height: 1.6; border: 1px solid #d4bc78; box-shadow: inset 0 3px 0 #f6e7c1; }
+            .panel h3 { margin: 0 0 8px; color: #fff6d4; font-size: 16px; }
+            .panel p { margin: 0 0 8px; color: #f3e6c0; }
+            .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; max-width: 280px; margin: 15px auto 30px auto; background: #0c3326; padding: 12px; border-radius: 16px; border: 1px solid rgba(212,188,120,0.45); }
+            .cell { background: #124e38; padding: 12px 0; border-radius: 6px; font-weight: bold; font-size: 15px; color: #f6e7c1; display:flex; align-items:center; justify-content:center; }
+            .hl { background: #d4bc78; color: #1a1408; box-shadow: none; transform: none; }
+            .title { color: #f6e7c1; font-size: 16px; font-weight: 800; border-bottom: 2px solid #d4bc78; display: inline-block; padding-bottom: 5px; margin-bottom: 5px; }
+            .free { background: #072018; color: #f6e7c1; border: 1px solid #d4bc78; font-size: 12px; }
+            .free.hl { background: #d4bc78; color: #1a1408; border: none; }
             
             .back-btn-wrapper {
                 position: fixed; bottom: 15px; left: 50%; transform: translateX(-50%);
@@ -6948,8 +6975,8 @@ app.get('/guide', (req, res) => {
             }
             .back-btn-wrapper button {
                 width: 100%; padding: 16px; border-radius: 14px;
-                background: linear-gradient(135deg, #1e293b, #0f172a);
-                border: 2px solid #4ade80; color: #4ade80;
+                background: #d4bc78;
+                border: 2px solid #f6e7c1; color: #1a1408;
                 font-size: 16px; font-weight: 900;
                 box-shadow: 0 10px 25px rgba(0,0,0,0.8); cursor: pointer;
                 text-transform: uppercase; letter-spacing: 1px;
@@ -6960,18 +6987,26 @@ app.get('/guide', (req, res) => {
     </head>
     <body>
         <div style="text-align: left; margin-bottom: 10px; font-family: 'Segoe UI', Tahoma, sans-serif; font-size: 16px; font-weight: 900; letter-spacing: 1px; background: rgba(0,0,0,0.3); display: inline-block; padding: 5px 10px; border-radius: 6px; float: left;">
-            <span style="color: #4ade80;">አንበሳው</span> <span style="color: #ffffff;">ቢንጎ</span>
+            <span style="color: #d4bc78;">አንበሳው</span> <span style="color: #ffffff;">ቢንጎ</span>
         </div>
         <div style="clear: both;"></div>
 
         <h2>${tr.title}</h2>
         
-        <div style="text-align: left; background: #1e293b; padding: 15px; border-radius: 10px; margin-bottom: 30px; font-size: 14px; line-height: 1.65; border: 1px solid #334155; box-shadow: 0 4px 10px rgba(0,0,0,0.5);">
+        <div class="panel">
             ${tr.terms_html}
         </div>
+        <div class="panel">
+            <h3>${tr.wallet_title}</h3>
+            ${tr.wallet_html}
+        </div>
+        <div class="panel">
+            <h3>${tr.pay_title}</h3>
+            ${tr.pay_html}
+        </div>
 
-        <h2 style="color: #38bdf8;">${tr.win_title}</h2>
-        <p style="color:#94a3b8; font-size:14px; margin-bottom: 30px;">${tr.win_desc}</p>
+        <h2 style="color: #f6e7c1;">${tr.win_title}</h2>
+        <p style="color:#e6d7a8; font-size:14px; margin-bottom: 30px;">${tr.win_desc}</p>
 
         <div class="title">${tr.horiz}</div>
         <div class="grid">
@@ -7009,7 +7044,7 @@ app.get('/guide', (req, res) => {
             <div class="cell hl">5</div><div class="cell">20</div><div class="cell">35</div><div class="cell">50</div><div class="cell hl">65</div>
         </div>
         
-        <p style="color:#4ade80; font-size:12px; margin-top:20px; border:1px dashed #4ade80; padding:10px; border-radius:8px;">${tr.hint}</p>
+        <p style="color:#1a1408; background:#d4bc78; font-size:13px; font-weight:700; margin-top:20px; padding:12px; border-radius:12px;">${tr.hint}</p>
 
         <div class="back-btn-wrapper">
             <button onclick="window.location.href='/'">${tr.back}</button>
