@@ -136,17 +136,28 @@ function seasonState(now, settings) {
     };
 }
 
+function seasonScore(user) {
+    if (user && user.seasonRoundsPlayed != null && user.seasonRoundsPlayed !== '') {
+        return Math.max(0, Number(user.seasonRoundsPlayed) || 0);
+    }
+    return Math.max(0, Number(user && user.seasonCardsPlayed) || 0);
+}
+
 function shapeCardsLeaderboard(users) {
     return (users || [])
-        .map((user) => ({
-            phone: user.phone,
-            name: user.name || 'Player',
-            cardsPlayed: Math.max(0, Number(user.seasonCardsPlayed) || 0),
-            won: Math.max(0, Number(user.seasonCardsPlayed) || 0),
-            weeklyWithdrawn: 0
-        }))
-        .filter((row) => row.phone && row.cardsPlayed > 0)
-        .sort((a, b) => b.cardsPlayed - a.cardsPlayed || String(a.phone).localeCompare(String(b.phone)))
+        .map((user) => {
+            const score = seasonScore(user);
+            return {
+                phone: user.phone,
+                name: user.name || 'Player',
+                roundsPlayed: score,
+                cardsPlayed: score,
+                won: score,
+                weeklyWithdrawn: 0
+            };
+        })
+        .filter((row) => row.phone && row.roundsPlayed > 0)
+        .sort((a, b) => b.roundsPlayed - a.roundsPlayed || String(a.phone).localeCompare(String(b.phone)))
         .map((row, idx) => Object.assign(row, { rank: idx + 1 }));
 }
 
@@ -163,16 +174,32 @@ function cardStandingAheadFilter(seasonId, cardsPlayed, phone) {
     };
 }
 
+function roundStandingAheadFilter(seasonId, roundsPlayed, phone) {
+    const rounds = Math.max(0, Number(roundsPlayed) || 0);
+    const key = String(phone || '');
+    return {
+        seasonId: seasonId || '',
+        seasonRoundsPlayed: { $gt: 0 },
+        $or: [
+            { seasonRoundsPlayed: { $gt: rounds } },
+            { seasonRoundsPlayed: rounds, phone: { $lt: key } }
+        ]
+    };
+}
+
 function shapePersonalStanding(user, aheadCount, seasonId) {
     const phone = user && user.phone ? String(user.phone) : '';
     const name = user && user.name ? String(user.name) : '';
     const sameSeason = !!(seasonId && user && String(user.seasonId || '') === String(seasonId));
-    const cardsPlayed = sameSeason ? Math.max(0, Number(user.seasonCardsPlayed) || 0) : 0;
-    if (!phone || cardsPlayed <= 0) {
-        return { phone, name, cardsPlayed: 0, rank: null };
+    const hasRounds = !!(user && user.seasonRoundsPlayed != null && user.seasonRoundsPlayed !== '');
+    const played = sameSeason
+        ? (hasRounds ? Math.max(0, Number(user.seasonRoundsPlayed) || 0) : Math.max(0, Number(user.seasonCardsPlayed) || 0))
+        : 0;
+    if (!phone || played <= 0) {
+        return { phone, name, cardsPlayed: 0, roundsPlayed: 0, rank: null };
     }
     const rank = Math.max(0, Number(aheadCount) || 0) + 1;
-    return { phone, name: name || 'Player', cardsPlayed, rank };
+    return { phone, name: name || 'Player', cardsPlayed: played, roundsPlayed: played, rank };
 }
 
 function formatSeasonLabel(state) {
@@ -207,6 +234,7 @@ module.exports = {
     seasonState,
     shapeCardsLeaderboard,
     cardStandingAheadFilter,
+    roundStandingAheadFilter,
     shapePersonalStanding,
     formatSeasonLabel
 };

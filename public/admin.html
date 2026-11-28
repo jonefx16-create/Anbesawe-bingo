@@ -354,7 +354,7 @@
                             Status: <b id="lb-season-status" style="color:var(--cyan);">-</b>
                             · <b id="lb-week-label" style="color:var(--cyan);">-</b>
                         </p>
-                        <p style="margin:6px 0 0 0; font-size:12px; color:var(--text-gray);">Ranked by cards played. A season runs exactly 7 days from Start, then freezes until you start the next one.</p>
+                        <p style="margin:6px 0 0 0; font-size:12px; color:var(--text-gray);">Ranked by rounds played. A season runs exactly 7 days from Start, then freezes until you start the next one.</p>
                     </div>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
                         <button class="action-btn btn-green" onclick="startTournamentSeason()">Start Season</button>
@@ -367,7 +367,7 @@
                 <div class="table-responsive">
                     <table id="table-leaderboard">
                         <thead><tr>
-                            <th>Rank</th><th>Name</th><th>Phone</th><th>Cards Played</th><th>Prize (ETB)</th>
+                            <th>Rank</th><th>Name</th><th>Phone</th><th>Rounds Played</th><th>Prize (ETB)</th>
                         </tr></thead>
                         <tbody id="leaderboard-body"><tr><td colspan="5" style="text-align:center; color:gray;">Loading...</td></tr></tbody>
                     </table>
@@ -3649,24 +3649,24 @@ async function submitManualDeposit() {
             if (document.getElementById('lb-season-status')) document.getElementById('lb-season-status').innerText = seasonStatus.toUpperCase();
             const rows = (data.leaderboard || []).slice(0, 10);
             document.getElementById('leaderboard-body').innerHTML = rows.length ? rows.map((u) => {
-                const cards = Number(u.cardsPlayed != null ? u.cardsPlayed : u.won || 0);
+                const rounds = Number(u.roundsPlayed != null ? u.roundsPlayed : (u.cardsPlayed != null ? u.cardsPlayed : u.won || 0));
                 return `<tr>
                     <td style="font-weight:900; color:var(--gold);">#${u.rank || '-'}</td>
                     <td>${u.name || 'Player'}</td>
                     <td><a href="#" style="color:var(--cyan); text-decoration:none;" onclick="fetchAndShowUserInfo('${u.phone}'); return false;">${u.phone}</a></td>
-                    <td style="color:var(--gold); font-weight:bold;">${cards.toLocaleString('en-US')} Cards</td>
+                    <td style="color:var(--gold); font-weight:bold;">${rounds.toLocaleString('en-US')} Rounds</td>
                     <td>
                         <input type="number" min="0" step="0.01" value="" placeholder="ETB" id="lb-prize-${u.phone}" style="width:110px; margin:0; padding:6px; background:#100e0c; color:white; border:1px solid var(--gold); border-radius:6px;">
                     </td>
                 </tr>`;
-            }).join('') : `<tr><td colspan="5" style="text-align:center; color:gray;">No cards played in this season yet.</td></tr>`;
+            }).join('') : `<tr><td colspan="5" style="text-align:center; color:gray;">No rounds played in this season yet.</td></tr>`;
         } catch (e) {
             document.getElementById('leaderboard-body').innerHTML = `<tr><td colspan="5" style="text-align:center;">Network error.</td></tr>`;
         }
     }
 
     async function startTournamentSeason() {
-        if (!confirm('Start a new 7-day season from this exact time? Card counters for the new season begin at zero.')) return;
+        if (!confirm('Start a new 7-day season from this exact time? Round counters for the new season begin at zero.')) return;
         try {
             const res = await fetch('/api/admin/start-season', {
                 method: 'POST',
