@@ -408,6 +408,7 @@
             <div style="margin-bottom: 15px; display: flex; gap: 10px; overflow-x: auto; padding-bottom: 5px;">
                 <button class="tx-tab-btn active" id="btn-hist-dep" onclick="filterHistoryTxType('deposit')">⬇️ Deposits</button>
                 <button class="tx-tab-btn" id="btn-hist-wit" onclick="filterHistoryTxType('withdraw')">⬆️ Withdrawals</button>
+                <button class="tx-tab-btn" id="btn-hist-card" onclick="filterHistoryTxType('card')">🎴 Kartela</button>
                 <button class="tx-tab-btn" id="btn-hist-win" onclick="filterHistoryTxType('win')" style="color: var(--gold); border-color: var(--gold);">🏆 Game Wins</button>
                 <button class="tx-tab-btn" id="btn-hist-rej" onclick="filterHistoryTxType('rejected')" style="color: var(--red); border-color: var(--red);">❌ Rejected</button>
             </div>
@@ -2648,7 +2649,9 @@ async function submitManualDeposit() {
     function filterHistoryTxType(type) {
         currentHistType = type; 
         document.getElementById('btn-hist-dep').className = type === 'deposit' ? 'tx-tab-btn active' : 'tx-tab-btn'; 
-        document.getElementById('btn-hist-wit').className = type === 'withdraw' ? 'tx-tab-btn active' : 'tx-tab-btn'; 
+        document.getElementById('btn-hist-wit').className = type === 'withdraw' ? 'tx-tab-btn active' : 'tx-tab-btn';
+        const cardTab = document.getElementById('btn-hist-card');
+        if (cardTab) cardTab.className = type === 'card' ? 'tx-tab-btn active' : 'tx-tab-btn';
         document.getElementById('btn-hist-win').className = type === 'win' ? 'tx-tab-btn active' : 'tx-tab-btn'; 
         document.getElementById('btn-hist-rej').className = type === 'rejected' ? 'tx-tab-btn active' : 'tx-tab-btn';
         document.getElementById('search-tx').value = '';

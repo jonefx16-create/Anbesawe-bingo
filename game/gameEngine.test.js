@@ -1373,6 +1373,9 @@ test('user transaction views show wallet movements and kartela charges, not bet 
         /type:\s*\{\s*\$in:\s*\['deposit',\s*'withdraw',\s*'win',\s*'TOURNAMENT_PRIZE',\s*'card',\s*'card_refund'\]\s*\}/.test(server),
         'user transactions API must whitelist deposit/withdraw/win/tournament prize and kartela charges'
     );
+    assert.ok(server.includes("res.set('Cache-Control', 'no-store')"), 'wallet history must not be cached');
+    const index = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+    assert.ok(index.includes("cache: 'no-store'"), 'wallet history fetch must bypass the browser cache');
     ['../public/index.html', '../publicindex.html', '../public/admin.html'].forEach((file) => {
         const html = fs.readFileSync(path.join(__dirname, file), 'utf8');
         assert.ok(
