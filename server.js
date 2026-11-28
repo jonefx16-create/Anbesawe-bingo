@@ -1382,12 +1382,12 @@ app.get('/api/user/transactions/:phone', async (req, res) => {
         return res.status(403).json({ success: false, message: "Forbidden" });
     }
 
-    // Players see deposits, withdrawals, wins, and kartela charges. Bet slips and platform fees stay hidden.
+    // Transaction History is deposits and withdrawals only. Kartela charges, refunds, wins, and platform fees stay out.
     const txs = await Transaction.find({ 
         phone: String(req.params.phone),
-        type: { $in: ['deposit', 'withdraw', 'win', 'TOURNAMENT_PRIZE', 'card', 'card_refund'] },
+        type: { $in: ['deposit', 'withdraw'] },
         method: { $ne: 'Promoter Comm' }
-    }).select('type amount bonusGiven method status date').sort({ date: -1 }).limit(30); // SMS text እና TxRef ተደብቋል; bet/platform_fee stay admin-only
+    }).select('type amount bonusGiven method status date').sort({ date: -1 }).limit(30);
     
     res.set('Cache-Control', 'no-store');
     res.json({ success: true, txs }); 
@@ -2057,9 +2057,6 @@ app.post('/api/admin/transactions', auth, async (req, res) => {
                 query.status = 'Rejected'; 
             } else if (type === 'win') {
                 query.type = 'win';
-                query.status = 'Approved';
-            } else if (type === 'card') {
-                query.type = { $in: ['card', 'card_refund'] };
                 query.status = 'Approved';
             } else { 
                 query.type = type; 
@@ -5989,15 +5986,6 @@ setInterval(() => {
     }
 }, 1000);
 
-function kartelaTxMethod(ids) {
-    const labels = [];
-    (ids || []).forEach((id) => {
-        const n = Number(id);
-        if (Number.isInteger(n) && n > 0) labels.push('#' + n);
-    });
-    return labels.length ? ('ካርቴላ ' + labels.join(', ')) : 'ካርቴላ';
-}
-
 let buyingLocks = {}; 
 io.on('connection', (socket) => {
     let stateToSend = GLOBAL_SETTINGS.isGamePaused ? "MAINTENANCE" : gameState;
@@ -6135,26 +6123,8 @@ io.on('connection', (socket) => {
             );
             
             if(user && stake.ok) {
-                let latestKartelaTx = null;
                 let playDeducted = Number(Number(stake.playDeducted).toFixed(2));
                 let mainDeducted = Number(Number(stake.mainDeducted).toFixed(2));
-                const walletBefore = {
-                    unplayedRealDeposit: Number(user.unplayedRealDeposit) || 0,
-                    played: Number(user.played) || 0,
-                    totalTicketsBought: Number(user.totalTicketsBought) || 0,
-                    periodTickets: Number(user.periodTickets) || 0,
-                    ticketCycleReady: !!user.ticketCycleReady,
-                    seasonCardsPlayed: Number(user.seasonCardsPlayed) || 0,
-                    seasonRoundsPlayed: Number(user.seasonRoundsPlayed) || 0,
-                    seasonRoundMarkedGameId: Number(user.seasonRoundMarkedGameId) || 0,
-                    seasonId: user.seasonId || '',
-                    eatDayKey: user.eatDayKey || '',
-                    depositTodayEtb: Number(user.depositTodayEtb) || 0,
-                    dailyRealBets: Number(user.dailyRealBets) || 0,
-                    dailyWins: Number(user.dailyWins) || 0,
-                    roundsTodayWithoutWin: Number(user.roundsTodayWithoutWin) || 0,
-                    winsToday: Number(user.winsToday) || 0
-                };
 
                 const stakeSplit = gameEngine.splitPlayStake(playDeducted, user.unplayedRealDeposit);
                 user.unplayedRealDeposit = stakeSplit.nextUnplayed;
@@ -6206,33 +6176,6 @@ io.on('connection', (socket) => {
                 }
                 user.playBalance = chargedUser.playBalance;
                 user.mainBalance = chargedUser.mainBalance;
-                try {
-                    const kartelaTx = await new Transaction({
-                        phone: chargedUser.phone || phone,
-                        type: 'card',
-                        amount: betAmount,
-                        method: kartelaTxMethod(incomingIds),
-                        status: 'Approved',
-                        description: 'Round ' + gameId,
-                        txRef: 'card-' + gameId + '-' + phone + '-' + incomingIds.join('-') + '-' + Date.now()
-                    }).save();
-                    latestKartelaTx = {
-                        type: kartelaTx.type,
-                        amount: kartelaTx.amount,
-                        method: kartelaTx.method,
-                        status: kartelaTx.status || 'Approved',
-                        date: kartelaTx.date || new Date()
-                    };
-                } catch (txErr) {
-                    await User.updateOne({ phone: phone }, {
-                        $inc: { playBalance: playDeducted, mainBalance: mainDeducted },
-                        $set: walletBefore
-                    });
-                    releaseReserved(phone, incomingIds);
-                    io.emit('update_taken_tickets', globalTakenTickets);
-                    socket.emit('bet_error', '❌ ካርቴላው አልተመዘገበም። እባክዎ እንደገና ይሞክሩ።');
-                    return;
-                }
 
                 if (mainDeducted > 0 && stake.allowMain) {
                     let v3Cut = mainDeducted * ((GLOBAL_SETTINGS.vaultThreePercent !== undefined ? GLOBAL_SETTINGS.vaultThreePercent : 10) / 100);
@@ -6345,7 +6288,7 @@ io.on('connection', (socket) => {
                     currentRoundId: gameId
                 });
 
-                socket.emit('balance_updated', { phone: phone, playBalance: user.playBalance, mainBalance: user.mainBalance, transaction: latestKartelaTx });
+                socket.emit('balance_updated', { phone: phone, playBalance: user.playBalance, mainBalance: user.mainBalance });
             } else {
                 // ብር ከሌለው ወይም አካውንቱ ችግር ካለበት ያሲዝነውን ካርቴላ ለሌላ ሰው አየር ላይ እንለቅለታለን (Rollback)
                 releaseReserved(phone, incomingIds);
@@ -6391,7 +6334,6 @@ io.on('connection', (socket) => {
         try {
             const user = await User.findOne({phone: phone});
                 if(user) {
-                let latestKartelaTx = null;
                 let p = activePlayers[phone];
                 let canceledTicketIndex = p ? p.ticketsData.findIndex(t => String(t.id) === String(ticketId)) : -1;
                 
@@ -6429,26 +6371,6 @@ io.on('connection', (socket) => {
                     await bumpSeasonCards(user, -1);
                     if (!p.ticketsData.length) await bumpSeasonRound(user, gameId, -1);
                     await user.save();
-                    try {
-                        const refundTx = await new Transaction({
-                            phone: user.phone || phone,
-                            type: 'card_refund',
-                            amount: refund.refundTotal,
-                            method: kartelaTxMethod([ticketId]),
-                            status: 'Approved',
-                            description: 'Round ' + gameId,
-                            txRef: 'card-refund-' + gameId + '-' + phone + '-' + ticketId + '-' + Date.now()
-                        }).save();
-                        latestKartelaTx = {
-                            type: refundTx.type,
-                            amount: refundTx.amount,
-                            method: refundTx.method,
-                            status: refundTx.status || 'Approved',
-                            date: refundTx.date || new Date()
-                        };
-                    } catch (txErr) {
-                        console.error('Kartela refund history was not saved:', txErr && txErr.message ? txErr.message : txErr);
-                    }
                
                     if (refundMain > 0 && canceledTicket.mainWalletBlocked) {
                         GLOBAL_SETTINGS.vaultBlockedAmount = Math.max(0, Number(((Number(GLOBAL_SETTINGS.vaultBlockedAmount) || 0) - refundMain).toFixed(2)));
@@ -6496,7 +6418,7 @@ io.on('connection', (socket) => {
                     });
 
                     io.emit('update_taken_tickets', globalTakenTickets); 
-                    socket.emit('balance_updated', { phone: phone, playBalance: user.playBalance, mainBalance: user.mainBalance, transaction: latestKartelaTx });
+                    socket.emit('balance_updated', { phone: phone, playBalance: user.playBalance, mainBalance: user.mainBalance });
                     socket.emit('ticket_cancelled_success', ticketId);
                 }
             }

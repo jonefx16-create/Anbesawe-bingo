@@ -1702,24 +1702,18 @@
             const visibleTxs = (data.success && Array.isArray(data.txs))
                 ? data.txs.filter(tx => {
                     const kind = String(tx.type || '').toLowerCase().replace(/[\s-]+/g, '_');
-                    const isWalletTx = kind === 'deposit' || kind === 'withdraw' || kind === 'win' || kind === 'card' || kind === 'card_refund';
-                    return isWalletTx || kind === 'tournament_prize' || kind.indexOf('prize') !== -1;
+                    return kind === 'deposit' || kind === 'withdraw';
                 })
                 : [];
-            (window.pendingWalletTxs || []).forEach((tx) => {
-                const already = visibleTxs.some((row) => row && row.type === tx.type && row.method === tx.method && Number(row.amount) === Number(tx.amount));
-                if (!already) visibleTxs.unshift(tx);
-            });
-            window.pendingWalletTxs = [];
             if(visibleTxs.length > 0) {
                 hc.innerHTML = '';
                 visibleTxs.forEach(tx => {
                     const kind = String(tx.type || '').toLowerCase().replace(/[\s-]+/g, '_');
-                    let isCredit = kind === 'deposit' || kind === 'win' || kind === 'card_refund' || kind.indexOf('prize') !== -1;
+                    let isCredit = kind === 'deposit';
                     let sign = isCredit ? '+' : '-'; 
                     let time = new Date(tx.date).toLocaleString();
                     const rawStatus = String(tx.status == null ? '' : tx.status).trim();
-                    const statusText = rawStatus || ((kind === 'card' || kind === 'card_refund') ? 'Approved' : 'Recorded');
+                    const statusText = rawStatus || 'Recorded';
                     const statusKey = statusText.toLowerCase();
                     let statusColor = '#e6d7a8';
                     if (statusKey === 'approved' || statusKey === 'success' || statusKey === 'completed') statusColor = '#34d399';
@@ -1728,8 +1722,6 @@
 
                     let bonusStr = (tx.bonusGiven && tx.bonusGiven > 0) ? `<br><span style="color:var(--gold); font-size:11px; font-weight:bold;">+ ${tx.bonusGiven} ETB (Bonus)</span>` : '';
                     let kindLabel = `${tx.type} · ${tx.method || ''}`;
-                    if (kind === 'card') kindLabel = tx.method || 'ካርቴላ';
-                    if (kind === 'card_refund') kindLabel = `መመለስ · ${tx.method || 'ካርቴላ'}`;
 
                     hc.innerHTML += `
                     <div class="trx-row ${isCredit ? 'credit' : 'debit'}">
@@ -1856,10 +1848,6 @@
     socket.on('balance_updated', async (payload) => {
         const phone = payload && typeof payload === 'object' ? payload.phone : payload;
         if(!currentUser || String(phone) !== String(currentUser.phone)) return;
-        if (payload && payload.transaction) {
-            if (!window.pendingWalletTxs) window.pendingWalletTxs = [];
-            window.pendingWalletTxs.push(payload.transaction);
-        }
         const refreshed = await fetchUpdatedBalance();
         if (!refreshed && payload && typeof payload === 'object') {
             if (payload.playBalance != null) currentUser.playBalance = payload.playBalance;

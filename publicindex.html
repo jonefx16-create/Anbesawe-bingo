@@ -1483,13 +1483,13 @@
             const visibleTxs = (data.success && Array.isArray(data.txs))
                 ? data.txs.filter(tx => {
                     const kind = String(tx.type || '').toLowerCase().replace(/[\s-]+/g, '_');
-                    return kind === 'deposit' || kind === 'withdraw' || kind === 'win' || kind === 'card' || kind === 'card_refund' || kind === 'tournament_prize';
+                    return kind === 'deposit' || kind === 'withdraw';
                 })
                 : [];
             if(visibleTxs.length > 0) {
                 hc.innerHTML = '';
                 visibleTxs.forEach(tx => {
-                    let isCredit = tx.type === 'deposit' || tx.type === 'win' || tx.type === 'card_refund' || String(tx.type).toUpperCase() === 'TOURNAMENT_PRIZE';
+                    let isCredit = String(tx.type || '').toLowerCase() === 'deposit';
                     let color = isCredit ? '#0d9488' : '#ef4444'; 
                     let sign = isCredit ? '+' : '-'; 
                     let time = new Date(tx.date).toLocaleString();
@@ -1498,10 +1498,7 @@
                     let statusText = tx.status === 'Approved' ? '✅ Approved' : (tx.status === 'Pending' ? '⏳ Pending' : '❌ Rejected');
 
                     let bonusStr = (tx.bonusGiven && tx.bonusGiven > 0) ? `<br><span style="color:var(--gold); font-size:11px; font-weight:bold;">+ ${tx.bonusGiven} ETB (Bonus)</span>` : '';
-                    const kind = String(tx.type || '').toLowerCase();
                     let kindLabel = `${tx.type} (${tx.method})`;
-                    if (kind === 'card') kindLabel = tx.method || 'ካርቴላ';
-                    if (kind === 'card_refund') kindLabel = `መመለስ · ${tx.method || 'ካርቴላ'}`;
 
                     hc.innerHTML += `
                     <div class="list-card" style="border-left: 3px solid ${color}; padding: 10px 15px; background: linear-gradient(90deg, #0b111a, #111827); border-radius: 8px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
