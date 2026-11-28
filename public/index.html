@@ -1522,15 +1522,19 @@
     }
 
     async function fetchUpdatedBalance() {
-        if(!currentUser) return;
-        let res = await fetch(`/api/getUser/${currentUser.phone}`); let data = await res.json();
-        if(data.success) {
-            const keptPassword = currentUser && currentUser.password;
-            currentUser = data.user;
-            if (keptPassword && !currentUser.password) currentUser.password = keptPassword;
-            updateUIBalance();
-            renderProfileStats(currentUser);
-        }
+        if(!currentUser) return false;
+        try {
+            let res = await fetch(`/api/getUser/${currentUser.phone}`); let data = await res.json();
+            if(data.success) {
+                const keptPassword = currentUser && currentUser.password;
+                currentUser = data.user;
+                if (keptPassword && !currentUser.password) currentUser.password = keptPassword;
+                updateUIBalance();
+                renderProfileStats(currentUser);
+                return true;
+            }
+        } catch (e) {}
+        return false;
     }
 
     function standingCopy() {
@@ -1698,7 +1702,7 @@
             const visibleTxs = (data.success && Array.isArray(data.txs))
                 ? data.txs.filter(tx => {
                     const kind = String(tx.type || '').toLowerCase().replace(/[\s-]+/g, '_');
-                    const isWalletTx = kind === 'deposit' || kind === 'withdraw' || kind === 'win';
+                    const isWalletTx = kind === 'deposit' || kind === 'withdraw' || kind === 'win' || kind === 'card' || kind === 'card_refund';
                     return isWalletTx || kind === 'tournament_prize' || kind.indexOf('prize') !== -1;
                 })
                 : [];
@@ -1706,7 +1710,7 @@
                 hc.innerHTML = '';
                 visibleTxs.forEach(tx => {
                     const kind = String(tx.type || '').toLowerCase();
-                    let isCredit = kind === 'deposit' || kind === 'win' || kind.indexOf('prize') !== -1;
+                    let isCredit = kind === 'deposit' || kind === 'win' || kind === 'card_refund' || kind.indexOf('prize') !== -1;
                     let sign = isCredit ? '+' : '-'; 
                     let time = new Date(tx.date).toLocaleString();
                     const rawStatus = String(tx.status == null ? '' : tx.status).trim();
@@ -1718,12 +1722,15 @@
                     else if (statusKey === 'rejected' || statusKey === 'failed' || statusKey === 'declined') statusColor = '#ef4444';
 
                     let bonusStr = (tx.bonusGiven && tx.bonusGiven > 0) ? `<br><span style="color:var(--gold); font-size:11px; font-weight:bold;">+ ${tx.bonusGiven} ETB (Bonus)</span>` : '';
+                    let kindLabel = `${tx.type} · ${tx.method || ''}`;
+                    if (kind === 'card') kindLabel = tx.method || 'ካርቴላ';
+                    if (kind === 'card_refund') kindLabel = `መመለስ · ${tx.method || 'ካርቴላ'}`;
 
                     hc.innerHTML += `
                     <div class="trx-row ${isCredit ? 'credit' : 'debit'}">
                         <div class="trx-mark">${sign}</div>
                         <div>
-                            <div class="trx-kind">${tx.type} · ${tx.method || ''}</div>
+                            <div class="trx-kind">${kindLabel}</div>
                             <div class="trx-status" style="color:${statusColor};">${statusText}</div>
                             <div class="trx-time">${time}</div>
                         </div>
@@ -1841,7 +1848,17 @@
 
     function formatTime(seconds) { if(isNaN(seconds)) return seconds; let m = Math.floor(seconds / 60); let s = seconds % 60; return `0${m}:${s < 10 ? '0' : ''}${s}`; }
 
-    socket.on('balance_updated', async (phone) => { if(currentUser && phone === currentUser.phone) { await fetchUpdatedBalance(); if(document.getElementById('wallet-page').classList.contains('active-page')) loadTransactionHistory(); } });
+    socket.on('balance_updated', async (payload) => {
+        const phone = payload && typeof payload === 'object' ? payload.phone : payload;
+        if(!currentUser || String(phone) !== String(currentUser.phone)) return;
+        const refreshed = await fetchUpdatedBalance();
+        if (!refreshed && payload && typeof payload === 'object') {
+            if (payload.playBalance != null) currentUser.playBalance = payload.playBalance;
+            if (payload.mainBalance != null) currentUser.mainBalance = payload.mainBalance;
+            updateUIBalance();
+        }
+        if(document.getElementById('wallet-page').classList.contains('active-page')) loadTransactionHistory();
+    });
 
     socket.on('bet_error', (msg) => {
         releasePendingOccupied();

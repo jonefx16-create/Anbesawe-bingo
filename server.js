@@ -1262,8 +1262,9 @@ app.get('/api/getUser/:phone', async (req, res) => {
     const referer = req.headers.referer || req.headers.origin || "";
     const userAgent = (req.headers['user-agent'] || "").toLowerCase();
     const fetchSite = req.headers['sec-fetch-site']; // ትክክለኛ ብራውዘር መሆኑን የሚያሳውቅ
+    const sameSiteFetch = fetchSite === 'same-origin' || fetchSite === 'same-site';
 
-    const isFromOurSite = referer.includes("anbesaw-bingo.onrender.com") || referer.includes("anbesawbingo.onrender.com") || referer.includes("amar-bingo.onrender.com") || referer.includes("amarbingo.onrender.com") || referer.includes("localhost");
+    const isFromOurSite = sameSiteFetch || referer.includes("anbesaw-bingo.onrender.com") || referer.includes("anbesawbingo.onrender.com") || referer.includes("amar-bingo.onrender.com") || referer.includes("amarbingo.onrender.com") || referer.includes("localhost");
 
     // 1. ሀከሮች የሚጠቀሙትን ሶፍትዌር (Postman, Python, Curl) እና ባዶ ሪኩዌስት ያግዳል
     const isHackerTool = !userAgent || userAgent.includes("postman") || userAgent.includes("python") || userAgent.includes("curl") || userAgent.includes("axios");
@@ -1372,17 +1373,19 @@ app.post('/api/promoter/withdraw', async (req, res) => {
 app.get('/api/user/transactions/:phone', async (req, res) => { 
     // ሪኩዌስቱ የመጣው ከራሱ ከዌብሳይትህ (Frontend) መሆኑን ማረጋገጥ
     const referer = req.headers.referer || req.headers.origin || "";
-    const isFromOurSite = referer.includes("anbesaw-bingo.onrender.com") || referer.includes("anbesawbingo.onrender.com") || referer.includes("amar-bingo.onrender.com") || referer.includes("amarbingo.onrender.com") || referer.includes("localhost");
+    const fetchSite = req.headers['sec-fetch-site'];
+    const sameSiteFetch = fetchSite === 'same-origin' || fetchSite === 'same-site';
+    const isFromOurSite = sameSiteFetch || referer.includes("anbesaw-bingo.onrender.com") || referer.includes("anbesawbingo.onrender.com") || referer.includes("amar-bingo.onrender.com") || referer.includes("amarbingo.onrender.com") || referer.includes("localhost");
     
     if (!isFromOurSite) {
         // ሀከሩ በ Postman ወይም በሶፍትዌር ዳታ ለመስረቅ ከሞከረ ባዶውን ይመልስለታል
         return res.status(403).json({ success: false, message: "Forbidden" });
     }
 
-    // Players only see wins, deposits, and withdrawals — never bet slips or platform fees.
+    // Players see deposits, withdrawals, wins, and kartela charges. Bet slips and platform fees stay hidden.
     const txs = await Transaction.find({ 
         phone: String(req.params.phone),
-        type: { $in: ['deposit', 'withdraw', 'win', 'TOURNAMENT_PRIZE'] },
+        type: { $in: ['deposit', 'withdraw', 'win', 'TOURNAMENT_PRIZE', 'card', 'card_refund'] },
         method: { $ne: 'Promoter Comm' }
     }).select('type amount bonusGiven method status date').sort({ date: -1 }).limit(30); // SMS text እና TxRef ተደብቋል; bet/platform_fee stay admin-only
     
@@ -5982,6 +5985,15 @@ setInterval(() => {
     }
 }, 1000);
 
+function kartelaTxMethod(ids) {
+    const labels = [];
+    (ids || []).forEach((id) => {
+        const n = Number(id);
+        if (Number.isInteger(n) && n > 0) labels.push('#' + n);
+    });
+    return labels.length ? ('ካርቴላ ' + labels.join(', ')) : 'ካርቴላ';
+}
+
 let buyingLocks = {}; 
 io.on('connection', (socket) => {
     let stateToSend = GLOBAL_SETTINGS.isGamePaused ? "MAINTENANCE" : gameState;
@@ -6119,10 +6131,25 @@ io.on('connection', (socket) => {
             );
             
             if(user && stake.ok) {
-                let playDeducted = stake.playDeducted;
-                let mainDeducted = stake.mainDeducted;
-                user.playBalance -= playDeducted;
-                user.mainBalance -= mainDeducted;
+                let playDeducted = Number(Number(stake.playDeducted).toFixed(2));
+                let mainDeducted = Number(Number(stake.mainDeducted).toFixed(2));
+                const walletBefore = {
+                    unplayedRealDeposit: Number(user.unplayedRealDeposit) || 0,
+                    played: Number(user.played) || 0,
+                    totalTicketsBought: Number(user.totalTicketsBought) || 0,
+                    periodTickets: Number(user.periodTickets) || 0,
+                    ticketCycleReady: !!user.ticketCycleReady,
+                    seasonCardsPlayed: Number(user.seasonCardsPlayed) || 0,
+                    seasonRoundsPlayed: Number(user.seasonRoundsPlayed) || 0,
+                    seasonRoundMarkedGameId: Number(user.seasonRoundMarkedGameId) || 0,
+                    seasonId: user.seasonId || '',
+                    eatDayKey: user.eatDayKey || '',
+                    depositTodayEtb: Number(user.depositTodayEtb) || 0,
+                    dailyRealBets: Number(user.dailyRealBets) || 0,
+                    dailyWins: Number(user.dailyWins) || 0,
+                    roundsTodayWithoutWin: Number(user.roundsTodayWithoutWin) || 0,
+                    winsToday: Number(user.winsToday) || 0
+                };
 
                 const stakeSplit = gameEngine.splitPlayStake(playDeducted, user.unplayedRealDeposit);
                 user.unplayedRealDeposit = stakeSplit.nextUnplayed;
@@ -6130,6 +6157,69 @@ io.on('connection', (socket) => {
                 let realBetAmount = Number((mainDeducted + stakeSplit.realFromPlay).toFixed(2));
                 let bonusBetAmount = stakeSplit.bonusFromPlay;
                 const realStakeToday = realBetAmount;
+
+                user.played += 1; 
+                user.totalTicketsBought = (user.totalTicketsBought || 0) + ticketCount;
+                applyPeriodTickets(user, ticketCount);
+                await bumpSeasonCards(user, ticketCount);
+                await bumpSeasonRound(user, gameId, 1);
+                ensureEatDayCounters(user);
+                user.dailyRealBets = Number(((Number(user.dailyRealBets) || 0) + realStakeToday).toFixed(2));
+                user.roundsTodayWithoutWin = (Number(user.roundsTodayWithoutWin) || 0) + 1;
+
+                const balanceFilter = { phone: phone };
+                if (playDeducted > 0) balanceFilter.playBalance = { $gte: playDeducted };
+                if (mainDeducted > 0) balanceFilter.mainBalance = { $gte: mainDeducted };
+                const chargedUser = await User.findOneAndUpdate(balanceFilter, {
+                    $inc: {
+                        playBalance: -playDeducted,
+                        mainBalance: -mainDeducted
+                    },
+                    $set: {
+                        unplayedRealDeposit: user.unplayedRealDeposit,
+                        played: user.played,
+                        totalTicketsBought: user.totalTicketsBought,
+                        periodTickets: user.periodTickets,
+                        ticketCycleReady: !!user.ticketCycleReady,
+                        seasonCardsPlayed: user.seasonCardsPlayed || 0,
+                        seasonRoundsPlayed: user.seasonRoundsPlayed || 0,
+                        seasonRoundMarkedGameId: user.seasonRoundMarkedGameId || 0,
+                        seasonId: user.seasonId || '',
+                        eatDayKey: user.eatDayKey || '',
+                        depositTodayEtb: user.depositTodayEtb || 0,
+                        dailyRealBets: user.dailyRealBets || 0,
+                        dailyWins: user.dailyWins || 0,
+                        roundsTodayWithoutWin: user.roundsTodayWithoutWin || 0,
+                        winsToday: user.winsToday || 0
+                    }
+                }, { new: true });
+                if (!chargedUser) {
+                    releaseReserved(phone, incomingIds);
+                    io.emit('update_taken_tickets', globalTakenTickets);
+                    socket.emit('bet_error', `❌ በቂ ሂሳብ የለዎትም!`);
+                    return;
+                }
+                user.playBalance = chargedUser.playBalance;
+                user.mainBalance = chargedUser.mainBalance;
+                try {
+                    await new Transaction({
+                        phone: phone,
+                        type: 'card',
+                        amount: betAmount,
+                        method: kartelaTxMethod(incomingIds),
+                        status: 'Approved',
+                        description: 'Round ' + gameId
+                    }).save();
+                } catch (txErr) {
+                    await User.updateOne({ phone: phone }, {
+                        $inc: { playBalance: playDeducted, mainBalance: mainDeducted },
+                        $set: walletBefore
+                    });
+                    releaseReserved(phone, incomingIds);
+                    io.emit('update_taken_tickets', globalTakenTickets);
+                    socket.emit('bet_error', '❌ ካርቴላው አልተመዘገበም። እባክዎ እንደገና ይሞክሩ።');
+                    return;
+                }
 
                 if (mainDeducted > 0 && stake.allowMain) {
                     let v3Cut = mainDeducted * ((GLOBAL_SETTINGS.vaultThreePercent !== undefined ? GLOBAL_SETTINGS.vaultThreePercent : 10) / 100);
@@ -6147,36 +6237,6 @@ io.on('connection', (socket) => {
                         $inc: { vaultBlockedAmount: mainDeducted }
                     });
                 }
-                
-                user.played += 1; 
-                user.totalTicketsBought = (user.totalTicketsBought || 0) + ticketCount;
-                applyPeriodTickets(user, ticketCount);
-                await bumpSeasonCards(user, ticketCount);
-                await bumpSeasonRound(user, gameId, 1);
-                ensureEatDayCounters(user);
-                user.dailyRealBets = Number(((Number(user.dailyRealBets) || 0) + realStakeToday).toFixed(2));
-                user.roundsTodayWithoutWin = (Number(user.roundsTodayWithoutWin) || 0) + 1;
-                await User.updateOne({ phone: phone }, {
-                    $set: {
-                        playBalance: user.playBalance,
-                        mainBalance: user.mainBalance,
-                        unplayedRealDeposit: user.unplayedRealDeposit,
-                        played: user.played,
-                        totalTicketsBought: user.totalTicketsBought,
-                        periodTickets: user.periodTickets,
-                        ticketCycleReady: !!user.ticketCycleReady,
-                        seasonCardsPlayed: user.seasonCardsPlayed || 0,
-                        seasonRoundsPlayed: user.seasonRoundsPlayed || 0,
-                        seasonRoundMarkedGameId: user.seasonRoundMarkedGameId || 0,
-                        seasonId: user.seasonId || '',
-                        eatDayKey: user.eatDayKey || '',
-                        depositTodayEtb: user.depositTodayEtb || 0,
-                        dailyRealBets: user.dailyRealBets || 0,
-                        dailyWins: user.dailyWins || 0,
-                        roundsTodayWithoutWin: user.roundsTodayWithoutWin || 0,
-                        winsToday: user.winsToday || 0
-                    }
-                });
 
                 let playPerTicket = playDeducted / ticketCount;
                 let mainPerTicket = mainDeducted / ticketCount;
@@ -6272,7 +6332,7 @@ io.on('connection', (socket) => {
                     currentRoundId: gameId
                 });
 
-                socket.emit('balance_updated', phone);
+                socket.emit('balance_updated', { phone: phone, playBalance: user.playBalance, mainBalance: user.mainBalance });
             } else {
                 // ብር ከሌለው ወይም አካውንቱ ችግር ካለበት ያሲዝነውን ካርቴላ ለሌላ ሰው አየር ላይ እንለቅለታለን (Rollback)
                 releaseReserved(phone, incomingIds);
@@ -6355,6 +6415,18 @@ io.on('connection', (socket) => {
                     await bumpSeasonCards(user, -1);
                     if (!p.ticketsData.length) await bumpSeasonRound(user, gameId, -1);
                     await user.save();
+                    try {
+                        await new Transaction({
+                            phone: phone,
+                            type: 'card_refund',
+                            amount: refund.refundTotal,
+                            method: kartelaTxMethod([ticketId]),
+                            status: 'Approved',
+                            description: 'Round ' + gameId
+                        }).save();
+                    } catch (txErr) {
+                        console.error('Kartela refund history was not saved:', txErr && txErr.message ? txErr.message : txErr);
+                    }
                
                     if (refundMain > 0 && canceledTicket.mainWalletBlocked) {
                         GLOBAL_SETTINGS.vaultBlockedAmount = Math.max(0, Number(((Number(GLOBAL_SETTINGS.vaultBlockedAmount) || 0) - refundMain).toFixed(2)));
@@ -6402,7 +6474,7 @@ io.on('connection', (socket) => {
                     });
 
                     io.emit('update_taken_tickets', globalTakenTickets); 
-                    socket.emit('balance_updated', phone);
+                    socket.emit('balance_updated', { phone: phone, playBalance: user.playBalance, mainBalance: user.mainBalance });
                     socket.emit('ticket_cancelled_success', ticketId);
                 }
             }

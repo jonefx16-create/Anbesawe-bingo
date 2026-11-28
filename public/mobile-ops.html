@@ -1330,7 +1330,7 @@
                 document.getElementById('ui-tot-tix').innerText = actualTicketCount(u).toLocaleString('en-US');
                 const generalTxs = (tData.txs || []).filter((t) => {
                     const kind = String(t.type || '').toLowerCase().replace(/[\s-]+/g, '_');
-                    return kind === 'deposit' || kind === 'withdraw' || kind === 'win';
+                    return kind === 'deposit' || kind === 'withdraw' || kind === 'win' || kind === 'card' || kind === 'card_refund';
                 });
                 document.getElementById('ui-tx-body').innerHTML = generalTxs.map((t) => {
                     const statusColor = t.status === 'Approved' ? 'color:var(--faded-green);' : (t.status === 'Pending' ? 'color:var(--orange);' : 'color:var(--red);');
