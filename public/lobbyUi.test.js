@@ -1,0 +1,61 @@
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+
+const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+
+function between(source, start, end) {
+    const from = source.indexOf(start);
+    assert.notStrictEqual(from, -1, 'missing ' + start);
+    const to = source.indexOf(end, from + start.length);
+    assert.notStrictEqual(to, -1, 'missing end after ' + start);
+    return source.slice(from, to);
+}
+
+const lobby = between(html, 'class="lobby-trio"', 'grid-subtitle-row');
+assert.ok(lobby.includes('id="boost-box-wrapper"'), 'dershe bonus card is in the lobby row');
+assert.ok(lobby.includes('የደራሽ ቦነስ በቅርቡ ይጠብቁ'), 'dershe bonus label is visible');
+assert.ok(lobby.includes('class="bonus-glass"'), 'dershe bonus shows the hourglass');
+assert.ok(!lobby.includes('pulse-bonus-box'), 'waiting bonus card stays visible instead of pulsing away');
+assert.ok(!lobby.includes('grayscale'), 'waiting bonus card is not faded out');
+assert.strictEqual((lobby.match(/class="new-timer-box lobby-card"/g) || []).length, 3, 'timer, prize, and bonus share one row');
+
+assert.ok(html.includes("const kColors = ['#8a6430', '#1c6344', '#a07d38', '#124e38', '#c6a15a']"), 'kartela palette matches the emerald and gold theme');
+const tickets = between(html, 'function renderConfirmedTickets', 'function buildMasterBoard');
+assert.ok(tickets.includes('kColors[i]'), 'player kartelas use the theme palette');
+assert.ok(!tickets.includes('bColors[i]'), 'player kartelas no longer use the rainbow headers');
+assert.ok(html.includes('.t-cell.marked { background: #d4bc78'), 'marked kartela cells are gold');
+
+const wallet = between(html, 'id="wallet-page"', 'id="rank-page"');
+assert.strictEqual((wallet.match(/class="wallet-card"/g) || []).length, 2, 'wallet splits play and main into two cards');
+assert.ok(wallet.indexOf('id="wal-btn-dep"') < wallet.indexOf('id="wal-btn-wit"'), 'deposit stays with play wallet and withdraw with main wallet');
+assert.ok(wallet.includes('id="play-bal"') && wallet.includes('id="main-bal"'), 'both balances remain');
+assert.ok(wallet.includes('id="wallet-history-list"'), 'transaction history remains');
+
+const profile = between(html, 'id="profile-page"', 'id="navbar"');
+const actions = between(profile, 'class="prof-actions"', 'id="prof-history-panel"');
+assert.ok(actions.indexOf('id="prof-history-btn"') < actions.indexOf('id="prof-help-lbl"'), 'game history leads the profile actions');
+for (const id of ['prof-help-lbl', 'prof-guide-lbl', 'prof-promo-lbl', 'prof-pw-lbl', 'prof-out-lbl', 'prof-history-back']) {
+    assert.ok(profile.includes('id="' + id + '"'), 'profile still has ' + id);
+}
+assert.ok(!profile.includes('id="prof-tab-history"'), 'duplicate game history tab is gone');
+
+const nav = between(html, 'id="navbar"', '</nav>');
+for (const id of ['nav-home', 'nav-ticket', 'nav-wallet', 'nav-rank', 'nav-profile']) {
+    assert.ok(nav.includes('id="' + id + '"'), 'bottom nav still has ' + id);
+    const item = nav.slice(nav.indexOf('id="' + id + '"'), nav.indexOf('id="' + id + '"') + 700);
+    assert.ok(item.includes('<svg'), id + ' uses a theme icon');
+}
+
+const script = (html.match(/<script>([\s\S]*?)<\/script>/) || [])[1];
+assert.ok(script, 'page script is present');
+const scriptPath = path.join(__dirname, '.lobby-ui-syntax.js');
+fs.writeFileSync(scriptPath, script);
+try {
+    execFileSync(process.execPath, ['--check', scriptPath], { stdio: 'pipe' });
+} finally {
+    fs.unlinkSync(scriptPath);
+}
+
+console.log('lobby ui checks passed');
