@@ -1356,13 +1356,13 @@ test('frozen registry rejects NEW enqueues but drains in-flight jobs', async () 
     assert.strictEqual(registry.hasPending(), false);
 });
 
-test('user transaction views show wallet movements and kartela charges, not bet slips', () => {
+test('user transaction history shows only deposits and withdrawals', () => {
     function isVisibleUserTx(type) {
         const kind = String(type || '').toLowerCase().replace(/[\s-]+/g, '_');
-        return kind === 'deposit' || kind === 'withdraw' || kind === 'win' || kind === 'card' || kind === 'card_refund';
+        return kind === 'deposit' || kind === 'withdraw';
     }
-    const allowed = ['win', 'deposit', 'withdraw', 'WIN', 'Deposit', 'card', 'card_refund'];
-    const hidden = ['bet', 'platform_fee', 'Bet Slip', 'Platform Fee', 'bet_slip', 'platform-fee', 'fee'];
+    const allowed = ['deposit', 'withdraw', 'Deposit', 'WITHDRAW'];
+    const hidden = ['win', 'card', 'card_refund', 'bet', 'platform_fee', 'Bet Slip', 'Platform Fee', 'bet_slip', 'platform-fee', 'fee', 'TOURNAMENT_PRIZE'];
     allowed.forEach((type) => assert.strictEqual(isVisibleUserTx(type), true, type));
     hidden.forEach((type) => assert.strictEqual(isVisibleUserTx(type), false, type));
 
@@ -1370,15 +1370,20 @@ test('user transaction views show wallet movements and kartela charges, not bet 
     const path = require('path');
     const server = fs.readFileSync(path.join(__dirname, '../server.js'), 'utf8');
     assert.ok(
-        /type:\s*\{\s*\$in:\s*\['deposit',\s*'withdraw',\s*'win',\s*'TOURNAMENT_PRIZE',\s*'card',\s*'card_refund'\]\s*\}/.test(server),
-        'user transactions API must whitelist deposit/withdraw/win/tournament prize and kartela charges'
+        /type:\s*\{\s*\$in:\s*\['deposit',\s*'withdraw'\]\s*\}/.test(server),
+        'user transactions API must whitelist only deposit and withdraw'
     );
+    const buy = server.slice(server.indexOf("socket.on('buy_tickets'"), server.indexOf("socket.on('cancel_ticket'"));
+    const cancel = server.slice(server.indexOf("socket.on('cancel_ticket'"), server.indexOf('bot.setWebHook'));
+    assert.ok(!buy.includes("type: 'card'"), 'selecting a card must not write a wallet transaction');
+    assert.ok(!cancel.includes("type: 'card_refund'"), 'releasing a card must not write a wallet transaction');
     ['../public/index.html', '../publicindex.html', '../public/admin.html'].forEach((file) => {
         const html = fs.readFileSync(path.join(__dirname, file), 'utf8');
         assert.ok(
-            html.includes("kind === 'deposit' || kind === 'withdraw' || kind === 'win'"),
-            'missing user tx type filter in ' + file
+            html.includes("kind === 'deposit' || kind === 'withdraw'"),
+            'missing deposit/withdraw history filter in ' + file
         );
+        assert.ok(!html.includes("kind === 'card'"), 'kartela rows must stay out of ' + file);
     });
 });
 
@@ -1944,11 +1949,11 @@ test('purchase and referral rules are hardcoded in the backend handlers', () => 
     assert.ok(buy.includes('purchase.totalNet'), 'prize pool must receive the 8 ETB share');
     assert.ok(buy.includes('platformFee'), 'each card must record the 2 ETB platform fee');
     assert.ok(buy.includes('playBalance: -playDeducted'), 'selecting a card must debit the play wallet');
-    assert.ok(buy.includes("type: 'card'"), 'selecting a card must write a wallet transaction');
+    assert.ok(!buy.includes("type: 'card'"), 'selecting a card must not write a wallet transaction');
     assert.ok(!buy.includes('adminProfitPercent'), 'card purchase must not follow the admin profit percent');
     const cancel = src.slice(src.indexOf("socket.on('cancel_ticket'"), src.indexOf('bot.setWebHook'));
     assert.ok(cancel.includes('refundCancelledCard'), 'cancel must refund the full card price');
-    assert.ok(cancel.includes("type: 'card_refund'"), 'releasing a card must write a refund transaction');
+    assert.ok(!cancel.includes("type: 'card_refund'"), 'releasing a card must not write a wallet transaction');
     assert.ok(cancel.includes('refund.poolReversal'), 'cancel must remove only the prize-pool share');
     assert.ok(!cancel.includes('adminProfitPercent'), 'cancel must not skim the refund with admin profit percent');
     const bots = src.slice(src.indexOf('let buyNow = queueItem.tixCount'), src.indexOf('if(didInject)'));
