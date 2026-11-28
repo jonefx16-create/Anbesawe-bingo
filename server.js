@@ -1389,6 +1389,7 @@ app.get('/api/user/transactions/:phone', async (req, res) => {
         method: { $ne: 'Promoter Comm' }
     }).select('type amount bonusGiven method status date').sort({ date: -1 }).limit(30);
     
+    res.set('Cache-Control', 'no-store');
     res.json({ success: true, txs }); 
 });
 
@@ -6332,7 +6333,7 @@ io.on('connection', (socket) => {
 
         try {
             const user = await User.findOne({phone: phone});
-            if(user) {
+                if(user) {
                 let p = activePlayers[phone];
                 let canceledTicketIndex = p ? p.ticketsData.findIndex(t => String(t.id) === String(ticketId)) : -1;
                 

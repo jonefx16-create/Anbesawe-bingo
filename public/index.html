@@ -1698,7 +1698,7 @@
         if(!currentUser) return;
         const hc = document.getElementById('wallet-history-list'); hc.innerHTML = `<p style="text-align:center; color:var(--text-gray); font-size:11px;">እየጫነ ነው...</p>`;
         try {
-            let res = await fetch(`/api/user/transactions/${currentUser.phone}`); let data = await res.json();
+            let res = await fetch(`/api/user/transactions/${encodeURIComponent(currentUser.phone)}?t=${Date.now()}`, { cache: 'no-store' }); let data = await res.json();
             const visibleTxs = (data.success && Array.isArray(data.txs))
                 ? data.txs.filter(tx => {
                     const kind = String(tx.type || '').toLowerCase().replace(/[\s-]+/g, '_');
@@ -1854,7 +1854,7 @@
             if (payload.mainBalance != null) currentUser.mainBalance = payload.mainBalance;
             updateUIBalance();
         }
-        if(document.getElementById('wallet-page').classList.contains('active-page')) loadTransactionHistory();
+        loadTransactionHistory();
     });
 
     socket.on('bet_error', (msg) => {

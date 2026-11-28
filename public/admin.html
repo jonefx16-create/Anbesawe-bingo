@@ -2648,7 +2648,7 @@ async function submitManualDeposit() {
     function filterHistoryTxType(type) {
         currentHistType = type; 
         document.getElementById('btn-hist-dep').className = type === 'deposit' ? 'tx-tab-btn active' : 'tx-tab-btn'; 
-        document.getElementById('btn-hist-wit').className = type === 'withdraw' ? 'tx-tab-btn active' : 'tx-tab-btn'; 
+        document.getElementById('btn-hist-wit').className = type === 'withdraw' ? 'tx-tab-btn active' : 'tx-tab-btn';
         document.getElementById('btn-hist-win').className = type === 'win' ? 'tx-tab-btn active' : 'tx-tab-btn'; 
         document.getElementById('btn-hist-rej').className = type === 'rejected' ? 'tx-tab-btn active' : 'tx-tab-btn';
         document.getElementById('search-tx').value = '';

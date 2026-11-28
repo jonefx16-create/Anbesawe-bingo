@@ -1377,6 +1377,9 @@ test('user transaction history shows only deposits and withdrawals', () => {
     const cancel = server.slice(server.indexOf("socket.on('cancel_ticket'"), server.indexOf('bot.setWebHook'));
     assert.ok(!buy.includes("type: 'card'"), 'selecting a card must not write a wallet transaction');
     assert.ok(!cancel.includes("type: 'card_refund'"), 'releasing a card must not write a wallet transaction');
+    assert.ok(server.includes("res.set('Cache-Control', 'no-store')"), 'wallet history must not be cached');
+    const index = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+    assert.ok(index.includes("cache: 'no-store'"), 'wallet history fetch must bypass the browser cache');
     ['../public/index.html', '../publicindex.html', '../public/admin.html'].forEach((file) => {
         const html = fs.readFileSync(path.join(__dirname, file), 'utf8');
         assert.ok(
