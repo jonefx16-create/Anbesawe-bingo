@@ -1,6 +1,6 @@
-# Amar Bingo
+# Anbesaw Bingo
 
-Live bingo game server for Amar Bingo. The app was copied from the Bingo Habesha codebase and rebranded. The original repository was not modified.
+Live bingo game server for Anbesaw Bingo. The app was copied from the Bingo Habesha codebase and rebranded. The original repository was not modified.
 
 Before deploying, replace the placeholders in `server.js` (and the deposit defaults in `public/index.html` and `publicindex.html`):
 

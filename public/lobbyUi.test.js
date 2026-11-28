@@ -14,18 +14,21 @@ function between(source, start, end) {
 }
 
 const lobby = between(html, 'class="lobby-trio"', 'grid-subtitle-row');
-assert.ok(lobby.includes('class="lobby-open"'), 'middle of the lobby row stays open');
-assert.ok(lobby.includes('prize-corner'), 'dershe prize sits in the corner');
-assert.ok(lobby.includes('id="h-lbl-derash"'), 'dershe label remains on the prize card');
-assert.ok(!lobby.includes('የደራሽ ቦነስ'), 'bonus reached text is gone from the lobby');
-assert.ok(!lobby.includes('boost-box-wrapper'), 'bonus card is no longer in the lobby row');
+assert.ok(!lobby.includes('id="boost-box-wrapper"'), 'dershe bonus card is removed');
+assert.ok(!lobby.includes('የደራሽ ቦነስ'), 'dershe bonus label is gone');
+assert.ok(lobby.includes('class="lobby-spacer"'), 'the middle of the lobby row stays open');
+assert.ok(lobby.includes('dershe-box'), 'the prize box sits in the corner');
+assert.ok(html.includes('.dershe-box { background: #d4bc78'), 'the prize box uses the AM gold');
+assert.ok(!html.includes('ከ 100 ብር ጀምሮ'), 'the 100 birr deposit notice is gone');
+assert.ok(!html.includes('id="dynamic-dep-banner"'), 'the deposit announcement is removed');
+assert.ok(lobby.includes('id="h-lbl-derash"'), 'the prize label remains');
+assert.strictEqual((lobby.match(/class="new-timer-box lobby-card/g) || []).length, 2, 'timer and prize are the only lobby cards');
 assert.ok(html.includes('const TOTAL_CARDS = 550'), 'the lobby offers 550 kartelas');
 assert.ok(html.includes('for (let i = 1; i <= TOTAL_CARDS; i++)'), 'the card grid uses the 550 count');
 assert.ok(html.includes('minimum-scale=1') && html.includes('user-scalable=no'), 'viewport zoom is locked');
-assert.ok(html.includes('id="sound-toggle" class="live-sound corner-sound"'), 'speaker sits in the corner');
+assert.ok(html.includes('id="sound-toggle" class="live-sound"'), 'speaker control remains');
 assert.ok(!html.includes('id="prof-played"') && !html.includes('id="prof-won"'), 'profile stat boxes are removed');
-assert.ok(!html.includes('id="dynamic-dep-banner"') && !html.includes('id="dynamic-wit-banner"') && !html.includes('id="static-dep-warning"'), 'wallet notices are removed');
-assert.ok(html.includes('.mb-cell { background: #0b2e22;'), 'master board cells use the theme color');
+assert.ok(html.includes('.mb-cell { background: #0c3326;'), 'master board cells use the theme color');
 
 assert.ok(html.includes("const kColors = ['#8a6430', '#1c6344', '#a07d38', '#124e38', '#c6a15a']"), 'kartela palette matches the emerald and gold theme');
 const tickets = between(html, 'function renderConfirmedTickets', 'function buildMasterBoard');

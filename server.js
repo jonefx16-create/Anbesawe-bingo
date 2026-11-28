@@ -56,7 +56,7 @@ app.use(express.static(__dirname));
 // ==========================================
 // 🔵 DATABASE CONNECTION (ULTIMATE FIX)
 // ==========================================
-// Amar Bingo cluster. Set MONGODB_PASSWORD in the host environment (Render) before deploying.
+// Anbesaw Bingo cluster. Set MONGODB_PASSWORD in the host environment (Render) before deploying.
 const dbUser = "amarmeftuh971_db_user";
 const dbPass = encodeURIComponent(process.env.MONGODB_PASSWORD || "Jo97BJbi3208"); // ፓስወርዱን በራሱ አስተካክሎ እንዲያነብ ያደርገዋል
 const dbName = "amarBingo";
@@ -766,10 +766,10 @@ async function setBirrBalance(amount) {
     return publishBirrBalance(balance);
 }
 
-// Amar Bingo: paste the new Telegram bot token here. The webhook path uses this value.
+// Anbesaw Bingo: paste the new Telegram bot token here. The webhook path uses this value.
 const telegramToken = "YOUR_TELEGRAM_BOT_TOKEN";
 const bot = new TelegramBot(telegramToken, { polling: false }); 
-const WEB_URL = "https://amar-bingo.onrender.com"; 
+const WEB_URL = "https://anbesaw-bingo.onrender.com"; 
 
 async function checkTelegramJoin(telegramId) {
     if (!GLOBAL_SETTINGS.telegramChannel || !telegramId) return true; 
@@ -1259,7 +1259,7 @@ app.get('/api/getUser/:phone', async (req, res) => {
     const userAgent = (req.headers['user-agent'] || "").toLowerCase();
     const fetchSite = req.headers['sec-fetch-site']; // ትክክለኛ ብራውዘር መሆኑን የሚያሳውቅ
 
-    const isFromOurSite = referer.includes("amar-bingo.onrender.com") || referer.includes("amarbingo.onrender.com") || referer.includes("localhost");
+    const isFromOurSite = referer.includes("anbesaw-bingo.onrender.com") || referer.includes("anbesawbingo.onrender.com") || referer.includes("amar-bingo.onrender.com") || referer.includes("amarbingo.onrender.com") || referer.includes("localhost");
 
     // 1. ሀከሮች የሚጠቀሙትን ሶፍትዌር (Postman, Python, Curl) እና ባዶ ሪኩዌስት ያግዳል
     const isHackerTool = !userAgent || userAgent.includes("postman") || userAgent.includes("python") || userAgent.includes("curl") || userAgent.includes("axios");
@@ -1368,7 +1368,7 @@ app.post('/api/promoter/withdraw', async (req, res) => {
 app.get('/api/user/transactions/:phone', async (req, res) => { 
     // ሪኩዌስቱ የመጣው ከራሱ ከዌብሳይትህ (Frontend) መሆኑን ማረጋገጥ
     const referer = req.headers.referer || req.headers.origin || "";
-    const isFromOurSite = referer.includes("amar-bingo.onrender.com") || referer.includes("amarbingo.onrender.com") || referer.includes("localhost");
+    const isFromOurSite = referer.includes("anbesaw-bingo.onrender.com") || referer.includes("anbesawbingo.onrender.com") || referer.includes("amar-bingo.onrender.com") || referer.includes("amarbingo.onrender.com") || referer.includes("localhost");
     
     if (!isFromOurSite) {
         // ሀከሩ በ Postman ወይም በሶፍትዌር ዳታ ለመስረቅ ከሞከረ ባዶውን ይመልስለታል
@@ -6401,7 +6401,7 @@ function releaseBannedBotState(user) {
 
 const t = {
     am: {
-        welcome: "🟢 <b>አማር</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 <b>እንኳን ወደ AMAR BINGO በደህና መጡ!</b> 🎉\n\nየኢትዮጵያ #1 እና በጣም ታማኝ የሆነው የቢንጎ መጫወቻ ፕላትፎርም። አሁኑኑ ይጫወቱ፣ ያሸንፉ፣ እና ወዲያውኑ ወደ ሂሳብዎ ገቢ ያድርጉ!\n\n👇 <b>ከታች ካሉት አማራጮች የሚፈልጉትን ይምረጡ፡</b>",
+        welcome: "🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 <b>እንኳን ወደ ANBESAW BINGO በደህና መጡ!</b> 🎉\n\nየኢትዮጵያ #1 እና በጣም ታማኝ የሆነው የቢንጎ መጫወቻ ፕላትፎርም። አሁኑኑ ይጫወቱ፣ ያሸንፉ፣ እና ወዲያውኑ ወደ ሂሳብዎ ገቢ ያድርጉ!\n\n👇 <b>ከታች ካሉት አማራጮች የሚፈልጉትን ይምረጡ፡</b>",
         btn_play: "🎮 ጌም ይጫወቱ (PLAY)", btn_profile: "👤 ፕሮፋይል", btn_balance: "💰 ሂሳብ", btn_deposit: "📥 ገቢ (Deposit)", btn_withdraw: "📤 ወጪ (Withdraw)", btn_invite: "🔗 ጋብዝ & አግኝ", btn_promo: "🗣 ድርጅቱን አስተዋውቅ", btn_guide: "📖 መመሪያ", btn_help: "🆘 እርዳታ", btn_rules: "📜 ደንቦች", btn_lang: "🌐 ቋንቋ (Language)", btn_bonus: "🎁 ቦነስ (Claim Promo)", btn_back: "🔙 ወደ ኋላ ተመለስ", btn_promocode: "🎟️ ፕሮሞ ኮድ",
         share_contact: "📱 ለመመዝገብ ስልክ ቁጥር ያጋሩ", err_reg_first: "እባክዎ መጀመሪያ /start ብለው ይመዝገቡ።", err_cancel: "❌ ትዕዛዙ ተቋርጧል።",
         profile_text: (u) => `👤 <b>የእርስዎ ፕሮፋይል</b>\n\n🔹 <b>ስም:</b> ${u.name}\n🔹 <b>ስልክ:</b> ${u.phone}\n\n💰 <b>መጫወቻ ሂሳብ:</b> ${u.playBalance.toFixed(2)} ETB\n💰 <b>ዋና ሂሳብ:</b> ${u.mainBalance.toFixed(2)} ETB`,
@@ -6417,10 +6417,10 @@ const t = {
         invalid_amt: (min) => `❌ ትክክለኛ መጠን ያስገቡ (ቢያንስ ${min} ብር):`, enter_sms: (amt) => `✅ መጠን: <b>${amt} ETB</b>\n\nእባክዎ ክፍያ የፈጸሙበትን የ <b>ትክክለኛውን የባንክ SMS ማረጋገጫ (Tx Ref) ፅሁፍ</b> አሁን እዚህ ይላኩ፦`,
         dep_success: "✅ <b>የገቢ ጥያቄዎ በተሳካ ሁኔታ ተልኳል!</b>\n\nሲረጋገጥ በሰከንዶች ውስጥ ይሞላል።",
         enter_wit_amt: (acc, min) => `✅ አካውንት: <b>${acc}</b>\n\nማውጣት የሚፈልጉትን መጠን ያስገቡ (ቢያንስ ${min} ብር):`, insufficient: "❌ በዋና ሂሳብዎ ላይ በቂ ብር የለም!", wit_success: (amt, acc) => `✅ <b>የወጪ ጥያቄዎ ተልኳል!</b>\n\nመጠን: ${amt} ETB\nወደ: ${acc}\n\nበቅርቡ ይላካል!`,
-        play_msg: "በአማር ቢንጎ ቤት ይጫወቱ ይዝናኑ በሺዎች ያሸንፉ\nመልካም እድል ይሁንሎት"
+        play_msg: "በአንበሳው ቢንጎ ቤት ይጫወቱ ይዝናኑ በሺዎች ያሸንፉ\nመልካም እድል ይሁንሎት"
     },
     en: {
-        welcome: "🟢 <b>አማር</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 <b>Welcome to AMAR BINGO!</b> 🎉\n\nEthiopia's #1 BINGO platform.\n\n👇 <b>Choose an option:</b>",
+        welcome: "🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 <b>Welcome to ANBESAW BINGO!</b> 🎉\n\nEthiopia's #1 BINGO platform.\n\n👇 <b>Choose an option:</b>",
         btn_play: "🎮 PLAY BINGO", btn_profile: "👤 Profile", btn_balance: "💰 Balance", btn_deposit: "📥 Deposit", btn_withdraw: "📤 Withdraw", btn_invite: "🔗 Invite & Earn", btn_promo: "🗣 Promote", btn_guide: "📖 Guide", btn_help: "🆘 Help", btn_rules: "📜 Rules", btn_lang: "🌐 Language", btn_bonus: "🎁 Claim Promo Bonus", btn_back: "🔙 Go Back", btn_promocode: "🎟️ Promo Code",
         share_contact: "📱 Share Contact", err_reg_first: "Register first by sending /start.", err_cancel: "❌ Action cancelled.",
         profile_text: (u) => `👤 <b>Your Profile</b>\n\n🔹 <b>Name:</b> ${u.name}\n🔹 <b>Phone:</b> ${u.phone}\n\n💰 <b>Play Balance:</b> ${u.playBalance.toFixed(2)} ETB\n💰 <b>Main Balance:</b> ${u.mainBalance.toFixed(2)} ETB`,
@@ -6435,25 +6435,25 @@ const t = {
         wit_info: (method) => `🏦 Bank: <b>${method}</b>\n\nEnter the <b>Account or Phone number</b>:`,
         invalid_amt: (min) => `❌ Invalid Amount. Min ${min} ETB:`, enter_sms: (amt) => `✅ Amount: <b>${amt} ETB</b>\n\nPaste exact <b>Bank SMS</b>:`,
         dep_success: "✅ <b>Deposit Request Sent!</b>", enter_wit_amt: (acc, min) => `✅ Account: <b>${acc}</b>\n\nEnter withdrawal amount (Min ${min} ETB):`, insufficient: "❌ Insufficient Main Balance!", wit_success: (amt, acc) => `✅ <b>Withdrawal Request Sent!</b>\nAmount: ${amt} ETB\nTo: ${acc}`,
-        play_msg: "Play and have fun at Amar Bingo and win thousands!\nGood luck!"
+        play_msg: "Play and have fun at Anbesaw Bingo and win thousands!\nGood luck!"
     },
     or: {
-        welcome: "🟢 <b>አማር</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 <b>Baga nagaan dhuftan!</b> 🎉", btn_play: "🎮 Tapadhu", btn_profile: "👤 Pirofaayilii", btn_balance: "💰 Herrega", btn_deposit: "📥 Galchuu", btn_withdraw: "📤 Baasuu", btn_invite: "🔗 Afeeri", btn_promo: "🗣 Promote", btn_guide: "📖 Qajeelfama", btn_help: "🆘 Gargaarsa", btn_rules: "📜 Seera", btn_lang: "🌐 Afaan", btn_bonus: "🎁 Boonasii", btn_back: "🔙 Duubatti", btn_promocode: "🎟️ Promo Code", share_contact: "📱 Lakkoofsa ergi", err_reg_first: "Dura /start tuqi.", err_cancel: "❌ Haqameera.",
+        welcome: "🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 <b>Baga nagaan dhuftan!</b> 🎉", btn_play: "🎮 Tapadhu", btn_profile: "👤 Pirofaayilii", btn_balance: "💰 Herrega", btn_deposit: "📥 Galchuu", btn_withdraw: "📤 Baasuu", btn_invite: "🔗 Afeeri", btn_promo: "🗣 Promote", btn_guide: "📖 Qajeelfama", btn_help: "🆘 Gargaarsa", btn_rules: "📜 Seera", btn_lang: "🌐 Afaan", btn_bonus: "🎁 Boonasii", btn_back: "🔙 Duubatti", btn_promocode: "🎟️ Promo Code", share_contact: "📱 Lakkoofsa ergi", err_reg_first: "Dura /start tuqi.", err_cancel: "❌ Haqameera.",
         profile_text: (u) => `👤 <b>Pirofaayilii</b>\n\n🔹 <b>Maqaa:</b> ${u.name}\n🔹 <b>Lakkoofsa:</b> ${u.phone}\n\n💰 <b>Herrega Taphaa:</b> ${u.playBalance.toFixed(2)} ETB\n💰 <b>Muummee:</b> ${u.mainBalance.toFixed(2)} ETB`,
         balance_text: (u) => `💰 <b>Herrega Kee:</b>\n\n🟢 Tapha: <b>${u.playBalance.toFixed(2)} ETB</b>\n🟡 Muummee: <b>${u.mainBalance.toFixed(2)} ETB</b>`,
         dep_msg: "🏦 <b>Baankii filadhu:</b>", wit_msg: "🏦 <b>Baankii baasuuf filadhu:</b>", invite_msg: (l) => `🔗 <b>Afeeri</b>\n\nLachuun keessan Boonasii argattu!\n\n👇 Liinkii Kee:\n${l}`, guide_msg: `📖 <b>Akkaataa Tapha:</b> Sarara guutu BINGO!`, rules_msg: `📜 <b>Seera:</b> Telebirr gara Telebirr QOFA. CBEBirr gara CBEBirr QOFA.`, choose_lang: "Afaan filadhu:", lang_set: "✅ Jijjiirameera!", warn_telebirr: "⚠️ Telebirr gara Telebirr QOFA!\n\n", warn_cbebirr: "⚠️ CBEBirr gara CBEBirr QOFA!\n\n",
         bank_info: (method, warning, name, num) => `🏦 Baankii: <b>${method}</b>\n\n${warning}Qarshii ergaa:\n👤 Maqaa: <b>${name}</b>\n👉 Lakkoofsa: <b>${num}</b>\n\n<b>Hamma qarshii</b> asitti barreessaa (Fkn: 100):`,
         wit_info: (method) => `🏦 Baankii: <b>${method}</b>\n\nLakkoofsa barreessaa:`, invalid_amt: (min) => `❌ Yoo xiqqaate ${min} ETB:`, enter_sms: (amt) => `✅ Hamma: <b>${amt} ETB</b>\n\nAmma <b>SMS Baankii</b> asitti ergaa:`, dep_success: "✅ <b>Ergameera!</b>", enter_wit_amt: (acc, min) => `✅ Herrega: <b>${acc}</b>\n\nHamma galchaa (Min ${min}):`, insufficient: "❌ Qarshiን ga'aan hin jiru!", wit_success: (amt, acc) => `✅ <b>Ergameera!</b>`,
-        play_msg: "AMAR BINGO irratti taphadhaa, bashannanaa, kumaatama mo'adhaa!\nCarraa Gaarii!"
+        play_msg: "ANBESAW BINGO irratti taphadhaa, bashannanaa, kumaatama mo'adhaa!\nCarraa Gaarii!"
     },
     ti: {
-        welcome: "🟢 <b>አማር</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 <b>እንቋዕ ብደሓን መጻእኩም!</b> 🎉", btn_play: "🎮 ጻወት", btn_profile: "👤 ፕሮፋይል", btn_balance: "💰 ሕሳብ", btn_deposit: "📥 ኣእቱ", btn_withdraw: "📤 ኣውጽእ", btn_invite: "🔗 ዕደም", btn_promo: "🗣 Promote", btn_guide: "📖 መምርሒ", btn_help: "🆘 ሓገዝ", btn_rules: "📜 ሕግታት", btn_lang: "🌐 ቋንቋ", btn_bonus: "🎁 ቦነስ", btn_back: "🔙 ንድሕሪት", btn_promocode: "🎟️ Promo Code", share_contact: "📱 ቁጽሪ ኣካፍል", err_reg_first: "ቅድም /start በሉ።", err_cancel: "❌ ተቋሪጹ።",
+        welcome: "🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 <b>እንቋዕ ብደሓን መጻእኩም!</b> 🎉", btn_play: "🎮 ጻወት", btn_profile: "👤 ፕሮፋይል", btn_balance: "💰 ሕሳብ", btn_deposit: "📥 ኣእቱ", btn_withdraw: "📤 ኣውጽእ", btn_invite: "🔗 ዕደም", btn_promo: "🗣 Promote", btn_guide: "📖 መምርሒ", btn_help: "🆘 ሓገዝ", btn_rules: "📜 ሕግታት", btn_lang: "🌐 ቋንቋ", btn_bonus: "🎁 ቦነስ", btn_back: "🔙 ንድሕሪት", btn_promocode: "🎟️ Promo Code", share_contact: "📱 ቁጽሪ ኣካፍል", err_reg_first: "ቅድም /start በሉ።", err_cancel: "❌ ተቋሪጹ።",
         profile_text: (u) => `👤 <b>ፕሮፋይል</b>\n\n🔹 <b>ስም:</b> ${u.name}\n🔹 <b>ስልኪ:</b> ${u.phone}\n\n💰 <b>መጻወቲ:</b> ${u.playBalance.toFixed(2)} ETB\n💰 <b>ቀንዲ:</b> ${u.mainBalance.toFixed(2)} ETB`,
         balance_text: (u) => `💰 <b>ናይ ሕሳብ ሓበሬታ:</b>\n\n🟢 መጻወቲ: <b>${u.playBalance.toFixed(2)} ETB</b>\n🟡 ቀንዲ: <b>${u.mainBalance.toFixed(2)} ETB</b>`,
         dep_msg: "🏦 <b>ባንኪ ምረጽ?</b>", wit_msg: "🏦 <b>ባንኪ ምረጽ?</b>", invite_msg: (l) => `🔗 <b>ዕደምን ረኸብን</b>\n\nንስኹም ሆነ ንሱ ፍሉይ ቦነስ ክትረኽቡ ኢኹም!\n\n👇 ሊንክ:\n${l}`, guide_msg: `📖 <b>መምርሒ:</b> ምሉእ መስመር እንተሰሪሖም BINGO!`, rules_msg: `📜 <b>ሕግታት:</b> ካብ ቴሌብር ናብ ቴሌብር ጥራይ። ካብ CBEBirr ናብ CBEBirr ጥራይ።`, choose_lang: "ቋንቋ ምረጹ:", lang_set: "✅ ተቐይሩ ኣሎ!", warn_telebirr: "⚠️ ካብ ቴሌብር ናብ ቴሌብር ጥራይ!\n\n", warn_cbebirr: "⚠️ ካብ CBEBirr ናብ CBEBirr ጥራይ!\n\n",
         bank_info: (method, warning, name, num) => `🏦 ባንኪ: <b>${method}</b>\n\n${warning}ገንዘብ ናብዚ ኣእትዉ:\n👤 ስም: <b>${name}</b>\n👉 ቁጽሪ: <b>${num}</b>\n\n<b>መጠን ገንዘብ</b> ኣብዚ ጽሓፉ (ንኣብነት: 100):`,
         wit_info: (method) => `🏦 ባንኪ: <b>${method}</b>\n\n<b>ቁጽሪ ስልኪ ወይ ኣካውንት</b> ኣእትዉ፦`, invalid_amt: (min) => `❌ እንተወሓደ ${min} ብር:`, enter_sms: (amt) => `✅ መጠን: <b>${amt} ETB</b>\n\nሕጂ <b>ትኽክለኛ SMS</b> ስደዱ፦`, dep_success: "✅ <b>ተላኢኹ!</b>", enter_wit_amt: (acc, min) => `✅ ኣካውንት: <b>${acc}</b>\n\nመጠን ኣእትዉ (Min ${min}):`, insufficient: "❌ እኹል ገንዘብ የለን!", wit_success: (amt, acc) => `✅ <b>ተላኢኹ!</b>`,
-        play_msg: "ኣብ አማር ቢንጎ ጻወቱ፡ ተዘናግዑ፡ ብኣሽሓት ድማ ዕወቱ!\nሰናይ ዕድል!"
+        play_msg: "ኣብ አንበሳው ቢንጎ ጻወቱ፡ ተዘናግዑ፡ ብኣሽሓት ድማ ዕወቱ!\nሰናይ ዕድል!"
     }
 };
 
@@ -6479,7 +6479,7 @@ bot.onText(/\/start(?:\s+(.*))?/, async (msg, match) => {
         catch(e) { bot.sendMessage(chatId, ln.welcome, { parse_mode: "HTML", ...getMainMenu(user) }); }
     } else {
         botState[chatId] = { step: 'idle', refCode: match[1] };
-        const cap = `🟢 <b>አማር</b> ⚪️ <b>ቢንጎ</b>\n\n👋 <b>እንኳን ወደ AMAR BINGO መጡ!</b>\n\nጌሙን ለመጀመር ከታች ያለውን <b>'📱 ለመመዝገብ ስልክ ቁጥር ያጋሩ'</b> ይጫኑ።`;
+        const cap = `🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n👋 <b>እንኳን ወደ ANBESAW BINGO መጡ!</b>\n\nጌሙን ለመጀመር ከታች ያለውን <b>'📱 ለመመዝገብ ስልክ ቁጥር ያጋሩ'</b> ይጫኑ።`;
         try { await bot.sendPhoto(chatId, WELCOME_PHOTO_URL, { caption: cap, parse_mode: "HTML", reply_markup: { keyboard: [ [{ text: "📱 ለመመዝገብ ስልክ ቁጥር ያጋሩ", request_contact: true }] ], resize_keyboard: true, one_time_keyboard: true } }); }
         catch(e) { bot.sendMessage(chatId, cap, { parse_mode: "HTML", reply_markup: { keyboard: [ [{ text: "📱 ለመመዝገብ ስልክ ቁጥር ያጋሩ", request_contact: true }] ], resize_keyboard: true, one_time_keyboard: true } }); }
     }
@@ -6542,7 +6542,7 @@ bot.on('contact', async (msg) => {
             }
             if (invite.bonusApplied && invite.actualRef) io.emit('balance_updated', invite.actualRef);
             
-            const cap = `🟢 <b>አማር</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 እንኳን ደስ አሎት <b>${user.name}</b>! ምዝገባው ተጠናቋል።\n\n👤 <b>የእርስዎ ፕሮፋይል</b>\n\n🔹 <b>ስም:</b> ${user.name}\n🔹 <b>ስልክ:</b> ${user.phone}\n🔑 <b>የይለፍ ቃል:</b> <code>${user.password}</code>\n\n💰 <b>መጫወቻ ሂሳብ:</b> ${user.playBalance.toFixed(2)} ETB\n💰 <b>ዋና ሂሳብ:</b> ${user.mainBalance.toFixed(2)} ETB\n\n👇 <b>ጌሙን ለመጀመር ከታች '🎮 ጌም ይጫወቱ (PLAY)' የሚለውን ይጫኑ።</b>`;
+            const cap = `🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 እንኳን ደስ አሎት <b>${user.name}</b>! ምዝገባው ተጠናቋል።\n\n👤 <b>የእርስዎ ፕሮፋይል</b>\n\n🔹 <b>ስም:</b> ${user.name}\n🔹 <b>ስልክ:</b> ${user.phone}\n🔑 <b>የይለፍ ቃል:</b> <code>${user.password}</code>\n\n💰 <b>መጫወቻ ሂሳብ:</b> ${user.playBalance.toFixed(2)} ETB\n💰 <b>ዋና ሂሳብ:</b> ${user.mainBalance.toFixed(2)} ETB\n\n👇 <b>ጌሙን ለመጀመር ከታች '🎮 ጌም ይጫወቱ (PLAY)' የሚለውን ይጫኑ።</b>`;
             try { await bot.sendPhoto(chatId, WELCOME_PHOTO_URL, { caption: cap, parse_mode: "HTML", ...getMainMenu(user) }); }
             catch(e) { bot.sendMessage(chatId, cap, { parse_mode: "HTML", ...getMainMenu(user) }); }
         } else {
@@ -6556,7 +6556,7 @@ bot.on('contact', async (msg) => {
             if (linkedProfile.telegramUsername) user.telegramUsername = linkedProfile.telegramUsername;
             if (linkedProfile.firstName) user.firstName = linkedProfile.firstName;
             await user.save();
-            const cap = `🟢 <b>አማር</b> ⚪️ <b>ቢንጎ</b>\n\n✅ አካውንትዎ ተገናኝቷል!\n\n👤 <b>የእርስዎ ፕሮፋይል</b>\n\n🔹 <b>ስም:</b> ${user.name}\n🔹 <b>ስልክ:</b> ${user.phone}\n🔑 <b>የይለፍ ቃል:</b> <code>${user.password}</code>\n\n💰 <b>መጫወቻ ሂሳብ:</b> ${user.playBalance.toFixed(2)} ETB\n💰 <b>ዋና ሂሳብ:</b> ${user.mainBalance.toFixed(2)} ETB\n\n👇 <b>ጌሙን ለመጀመር ከታች '🎮 ጌም ይጫወቱ (PLAY)' የሚለውን ይጫኑ።</b>`;
+            const cap = `🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n✅ አካውንትዎ ተገናኝቷል!\n\n👤 <b>የእርስዎ ፕሮፋይል</b>\n\n🔹 <b>ስም:</b> ${user.name}\n🔹 <b>ስልክ:</b> ${user.phone}\n🔑 <b>የይለፍ ቃል:</b> <code>${user.password}</code>\n\n💰 <b>መጫወቻ ሂሳብ:</b> ${user.playBalance.toFixed(2)} ETB\n💰 <b>ዋና ሂሳብ:</b> ${user.mainBalance.toFixed(2)} ETB\n\n👇 <b>ጌሙን ለመጀመር ከታች '🎮 ጌም ይጫወቱ (PLAY)' የሚለውን ይጫኑ።</b>`;
             try { await bot.sendPhoto(chatId, WELCOME_PHOTO_URL, { caption: cap, parse_mode: "HTML", ...getMainMenu(user) }); }
             catch(e) { bot.sendMessage(chatId, cap, { parse_mode: "HTML", ...getMainMenu(user) }); }
         }
@@ -6635,8 +6635,8 @@ bot.on('message', async (msg) => {
         let displayEarned = actualInvites * GLOBAL_SETTINGS.inviteBonus;
 
         if (user.isPromoter) {
-            let normalLink = `https://t.me/amar_bingo_bot?start=${user.refCode}`;
-            let promoLink = `https://t.me/amar_bingo_bot?start=promo_${user.refCode}`;
+            let normalLink = `https://t.me/anbesaw_bingo_bot?start=${user.refCode}`;
+            let promoLink = `https://t.me/anbesaw_bingo_bot?start=promo_${user.refCode}`;
 
             let msg = `📊 <b>የእርስዎ መረጃ (Your Stats):</b>\n👥 <b>ያመጡት ሰው (Invited):</b> ${actualInvites} ሰው\n🎁 <b>በጋባዥነት ያገኙት (Invite Bonus):</b> ${displayEarned} ETB\n💸 <b>የኮሚሽን ገቢ (Commission):</b> ${(user.promoterEarned || 0).toLocaleString()} ETB\n💰 <b>አሁን ያለው ሂሳብዎ:</b> ${user.playBalance.toFixed(2)} ETB\n\n`;
             msg += `🌟 <b>እርስዎ ልዩ አስተዋዋቂ ነዎት! ከታች 2 አይነት ሊንክ አለዎት፡</b>\n\n`;
@@ -6645,7 +6645,7 @@ bot.on('message', async (msg) => {
 
             bot.sendMessage(chatId, msg, { parse_mode: "HTML", disable_web_page_preview: true, ...getMainMenu(user) });
         } else {
-            let normalLink = `https://t.me/amar_bingo_bot?start=${user.refCode}`;
+            let normalLink = `https://t.me/anbesaw_bingo_bot?start=${user.refCode}`;
             let statsText = `\n\n📊 <b>የእርስዎ መረጃ (Your Stats):</b>\n👥 <b>የጋበዙት ሰው (Invited):</b> ${actualInvites} ሰው\n💰 <b>አሁን ያለው መጫወቻ ሂሳብዎ:</b> ${user.playBalance.toFixed(2)} ETB`;
             bot.sendMessage(chatId, ln.invite_msg(normalLink) + statsText, { parse_mode: "HTML", disable_web_page_preview: true, ...getMainMenu(user) });
         }
@@ -6660,7 +6660,7 @@ bot.on('message', async (msg) => {
                 }
             });
         } else {
-            bot.sendMessage(chatId, "🗣 <b>ልዩ አስተዋዋቂ (Promoter) ይሁኑ!</b>\n\nልዩ አስተዋዋቂ ለመሆን እና ኮሚሽን በየቀኑ ለመሰብሰብ እባክዎ አድሚን ያናግሩ: <b>@amarbingo</b>", { parse_mode: "HTML", ...getMainMenu(user) });
+            bot.sendMessage(chatId, "🗣 <b>ልዩ አስተዋዋቂ (Promoter) ይሁኑ!</b>\n\nልዩ አስተዋዋቂ ለመሆን እና ኮሚሽን በየቀኑ ለመሰብሰብ እባክዎ አድሚን ያናግሩ: <b>@anbesawbingo</b>", { parse_mode: "HTML", ...getMainMenu(user) });
         }
     } 
     else if (text === t.am.btn_guide || text === t.en.btn_guide || text === t.or.btn_guide || text === t.ti.btn_guide || text.includes('መመሪያ') || text.includes('Guide') || text.includes('Qajeelfama') || text.includes('መምርሒ')) { 
@@ -6674,7 +6674,7 @@ bot.on('message', async (msg) => {
     }
     else if (text === t.am.btn_help || text === t.en.btn_help || text === t.or.btn_help || text === t.ti.btn_help || text.includes('እርዳታ') || text.includes('Help') || text.includes('Gargaarsa') || text.includes('ሓገዝ') || text === '/help') { 
         if(!user) return; 
-        bot.sendMessage(chatId, "💬 <b>ማንኛውም ጥያቄ ወይም አስተያየት ካለዎት አድሚኑን በቴሌግራም ቀጥታ በ @amarbingo ያናግሩ።\n\n📞 በተጨማሪም በቀጥታ በስልክ መስመራችን፡ YOUR_PHONE_NUMBER ይደውሉልን።</b>", { parse_mode: "HTML", ...getMainMenu(user) }); 
+        bot.sendMessage(chatId, "💬 <b>ማንኛውም ጥያቄ ወይም አስተያየት ካለዎት አድሚኑን በቴሌግራም ቀጥታ በ @anbesawbingo ያናግሩ።\n\n📞 በተጨማሪም በቀጥታ በስልክ መስመራችን፡ YOUR_PHONE_NUMBER ይደውሉልን።</b>", { parse_mode: "HTML", ...getMainMenu(user) }); 
     }
     else if (text === t.am.btn_lang || text === t.en.btn_lang || text === t.or.btn_lang || text === t.ti.btn_lang || text.includes('ቋንቋ') || text.includes('Language') || text === '/lang') { 
         if(!user) return; 
@@ -6849,17 +6849,17 @@ app.get('/guide', (req, res) => {
     const guideTrans = {
         am: {
             title: "📖 የጨዋታው መመሪያ እና ደንቦች",
-            terms_html: `<div style="font-size:16px; font-weight:800; color:#fbbf24; margin-bottom:10px;">አማር ቢንጎ — የተጠቃሚ መመሪያ እና የስምምነት ውል</div>
-            <p style="margin:0 0 14px 0;">እንኳን ወደ አማር ቢንጎ ቤተሰብ በደህና መጡ! መዝናናትዎ እና ደህንነትዎ ቅድሚያ የምንሰጣቸው ጉዳዮች ናቸው። መጫወት ከመጀመርዎ በፊት እነዚህን መመሪያዎች በጥንቃቄ አንብበው እንዲከተሉ በትህትና እንጠይቃለን።</p>
+            terms_html: `<div style="font-size:16px; font-weight:800; color:#fbbf24; margin-bottom:10px;">አንበሳው ቢንጎ — የተጠቃሚ መመሪያ እና የስምምነት ውል</div>
+            <p style="margin:0 0 14px 0;">እንኳን ወደ አንበሳው ቢንጎ ቤተሰብ በደህና መጡ! መዝናናትዎ እና ደህንነትዎ ቅድሚያ የምንሰጣቸው ጉዳዮች ናቸው። መጫወት ከመጀመርዎ በፊት እነዚህን መመሪያዎች በጥንቃቄ አንብበው እንዲከተሉ በትህትና እንጠይቃለን።</p>
             <div style="font-weight:800; color:#4ade80; margin:0 0 8px 0;">1. የጨዋታው ባህሪ እና አሠራር</div>
             <ul style="margin:0 0 14px 0; padding-left:18px;">
-                <li style="margin-bottom:8px;"><b>ሙሉ በሙሉ የዕድል ጨዋታ፦</b> የአማር ቢንጎ ውጤቶች ሙሉ በሙሉ በዕጣ እና በዕድል ይወሰናሉ። ስለዚህ ማንኛውንም ዙር እንደሚያሸንፉ ዋስትና ወይም አስቀድሞ የተወሰነ ውጤት የለም።</li>
+                <li style="margin-bottom:8px;"><b>ሙሉ በሙሉ የዕድል ጨዋታ፦</b> የአንበሳው ቢንጎ ውጤቶች ሙሉ በሙሉ በዕጣ እና በዕድል ይወሰናሉ። ስለዚህ ማንኛውንም ዙር እንደሚያሸንፉ ዋስትና ወይም አስቀድሞ የተወሰነ ውጤት የለም።</li>
                 <li style="margin-bottom:8px;"><b>እያንዳንዱ ዙር ለብቻው ነው፦</b> እያንዳንዱ ዙር ሙሉ በሙሉ የተለየ ክስተት ነው፤ ካለፉ ጨዋታዎች ጋር ቀጥተኛ ግንኙነት የለውም። መሸነፍ ወደፊት ድል እንደሚያረጋግጥ ማመን ስህተት ነው፤ ምንም ቀመር ወይም ሳይንሳዊ እርግጠኝነት የለም። ተከታታይ መሸነፍ ሊከሰት እንደሚችል በመገንዘብ በኃላፊነት ይጫወቱ።</li>
                 <li><b>ለመዝናኛ ብቻ፦</b> ይህ መድረክ የተዘጋጀው በትርፍ ጊዜዎ ለመዝናናት እና ለማረፍ ብቻ ነው። ቢጠፋ የዕለት ተዕለት ኑሮዎን ወይም የገንዘብ ደህንነትዎን የማይነካ፣ መለየት የሚችሉትን ገንዘብ ብቻ እንድትጫወቱ አጥብቀን እንመክራለን።</li>
             </ul>
             <div style="font-weight:800; color:#4ade80; margin:0 0 8px 0;">2. የአካውንት እና የክፍያ አስተዳደር</div>
             <ul style="margin:0; padding-left:18px;">
-                <li><b>ተመላሽ የማይደረግ ገቢ፦</b> ወደ አማር ቢንጎ ሂሳብዎ የገባ ማንኛውም ገንዘብ በቀጥታ ለጨዋታ ተሳትፎ የተመደበ ነው። አንዴ ከተሞላ በኋላ ገቢው በፍጹም ተመላሽ አይደረግም።</li>
+                <li><b>ተመላሽ የማይደረግ ገቢ፦</b> ወደ አንበሳው ቢንጎ ሂሳብዎ የገባ ማንኛውም ገንዘብ በቀጥታ ለጨዋታ ተሳትፎ የተመደበ ነው። አንዴ ከተሞላ በኋላ ገቢው በፍጹም ተመላሽ አይደረግም።</li>
             </ul>`,
             win_title: "🏆 ማሸነፊያ መንገዶች",
             win_desc: "ከታች ባሉት አራት ቅርፆች መሰረት ከተጠሩት ቁጥሮች አምስቱን ካገኙ <b>BINGO</b> ብለው ያሸንፋሉ!",
@@ -6872,17 +6872,17 @@ app.get('/guide', (req, res) => {
         },
         en: {
             title: "📖 Game Guide & Rules",
-            terms_html: `<div style="font-size:16px; font-weight:800; color:#fbbf24; margin-bottom:10px;">Amar Bingo — User Guide &amp; Terms of Agreement</div>
-            <p style="margin:0 0 14px 0;">Welcome to the Amar Bingo family! Your entertainment and safety are our top priorities. Before starting to play, we kindly ask you to read and follow these guidelines:</p>
+            terms_html: `<div style="font-size:16px; font-weight:800; color:#fbbf24; margin-bottom:10px;">Anbesaw Bingo — User Guide &amp; Terms of Agreement</div>
+            <p style="margin:0 0 14px 0;">Welcome to the Anbesaw Bingo family! Your entertainment and safety are our top priorities. Before starting to play, we kindly ask you to read and follow these guidelines:</p>
             <div style="font-weight:800; color:#4ade80; margin:0 0 8px 0;">1. Nature and Mechanics of the Game</div>
             <ul style="margin:0 0 14px 0; padding-left:18px;">
-                <li style="margin-bottom:8px;"><b>Pure Game of Chance:</b> Amar Bingo results are completely determined by a random lottery/chance. Therefore, there is no guarantee or predetermined outcome to win any round.</li>
+                <li style="margin-bottom:8px;"><b>Pure Game of Chance:</b> Anbesaw Bingo results are completely determined by a random lottery/chance. Therefore, there is no guarantee or predetermined outcome to win any round.</li>
                 <li style="margin-bottom:8px;"><b>Independent Rounds:</b> Each round is an entirely separate event and has no direct connection to past games. Believing a loss will guarantee a future win is a fallacy; there is no formula or scientific certainty. Please play responsibly, knowing that consecutive losses can happen.</li>
                 <li><b>For Entertainment Only:</b> This platform is designed solely for leisure and relaxation in your free time. We strongly advise you to play only with disposable funds that will not affect your daily life or financial well-being if lost.</li>
             </ul>
             <div style="font-weight:800; color:#4ade80; margin:0 0 8px 0;">2. Account &amp; Payment Management</div>
             <ul style="margin:0; padding-left:18px;">
-                <li><b>Non-Refundable Deposits:</b> Any funds deposited into your Amar Bingo balance are dedicated directly to gameplay participation. Once credited, deposits are strictly non-refundable.</li>
+                <li><b>Non-Refundable Deposits:</b> Any funds deposited into your Anbesaw Bingo balance are dedicated directly to gameplay participation. Once credited, deposits are strictly non-refundable.</li>
             </ul>`,
             win_title: "🏆 Winning Patterns",
             win_desc: "Match 5 numbers based on the four patterns below to win <b>BINGO</b>!",
@@ -6931,7 +6931,7 @@ app.get('/guide', (req, res) => {
     </head>
     <body>
         <div style="text-align: left; margin-bottom: 10px; font-family: 'Segoe UI', Tahoma, sans-serif; font-size: 16px; font-weight: 900; letter-spacing: 1px; background: rgba(0,0,0,0.3); display: inline-block; padding: 5px 10px; border-radius: 6px; float: left;">
-            <span style="color: #4ade80;">አማር</span> <span style="color: #ffffff;">ቢንጎ</span>
+            <span style="color: #4ade80;">አንበሳው</span> <span style="color: #ffffff;">ቢንጎ</span>
         </div>
         <div style="clear: both;"></div>
 
@@ -7004,7 +7004,7 @@ app.get('/promoter', async (req, res) => {
     let txHistory = await Transaction.find({ phone: user.phone, method: "Promoter Comm" }).sort({ date: -1 }).limit(15);
     
     let myCode = user.refCode ? user.refCode : user.phone;
-    let link = `https://t.me/amar_bingo_bot?start=promo_${myCode}`;
+    let link = `https://t.me/anbesaw_bingo_bot?start=promo_${myCode}`;
 
     let lang = user.language || 'am';
     
@@ -7057,7 +7057,7 @@ app.get('/promoter', async (req, res) => {
     </head>
     <body>
         <div style="text-align: left; margin-bottom: 15px; font-family: 'Segoe UI', Tahoma, sans-serif; font-size: 16px; font-weight: 900; letter-spacing: 1px; background: rgba(0,0,0,0.3); display: inline-block; padding: 5px 10px; border-radius: 6px;">
-            <span style="color: #4ade80;">አማር</span> <span style="color: #ffffff;">ቢንጎ</span>
+            <span style="color: #4ade80;">አንበሳው</span> <span style="color: #ffffff;">ቢንጎ</span>
         </div>
 
         <div class="card">
@@ -7174,7 +7174,7 @@ app.get('/promo_app', async (req, res) => {
     <html lang="en">
     <head>
         <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-        <title>Promo Code - Amar Bingo</title>
+        <title>Promo Code - Anbesaw Bingo</title>
         <script src="https://telegram.org/js/telegram-web-app.js"></script>
         <style>
             @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;900&display=swap');
@@ -7210,7 +7210,7 @@ app.get('/promo_app', async (req, res) => {
         <a href="/?phone=${phone}&pass=${pass}" class="btn-back">🔙 ተመለስ</a>
 
         <div class="brand-header">
-            <span>አማር</span> <span>ቢንጎ</span>
+            <span>አንበሳው</span> <span>ቢንጎ</span>
         </div>
 
         <div class="card">
@@ -7260,7 +7260,7 @@ app.get('/promo_app', async (req, res) => {
     res.send(html);
 });
 
-app.get('/amarbingo/papi2204', (req, res) => {
+app.get('/anbesawbingo/papi2204', (req, res) => {
     const target = path.join(__dirname, 'public', 'mobile-ops.html');
     if (fs.existsSync(target)) res.sendFile(target); else res.send("<h1>❌ mobile ops panel not found!</h1>");
 });
@@ -7363,7 +7363,7 @@ app.get('*', (req, res) => {
             document.addEventListener("DOMContentLoaded", () => {
                 let depBanner = document.querySelector('.dep-banner');
                 if (depBanner && !document.getElementById('dep-strict-warn')) {
-                    let warnHTML = '<div id="dep-strict-warn" style="background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.4); border-radius: 8px; padding: 10px; margin-bottom: 15px; font-size: 11px; color: #fde047; text-align: center;">⚠️ <b>ማሳሰቢያ:</b> እባክዎ ከ ቴሌብር ወደ ቴሌብር፣ እንዲሁም ከ ሲቢኢ ብር ወደ ሲቢኢ ብር (CBE Birr) ብቻ ገቢ ያድርጉ።</div>';
+                    let warnHTML = '<div id="dep-strict-warn" class="pay-guide"><h4>መመሪያ</h4><ol><li>ባንክ ይምረጡ። ገቢ የሚሆነው ከተመሳሳይ አገልግሎት ብቻ ነው፦ <b>Telebirr ወደ Telebirr</b> እና <b>CBE Birr ወደ CBE Birr</b>።</li><li>ከታች ያለውን የሂሳብ ቁጥር ኮፒ አድርገው የመረጡትን መጠን ይላኩ።</li><li>ከባንኩ የመጣውን ሙሉ SMS ደረሰኝ በታች ባለው ሳጥን ይለጥፉ፣ ከዚያ ላክን ይጫኑ።</li></ol></div>';
                     depBanner.insertAdjacentHTML('afterend', warnHTML);
                 }
 
@@ -7473,7 +7473,7 @@ app.get('*', (req, res) => {
         
         res.send(html);
     } else {
-        res.send("<h1>Amar Bingo System is Running.</h1>");
+        res.send("<h1>Anbesaw Bingo System is Running.</h1>");
     }
 });
 
