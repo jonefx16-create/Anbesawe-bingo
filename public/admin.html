@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Admin Dashboard - Amar Bingo</title>
+    <title>Admin Dashboard - Anbesaw Bingo</title>
     <style>
         :root { --bg-dark: #16130f; --panel: #241e19; --faded-green: #2dd4bf; --text-gray: #c4b8a8; --border: #3d342c; --red: #fb7185; --blue: #818cf8; --orange: #fb923c; --purple: #c084fc; --cyan: #7dd3fc; --gold: #f6c177; }
         body { font-family: 'Segoe UI', sans-serif; background: var(--bg-dark); color: white; margin: 0; display: flex; height: 100vh; overflow: hidden; flex-direction: row; }
@@ -136,7 +136,7 @@
 <div id="dash-sec">
     <div class="sidebar" id="sidebar">
         <button class="close-sidebar" onclick="toggleSidebar()">✖</button>
-        <div class="sidebar-header">AMAR BINGO<br><span style="font-size:12px; color:var(--text-gray);">Admin Panel</span></div>
+        <div class="sidebar-header">ANBESAW BINGO<br><span style="font-size:12px; color:var(--text-gray);">Admin Panel</span></div>
         <button class="nav-btn active" onclick="switchTab('tab-live', this); loadLiveStats();"><div>📊 Live & Analytics</div></button>
         <button class="nav-btn" onclick="switchTab('tab-pend-dep', this); loadPendingTxs();"><div>📥 Pending Deposits</div> <span class="badge-alert" id="badge-dep">0</span></button>
         <button class="nav-btn" onclick="switchTab('tab-dep-24h', this); loadDeposits24h();"><div>⏱️ 24-Hour Deposits</div></button>
@@ -1046,7 +1046,7 @@
                         
                         <label style="font-weight:bold; color:var(--blue);">✈️ Telegram Verify Channel</label>
                         <div style="display:flex; gap:10px; margin-bottom: 15px;">
-                            <input type="text" id="set-tg-channel" placeholder="e.g. @amarbingo (ባዶ ከሆነ አይጠይቅም)">
+                            <input type="text" id="set-tg-channel" placeholder="e.g. @anbesawbingo (ባዶ ከሆነ አይጠይቅም)">
                             <button class="action-btn btn-blue" onclick="updateSettings('tg_channel')">Save</button>
                         </div>
                         <hr style="border-color: var(--border); margin: 15px 0;">

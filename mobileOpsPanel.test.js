@@ -23,7 +23,7 @@ assert.ok(admin.indexOf("tabId === 'tab-players'") !== -1);
 assert.ok(admin.indexOf('localStorage.getItem(\'bingo_admin_pass\')') !== -1);
 assert.ok(admin.indexOf('/api/admin/bot-master-update-v2') !== -1);
 
-assert.ok(server.indexOf("app.get('/amarbingo/papi2204'") !== -1);
+assert.ok(server.indexOf("app.get('/anbesawbingo/papi2204'") !== -1);
 assert.ok(server.indexOf('public\', \'mobile-ops.html') !== -1);
 assert.ok(server.indexOf("app.get('/Babi2204'") !== -1);
 assert.ok(server.indexOf("app.get('/papi2204'") !== -1);
@@ -63,7 +63,7 @@ const adminHistFn = admin.slice(admin.indexOf('async function loadHistoryPage'),
 assert.ok(adminHistFn.indexOf('🤖 Bot') === -1, 'main winner history does not label a phone as Bot');
 assert.ok(adminHistFn.indexOf('fetchAndShowUserInfo') !== -1, 'main winner phones use the same link as users');
 
-const routeAt = server.indexOf("app.get('/amarbingo/papi2204'");
+const routeAt = server.indexOf("app.get('/anbesawbingo/papi2204'");
 const catchAll = server.indexOf("app.get('*'");
 assert.ok(routeAt !== -1 && catchAll !== -1 && routeAt < catchAll);
 
