@@ -1389,6 +1389,7 @@ app.get('/api/user/transactions/:phone', async (req, res) => {
         method: { $ne: 'Promoter Comm' }
     }).select('type amount bonusGiven method status date').sort({ date: -1 }).limit(30); // SMS text እና TxRef ተደብቋል; bet/platform_fee stay admin-only
     
+    res.set('Cache-Control', 'no-store');
     res.json({ success: true, txs }); 
 });
 
@@ -2056,6 +2057,9 @@ app.post('/api/admin/transactions', auth, async (req, res) => {
                 query.status = 'Rejected'; 
             } else if (type === 'win') {
                 query.type = 'win';
+                query.status = 'Approved';
+            } else if (type === 'card') {
+                query.type = { $in: ['card', 'card_refund'] };
                 query.status = 'Approved';
             } else { 
                 query.type = type; 
@@ -6131,6 +6135,7 @@ io.on('connection', (socket) => {
             );
             
             if(user && stake.ok) {
+                let latestKartelaTx = null;
                 let playDeducted = Number(Number(stake.playDeducted).toFixed(2));
                 let mainDeducted = Number(Number(stake.mainDeducted).toFixed(2));
                 const walletBefore = {
@@ -6202,14 +6207,22 @@ io.on('connection', (socket) => {
                 user.playBalance = chargedUser.playBalance;
                 user.mainBalance = chargedUser.mainBalance;
                 try {
-                    await new Transaction({
-                        phone: phone,
+                    const kartelaTx = await new Transaction({
+                        phone: chargedUser.phone || phone,
                         type: 'card',
                         amount: betAmount,
                         method: kartelaTxMethod(incomingIds),
                         status: 'Approved',
-                        description: 'Round ' + gameId
+                        description: 'Round ' + gameId,
+                        txRef: 'card-' + gameId + '-' + phone + '-' + incomingIds.join('-') + '-' + Date.now()
                     }).save();
+                    latestKartelaTx = {
+                        type: kartelaTx.type,
+                        amount: kartelaTx.amount,
+                        method: kartelaTx.method,
+                        status: kartelaTx.status || 'Approved',
+                        date: kartelaTx.date || new Date()
+                    };
                 } catch (txErr) {
                     await User.updateOne({ phone: phone }, {
                         $inc: { playBalance: playDeducted, mainBalance: mainDeducted },
@@ -6332,7 +6345,7 @@ io.on('connection', (socket) => {
                     currentRoundId: gameId
                 });
 
-                socket.emit('balance_updated', { phone: phone, playBalance: user.playBalance, mainBalance: user.mainBalance });
+                socket.emit('balance_updated', { phone: phone, playBalance: user.playBalance, mainBalance: user.mainBalance, transaction: latestKartelaTx });
             } else {
                 // ብር ከሌለው ወይም አካውንቱ ችግር ካለበት ያሲዝነውን ካርቴላ ለሌላ ሰው አየር ላይ እንለቅለታለን (Rollback)
                 releaseReserved(phone, incomingIds);
@@ -6377,7 +6390,8 @@ io.on('connection', (socket) => {
 
         try {
             const user = await User.findOne({phone: phone});
-            if(user) {
+                if(user) {
+                let latestKartelaTx = null;
                 let p = activePlayers[phone];
                 let canceledTicketIndex = p ? p.ticketsData.findIndex(t => String(t.id) === String(ticketId)) : -1;
                 
@@ -6416,14 +6430,22 @@ io.on('connection', (socket) => {
                     if (!p.ticketsData.length) await bumpSeasonRound(user, gameId, -1);
                     await user.save();
                     try {
-                        await new Transaction({
-                            phone: phone,
+                        const refundTx = await new Transaction({
+                            phone: user.phone || phone,
                             type: 'card_refund',
                             amount: refund.refundTotal,
                             method: kartelaTxMethod([ticketId]),
                             status: 'Approved',
-                            description: 'Round ' + gameId
+                            description: 'Round ' + gameId,
+                            txRef: 'card-refund-' + gameId + '-' + phone + '-' + ticketId + '-' + Date.now()
                         }).save();
+                        latestKartelaTx = {
+                            type: refundTx.type,
+                            amount: refundTx.amount,
+                            method: refundTx.method,
+                            status: refundTx.status || 'Approved',
+                            date: refundTx.date || new Date()
+                        };
                     } catch (txErr) {
                         console.error('Kartela refund history was not saved:', txErr && txErr.message ? txErr.message : txErr);
                     }
@@ -6474,7 +6496,7 @@ io.on('connection', (socket) => {
                     });
 
                     io.emit('update_taken_tickets', globalTakenTickets); 
-                    socket.emit('balance_updated', { phone: phone, playBalance: user.playBalance, mainBalance: user.mainBalance });
+                    socket.emit('balance_updated', { phone: phone, playBalance: user.playBalance, mainBalance: user.mainBalance, transaction: latestKartelaTx });
                     socket.emit('ticket_cancelled_success', ticketId);
                 }
             }
