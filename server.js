@@ -768,10 +768,12 @@ async function setBirrBalance(amount) {
     return publishBirrBalance(balance);
 }
 
-// Set TELEGRAM_BOT_TOKEN in the host environment. Do not commit a live bot token.
-const telegramToken = process.env.TELEGRAM_BOT_TOKEN || "9092634999:AAHndWmPh5laYKbUSXsQIrntNdz0RDTkfvQ";
-const bot = new TelegramBot(telegramToken, { polling: false }); 
-const WEB_URL = "https://anbesaw-bingo.onrender.com"; 
+// Set TELEGRAM_BOT_TOKEN on the host. Do not commit a live bot token.
+const telegramToken = process.env.TELEGRAM_BOT_TOKEN || "YOUR_TELEGRAM_BOT_TOKEN";
+const bot = new TelegramBot(telegramToken, { polling: false });
+// The webhook must use the host that is actually serving this process.
+// anbesaw-bingo.onrender.com answers 404, so updates never arrived and the menu was never sent.
+const WEB_URL = String(process.env.PUBLIC_WEB_URL || process.env.RENDER_EXTERNAL_URL || "https://amar-bingo.onrender.com").replace(/\/$/, "");
 
 async function checkTelegramJoin(telegramId) {
     if (!GLOBAL_SETTINGS.telegramChannel || !telegramId) return true; 
@@ -6405,8 +6407,12 @@ io.on('connection', (socket) => {
     });
 });
 
-bot.setWebHook(`${WEB_URL}/bot${telegramToken}`);
 app.post(`/bot${telegramToken}`, (req, res) => { bot.processUpdate(req.body); res.sendStatus(200); });
+if (telegramToken && telegramToken !== "YOUR_TELEGRAM_BOT_TOKEN") {
+    bot.setWebHook(`${WEB_URL}/bot${telegramToken}`).catch((err) => {
+        console.error("Telegram webhook was not registered:", err && err.message ? err.message : err);
+    });
+}
 const botState = {};
 
 function releaseBannedBotState(user) {
@@ -6489,9 +6495,9 @@ function getMainMenu(user) {
         [{ text: ln.btn_invite }, { text: ln.btn_promo }], 
         [{ text: ln.btn_promocode }, { text: ln.btn_lang }], 
         [{ text: ln.btn_guide }, { text: ln.btn_help }, { text: ln.btn_rules }]
-    ], resize_keyboard: true } };
+    ], resize_keyboard: true, is_persistent: true } };
 }
-const cancelKeyboard = (ln) => ({ reply_markup: { keyboard: [[{ text: ln.btn_back }]], resize_keyboard: true } });
+const cancelKeyboard = (ln) => ({ reply_markup: { keyboard: [[{ text: ln.btn_back }]], resize_keyboard: true, is_persistent: true } });
 
 bot.onText(/\/start(?:\s+(.*))?/, async (msg, match) => {
     const chatId = msg.chat.id; let user = await User.findOne({ telegramId: msg.from.id.toString() }); let ln = getLang(user);
@@ -6502,8 +6508,9 @@ bot.onText(/\/start(?:\s+(.*))?/, async (msg, match) => {
     } else {
         botState[chatId] = { step: 'idle', refCode: match[1] };
         const cap = `🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n👋 <b>እንኳን ወደ ANBESAW BINGO መጡ!</b>\n\nጌሙን ለመጀመር ከታች ያለውን <b>'📱 ለመመዝገብ ስልክ ቁጥር ያጋሩ'</b> ይጫኑ።`;
-        try { await bot.sendPhoto(chatId, WELCOME_PHOTO_URL, { caption: cap, parse_mode: "HTML", reply_markup: { keyboard: [ [{ text: "📱 ለመመዝገብ ስልክ ቁጥር ያጋሩ", request_contact: true }] ], resize_keyboard: true, one_time_keyboard: true } }); }
-        catch(e) { bot.sendMessage(chatId, cap, { parse_mode: "HTML", reply_markup: { keyboard: [ [{ text: "📱 ለመመዝገብ ስልክ ቁጥር ያጋሩ", request_contact: true }] ], resize_keyboard: true, one_time_keyboard: true } }); }
+        const shareKeyboard = { reply_markup: { keyboard: [ [{ text: "📱 ለመመዝገብ ስልክ ቁጥር ያጋሩ", request_contact: true }] ], resize_keyboard: true, is_persistent: true, one_time_keyboard: true } };
+        try { await bot.sendPhoto(chatId, WELCOME_PHOTO_URL, { caption: cap, parse_mode: "HTML", ...shareKeyboard }); }
+        catch(e) { bot.sendMessage(chatId, cap, { parse_mode: "HTML", ...shareKeyboard }); }
     }
 });
 
