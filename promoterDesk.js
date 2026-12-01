@@ -285,13 +285,15 @@ function renderPromoterDashboard(view) {
     const pass = escapeHtml(view.pass || '');
     const link = escapeHtml(view.link || '');
     const history = Array.isArray(view.history) ? view.history : [];
+    const name = escapeHtml(view.name || '');
+    const initial = escapeHtml((String(view.name || 'A').trim().charAt(0) || 'A').toUpperCase());
     const rows = history.map((tx) => {
         const status = escapeHtml(tx.status || '');
         const key = String(tx.status || '');
         const tone = key === 'Approved' ? 'ok' : (key === 'Pending' ? 'wait' : 'bad');
-        return '<tr><td>' + escapeHtml(tx.date || '') + '</td><td>' + escapeHtml(tx.amount) + ' ETB</td><td><span class="pill ' + tone + '">' + status + '</span></td></tr>';
+        return '<div class="hist-row"><div><b>' + escapeHtml(tx.amount) + ' ETB</b><div class="k">' + escapeHtml(tx.date || '') + '</div></div><span class="pill ' + tone + '">' + status + '</span></div>';
     }).join('');
-    const historyHtml = rows || '<tr><td colspan="3" class="empty">' + escapeHtml(t.emptyHist) + '</td></tr>';
+    const historyHtml = rows || '<p class="empty">' + escapeHtml(t.emptyHist) + '</p>';
 
     return `<!DOCTYPE html>
 <html lang="${lang}">
@@ -300,40 +302,46 @@ function renderPromoterDashboard(view) {
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>${escapeHtml(t.dash)}</title>
 <style>
-  :root { --ink:#f6f1e4; --muted:#d9cbaa; --gold:#e6c878; --green:#12382b; --deep:#0b241c; --card:#164233; --line:#8d7340; }
+  :root { --bg-dark:#07261c; --panel:#0e3a2c; --faded-green:#d4bc78; --border-color:#7a6844; --text-gray:#d4cba8; --white:#f7f1df; --gold:#e0c98a; }
   * { box-sizing: border-box; }
-  body { margin:0; font-family: "Segoe UI", sans-serif; color:var(--ink); background: radial-gradient(circle at top, #1d5a43 0%, var(--deep) 46%); }
-  .wrap { max-width: 760px; margin: 0 auto; padding: 18px 14px 40px; }
-  .top { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; }
-  .brand { font-weight: 900; letter-spacing: .4px; }
-  .brand b { color:#7dcea0; }
-  .help-btn { border:1px solid var(--gold); background:#3d2a12; color:var(--gold); border-radius:999px; padding:10px 14px; font-weight:800; cursor:pointer; }
-  h1 { margin:0 0 12px; font-size:22px; color:var(--gold); }
-  .stats { display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:12px; }
-  .stat { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px 14px; }
-  .stat.wide { grid-column: 1 / -1; display:flex; justify-content:space-between; align-items:center; }
-  .k { color:var(--muted); font-size:12px; font-weight:700; }
-  .v { margin-top:4px; font-size:22px; font-weight:900; }
-  .tabs { display:flex; gap:8px; margin:14px 0; }
-  .tab { flex:1; border:1px solid var(--line); background:#102e24; color:var(--muted); border-radius:12px; padding:11px 6px; font-weight:800; cursor:pointer; }
-  .tab.on { background:var(--gold); color:#1a1408; border-color:var(--gold); }
+  body { margin:0; color:var(--white); font-family:'Segoe UI', Roboto, sans-serif; background-color:var(--bg-dark); background-image:linear-gradient(118deg, rgba(198,168,90,0.09) 1px, transparent 1px), linear-gradient(62deg, rgba(198,168,90,0.06) 1px, transparent 1px); background-size:78px 78px, 110px 110px; }
+  .wrap { max-width:560px; margin:0 auto; padding:12px 12px 36px; }
+  .identity { display:flex; justify-content:space-between; align-items:center; gap:10px; background:linear-gradient(135deg, rgba(18,64,48,.96), rgba(8,36,28,.98)); border:1px solid #c6a85a; border-radius:18px; padding:12px; box-shadow:inset 0 0 0 1px rgba(212,188,120,.12); }
+  .who { display:flex; align-items:center; gap:10px; min-width:0; }
+  .mark { width:52px; height:52px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:900; color:#1a1408; background:linear-gradient(160deg,#f6e7c1,#c6a15a 55%,#8d6b32); flex:0 0 52px; }
+  .kicker { font-size:11px; letter-spacing:.6px; text-transform:uppercase; color:#e6c878; font-weight:800; }
+  .name { font-size:18px; font-weight:900; color:#fff; }
+  .phone { font-size:12px; color:var(--text-gray); }
+  .help-btn { border:1px solid #c45656; background:#3a1616; color:#fecaca; border-radius:999px; padding:8px 12px; font-weight:800; cursor:pointer; white-space:nowrap; }
+  .balance-banner { margin-top:10px; background:#d4bc78; color:#1a1408; border-radius:16px; padding:14px 14px 10px; }
+  .balance-banner .k { color:#3a2a12; }
+  .big { font-size:30px; font-weight:900; line-height:1.1; }
+  .earned { margin-top:8px; display:flex; justify-content:space-between; border-top:1px solid rgba(26,20,8,.2); padding-top:8px; font-size:13px; font-weight:800; }
+  .metric-rail { margin-top:10px; display:flex; background:rgba(10,48,36,.92); border:1px solid #c6a85a; border-radius:14px; overflow:hidden; }
+  .metric-rail div { flex:1; padding:10px 8px; text-align:center; }
+  .metric-rail div + div { border-left:1px solid rgba(198,168,90,.45); }
+  .metric-rail span { display:block; color:var(--text-gray); font-size:11px; font-weight:700; }
+  .metric-rail b { display:block; margin-top:3px; font-size:18px; }
+  .share-row { margin-top:10px; display:flex; justify-content:space-between; align-items:center; gap:8px; background:rgba(10,48,36,.92); border:1px solid #c6a85a; border-radius:14px; padding:10px 12px; }
+  .link-text { color:#f6e7c1; font-size:12px; word-break:break-all; cursor:pointer; }
+  .copy-btn { background:#d4bc78; color:#1a1408; border:none; border-radius:8px; padding:8px 12px; font-weight:800; cursor:pointer; white-space:nowrap; }
+  .tabs { display:flex; gap:16px; margin:14px 2px 8px; border-bottom:1px solid rgba(198,168,90,.35); }
+  .tab { background:none; border:none; border-bottom:3px solid transparent; color:var(--text-gray); padding:8px 0; font-weight:800; cursor:pointer; }
+  .tab.on { color:#f6e7c1; border-bottom-color:#d4bc78; }
   .panel { display:none; }
   .panel.on { display:block; }
-  .card { background: rgba(11, 36, 28, .88); border:1px solid var(--line); border-radius:18px; padding:16px; margin-bottom:12px; }
-  .link { background:#081910; color:#b7f0cf; border:1px dashed #7dcea0; border-radius:12px; padding:12px; word-break:break-all; text-align:center; cursor:pointer; }
-  input, textarea { width:100%; border:1px solid var(--line); background:#081910; color:white; border-radius:12px; padding:12px; margin-bottom:10px; font-size:15px; }
-  .go { width:100%; border:0; border-radius:12px; padding:14px; font-weight:900; background:linear-gradient(180deg,#f0d48a,#c6a15a); color:#1a1408; cursor:pointer; }
-  table { width:100%; border-collapse:collapse; font-size:13px; }
-  th, td { text-align:left; padding:8px 4px; border-bottom:1px solid rgba(230,200,120,.25); }
+  .block { margin-top:10px; }
+  .block h2 { margin:0 0 8px; color:#e6c878; font-size:14px; }
+  .k, .hint, .empty { color:var(--text-gray); font-size:12px; }
+  .hist-row, .person, .note { display:flex; justify-content:space-between; align-items:center; gap:8px; background:rgba(10,48,36,.92); border:1px solid #c6a85a; border-radius:12px; padding:10px 12px; margin-bottom:8px; }
+  .person, .note { display:block; }
+  .person.processing { border-style:dashed; }
+  input, textarea { width:100%; border:1px solid #7a6844; background:rgba(0,0,0,.35); color:#fff; border-radius:12px; padding:12px; margin-bottom:8px; font-size:16px; }
+  .go { width:100%; border:1px solid #f6e7c1; border-radius:14px; padding:13px; font-weight:900; background:linear-gradient(180deg,#f0d48a,#b8923e); color:#1a1408; cursor:pointer; }
   .pill { border-radius:999px; padding:2px 8px; font-size:11px; font-weight:800; }
   .pill.ok { background:#14543c; color:#bbf7d0; }
   .pill.wait { background:#3f3208; color:#fde68a; }
   .pill.bad { background:#4a1d1d; color:#fecaca; }
-  .empty, .hint { color:var(--muted); font-size:13px; }
-  .person { border:1px solid var(--line); border-radius:14px; padding:12px; margin-bottom:8px; background:#102e24; }
-  .person.succeeded { border-color:#7dcea0; }
-  .person.processing { border-color:#e6c878; }
-  .note { border-left:4px solid var(--gold); background:#102e24; border-radius:12px; padding:10px 12px; margin-bottom:8px; }
   .badge { display:inline-block; border-radius:999px; padding:2px 8px; font-size:11px; font-weight:900; margin-bottom:4px; }
   .kind-commission { background:#14543c; color:#bbf7d0; }
   .kind-deposit_pending { background:#3f3208; color:#fde68a; }
@@ -345,60 +353,68 @@ function renderPromoterDashboard(view) {
   .kind-support { background:#4a3412; color:#fcd34d; }
   .mask { display:none; position:fixed; inset:0; background:rgba(0,0,0,.72); align-items:flex-end; justify-content:center; }
   .mask.show { display:flex; }
-  .sheet { width:min(520px, 100%); background:#12382b; border:1px solid var(--gold); border-radius:18px 18px 0 0; padding:16px; }
+  .sheet { width:min(520px,100%); background:#0e3a2c; border:1px solid #c6a85a; border-radius:18px 18px 0 0; padding:16px; }
   .choices { display:flex; gap:8px; margin-bottom:8px; }
-  .choices button { flex:1; border-radius:10px; border:1px solid var(--line); background:#102e24; color:var(--ink); padding:10px; font-weight:800; cursor:pointer; }
-  .choices button.on { background:var(--gold); color:#1a1408; }
+  .choices button { flex:1; border-radius:10px; border:1px solid #7a6844; background:#07261c; color:#f7f1df; padding:10px; font-weight:800; cursor:pointer; }
+  .choices button.on { background:#d4bc78; color:#1a1408; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="top">
-    <div class="brand"><b>አንበሳው</b> ቢንጎ</div>
-    <button class="help-btn" id="promoter-help-btn" type="button">🛟 ${escapeHtml(t.help)}</button>
-  </div>
-  <h1>${escapeHtml(t.dash)}</h1>
-  <div class="stats">
-    <div class="stat"><div class="k">${escapeHtml(t.brought)}</div><div class="v">${Number(view.invited) || 0}</div></div>
-    <div class="stat"><div class="k">${escapeHtml(t.active)}</div><div class="v">${Number(view.active) || 0}</div></div>
-    <div class="stat"><div class="k">${escapeHtml(t.bal)}</div><div class="v" id="unpaidBal">${escapeHtml(view.unpaid)}</div></div>
-    <div class="stat"><div class="k">${escapeHtml(t.earned)}</div><div class="v">${escapeHtml(view.earned)}</div></div>
-    <div class="stat wide"><div><div class="k">${escapeHtml(t.perc)}</div><div class="v">${escapeHtml(view.percent)}%</div></div><div class="k">${escapeHtml(t.link)}</div></div>
-  </div>
-  <div class="link" id="promo-link" data-link="${link}">${link}<br><span>${escapeHtml(t.copy)}</span></div>
+  <header class="identity">
+    <div class="who">
+      <div class="mark">${initial}</div>
+      <div>
+        <div class="kicker">አንበሳው ቢንጎ · ${escapeHtml(t.dash)}</div>
+        <div class="name">${name || escapeHtml(t.dash)}</div>
+        <div class="phone">${phone}</div>
+      </div>
+    </div>
+    <button class="help-btn" id="promoter-help-btn" type="button">🔴 ${escapeHtml(t.help)}</button>
+  </header>
+  <section class="balance-banner">
+    <div class="k">${escapeHtml(t.bal)}</div>
+    <div class="big" id="unpaidBal">${escapeHtml(view.unpaid)}</div>
+    <div class="earned"><span>${escapeHtml(t.earned)}</span><b>${escapeHtml(view.earned)}</b></div>
+  </section>
+  <section class="metric-rail">
+    <div><span>${escapeHtml(t.brought)}</span><b>${Number(view.invited) || 0}</b></div>
+    <div><span>${escapeHtml(t.active)}</span><b>${Number(view.active) || 0}</b></div>
+    <div><span>${escapeHtml(t.perc)}</span><b>${escapeHtml(view.percent)}%</b></div>
+  </section>
+  <section class="share-row">
+    <div style="min-width:0;">
+      <div class="k">${escapeHtml(t.link)}</div>
+      <div class="link-text" id="promo-link" data-link="${link}">${link}</div>
+    </div>
+    <button class="copy-btn" id="copy-link" type="button">${escapeHtml(t.copy)}</button>
+  </section>
   <div class="tabs">
     <button class="tab on" type="button" data-tab="overview">${escapeHtml(t.tabHome)}</button>
     <button class="tab" type="button" data-tab="wins">${escapeHtml(t.tabWin)}</button>
     <button class="tab" type="button" data-tab="mail">${escapeHtml(t.tabMail)}</button>
   </div>
   <section class="panel on" id="panel-overview">
-    <div class="card">
-      <h2 style="margin:0 0 6px; color:var(--gold); font-size:16px;">${escapeHtml(t.withdraw)}</h2>
+    <div class="block">
+      <h2>${escapeHtml(t.history)}</h2>
+      ${historyHtml}
+    </div>
+    <div class="block">
+      <h2>${escapeHtml(t.withdraw)}</h2>
       <p class="hint">${escapeHtml(t.withdrawHint)}</p>
       <input id="wAmt" type="number" placeholder="${escapeHtml(t.amount)}">
       <input id="wAcc" type="text" placeholder="${escapeHtml(t.account)}">
       <button class="go" id="wBtn" type="button">${escapeHtml(t.send)}</button>
       <div class="hint" id="loader" style="display:none;">${escapeHtml(t.wait)}</div>
     </div>
-    <div class="card">
-      <h2 style="margin:0 0 8px; color:var(--gold); font-size:16px;">${escapeHtml(t.history)}</h2>
-      <table>
-        <thead><tr><th>${escapeHtml(t.date)}</th><th>${escapeHtml(t.amt)}</th><th>${escapeHtml(t.status)}</th></tr></thead>
-        <tbody>${historyHtml}</tbody>
-      </table>
-    </div>
   </section>
   <section class="panel" id="panel-wins">
-    <div class="card">
-      <p class="hint">${escapeHtml(t.winHint)}</p>
-      <div id="win-topup-list"><p class="empty">${escapeHtml(t.winEmpty)}</p></div>
-    </div>
+    <p class="hint">${escapeHtml(t.winHint)}</p>
+    <div id="win-topup-list"><p class="empty">${escapeHtml(t.winEmpty)}</p></div>
   </section>
   <section class="panel" id="panel-mail">
-    <div class="card">
-      <p class="hint">${escapeHtml(t.mailHint)}</p>
-      <div id="notice-list"><p class="empty">${escapeHtml(t.mailEmpty)}</p></div>
-    </div>
+    <p class="hint">${escapeHtml(t.mailHint)}</p>
+    <div id="notice-list"><p class="empty">${escapeHtml(t.mailEmpty)}</p></div>
   </section>
 </div>
 <div class="mask" id="help-mask">
@@ -428,11 +444,13 @@ function renderPromoterDashboard(view) {
       if (btn.getAttribute('data-tab') === 'mail') loadNotices();
     });
   });
-  document.getElementById('promo-link').addEventListener('click', () => {
+  function copyPromoLink() {
     const link = document.getElementById('promo-link').getAttribute('data-link') || '';
     if (navigator.clipboard) navigator.clipboard.writeText(link);
     alert(copy.copied);
-  });
+  }
+  document.getElementById('promo-link').addEventListener('click', copyPromoLink);
+  document.getElementById('copy-link').addEventListener('click', copyPromoLink);
   document.getElementById('wBtn').addEventListener('click', async () => {
     const amt = document.getElementById('wAmt').value;
     const acc = document.getElementById('wAcc').value;

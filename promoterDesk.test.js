@@ -73,6 +73,7 @@ const html = desk.renderPromoterDashboard({
     lang: 'en',
     phone: '0911',
     pass: 'secret',
+    name: 'Abel',
     invited: 3,
     active: 1,
     unpaid: '500 ETB',
@@ -81,7 +82,10 @@ const html = desk.renderPromoterDashboard({
     link: 'https://t.me/anbesaw_bingo_bot?start=promo_ABC',
     history: [{ date: '5/1/2026', amount: 500, status: 'Pending' }]
 });
-assert.ok(html.includes('#0b241c'), 'the dashboard uses the green theme');
+assert.ok(html.includes('#07261c'), 'the dashboard uses the game page background');
+assert.ok(html.includes('#d4bc78') && html.includes('class="balance-banner"'), 'the balance uses the game gold');
+assert.ok(html.includes('class="identity"') && html.includes('Abel') && html.includes('class="metric-rail"'), 'the dashboard shows identity and a metric rail');
+assert.ok(!html.includes('grid-template-columns: 1fr 1fr'), 'the old two-column stat grid is gone');
 assert.ok(!html.includes('#0f172a'), 'the old slate background is gone');
 assert.ok(html.includes('Win Top Up') && html.includes('id="win-topup-list"'));
 assert.ok(html.includes('id="promoter-help-btn"') && html.includes('data-kind="text_change"') && html.includes('data-kind="manual_help"'));
@@ -105,7 +109,11 @@ assert.ok(server.includes("kind: 'commission'") || server.includes("notifyCommis
 assert.ok(server.includes("pushSystemNotice(user, 'win_topup'"), 'a win alert is labeled as a win top up');
 assert.ok(server.includes("pushSystemNotice(user, 'deposit_approved'"), 'a deposit approval is its own alert');
 assert.ok(server.includes("pushSystemNotice(user, 'deposit_pending'"), 'a pending deposit is its own alert');
-assert.ok(server.includes('supportChooserKeyboard'), 'support opens as separate request types');
+assert.ok(server.includes('ln.support_msg'), 'the support button sends the short support note');
+assert.ok(!server.includes('መልሱ በዚሁ ቦት') && !server.includes('The reply comes back in this bot'), 'the bot-reply line is gone');
+assert.ok(server.includes('🔴 ድጋፍ') && server.includes('🔴 Support'), 'support has a red mark');
+assert.ok(server.includes('📣 ልዩ አስተዋዋቂ') && server.includes('📣 Special Announcements'), 'announcements is renamed');
+assert.ok(server.includes('btn_promocode'), 'the telegram promo code button stays');
 assert.ok(server.includes("source: 'system'"), 'stored alerts are marked as sent by this system');
 
 console.log('promoter dashboard checks passed');
