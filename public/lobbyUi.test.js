@@ -45,9 +45,12 @@ assert.ok(wallet.includes('id="wallet-history-list"'), 'transaction history rema
 const profile = between(html, 'id="profile-page"', 'id="navbar"');
 const actions = between(profile, 'class="prof-actions"', 'id="prof-history-panel"');
 assert.ok(actions.indexOf('id="prof-history-btn"') < actions.indexOf('id="prof-help-lbl"'), 'game history leads the profile actions');
-for (const id of ['prof-help-lbl', 'prof-guide-lbl', 'prof-promo-lbl', 'prof-pw-lbl', 'prof-out-lbl', 'prof-history-back']) {
+for (const id of ['prof-help-lbl', 'prof-guide-lbl', 'prof-pw-lbl', 'prof-out-lbl', 'prof-history-back']) {
     assert.ok(profile.includes('id="' + id + '"'), 'profile still has ' + id);
 }
+assert.ok(!profile.includes('prof-promo-lbl') && !profile.includes('Promo Code') && !profile.includes('/promo_app'), 'promo code box is off the profile');
+const gamePage = between(html, 'id="game-page"', 'id="ticket-page"');
+assert.ok(!gamePage.includes('/promo_app') && !gamePage.includes('Promo Code'), 'promo code box is off the match screen');
 assert.ok(!profile.includes('id="prof-tab-history"'), 'duplicate game history tab is gone');
 
 const nav = between(html, 'id="navbar"', '</nav>');

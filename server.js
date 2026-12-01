@@ -9,7 +9,8 @@ const { buildAdminUserSearchQuery } = require('./adminUserSearch');
 const { normalizePhone, gameHistoryQuery, stripUserFromGame } = require('./adminDeleteUser');
 const claimBroadcast = require('./claimBroadcast');
 const cooldownManager = require('./cooldownManager');
-const adminLiveView = require('./adminLiveView'); 
+const adminLiveView = require('./adminLiveView');
+const promoterDesk = require('./promoterDesk'); 
 
 const app = express();
 const server = http.createServer(app);
@@ -303,8 +304,20 @@ const SupportMessage = mongoose.model('SupportMessage', new mongoose.Schema({
     name: String,
     text: String,
     sender: String,
+    kind: { type: String, default: 'support', index: true },
+    source: { type: String, default: 'system', index: true },
     isLatest: { type: Boolean, default: true },
     date: { type: Date, default: Date.now }
+}));
+
+const SystemNotice = mongoose.model('SystemNotice', new mongoose.Schema({
+    phone: { type: String, index: true },
+    telegramId: { type: String, default: '' },
+    kind: { type: String, index: true },
+    title: { type: String, default: '' },
+    body: { type: String, default: '' },
+    source: { type: String, default: 'system', index: true },
+    date: { type: Date, default: Date.now, index: true }
 }));
 
 const ScheduledPost = mongoose.model('ScheduledPost', new mongoose.Schema({
@@ -771,6 +784,27 @@ async function setBirrBalance(amount) {
 // Set TELEGRAM_BOT_TOKEN on the host. Do not commit a live bot token.
 const telegramToken = process.env.TELEGRAM_BOT_TOKEN || "YOUR_TELEGRAM_BOT_TOKEN";
 const bot = new TelegramBot(telegramToken, { polling: false });
+
+function pushSystemNotice(user, kind, bodyHtml) {
+    const note = promoterDesk.formatNotice(kind, bodyHtml);
+    if (user && user.phone) {
+        SystemNotice.create({
+            phone: String(user.phone),
+            telegramId: user.telegramId ? String(user.telegramId) : '',
+            kind: note.kind,
+            title: note.label,
+            body: String(bodyHtml || '').replace(/<[^>]+>/g, ''),
+            source: 'system'
+        }).catch(() => {});
+    }
+    return note.html;
+}
+
+function notifyCommission(promoter, player, commission) {
+    if (!promoter || !promoter.telegramId) return;
+    const msg = pushSystemNotice(promoter, 'commission', `በእርስዎ የጋባዥ ሊንክ የመጣው <b>${promoterDesk.escapeHtml(player && player.name)}</b> አሁን ገቢ አድርጓል።\n\n💰 <b>የእርስዎ ኮሚሽን:</b> +${commission} ETB\n💸 <b>ያልተከፈለ አጠቃላይ ኮሚሽን:</b> ${promoter.promoterUnpaidBalance} ETB`);
+    bot.sendMessage(promoter.telegramId, msg, { parse_mode: 'HTML' }).catch(() => {});
+}
 // The webhook must use the host that is actually serving this process.
 // anbesaw-bingo.onrender.com answers 404, so updates never arrived and the menu was never sent.
 const WEB_URL = String(process.env.PUBLIC_WEB_URL || process.env.RENDER_EXTERNAL_URL || "https://amar-bingo.onrender.com").replace(/\/$/, "");
@@ -1013,10 +1047,7 @@ async function autoApprovePendingDeposits() {
                                 user.promoterCommissionGenerated += commission; 
                                 io.emit('balance_updated', promoter.phone);
                                 
-                                if(promoter.telegramId) {
-                                    let msg = `🎉 <b>የኮሚሽን ገቢ!</b>\n\nበእርስዎ የጋባዥ ሊንክ የመጣው <b>${user.name}</b> አሁን ገቢ አድርጓል።\n\n💰 <b>የእርስዎ ኮሚሽን:</b> +${commission} ETB\n💸 <b>ያልተከፈለ አጠቃላይ ኮሚሽን:</b> ${promoter.promoterUnpaidBalance} ETB`;
-                                    bot.sendMessage(promoter.telegramId, msg, {parse_mode: 'HTML'}).catch(e=>{});
-                                }
+                                notifyCommission(promoter, user, commission);
                             }
                         }
                         if (!user.hasMadeFirstDeposit) user.hasMadeFirstDeposit = true; 
@@ -1029,13 +1060,13 @@ async function autoApprovePendingDeposits() {
 
                         // 🔴 አዲሱ ማስተካከያ: ሲስተሙ ሲያረጋግጥ በቴሌግራም ብሩ እንደገባ እና ቦነስ ካለ ይነግረዋል
                         if (user.telegramId) {
-                            let msg = `✅ <b>ገቢዎ ተረጋግጧል! (Deposit Approved)</b>\n\n💰 <b>ገቢ ያደረጉት:</b> ${actualReceivedAmount} ETB`;
+                            let body = `💰 <b>ገቢ ያደረጉት:</b> ${actualReceivedAmount} ETB`;
                             if (bonus > 0) {
-                                msg += `\n🎁 <b>ያገኙት ቦነስ:</b> ${bonus} ETB`;
-                                msg += `\n💵 <b>አጠቃላይ የገባው:</b> ${actualReceivedAmount + bonus} ETB`;
+                                body += `\n🎁 <b>ያገኙት ቦነስ:</b> ${bonus} ETB`;
+                                body += `\n💵 <b>አጠቃላይ የገባው:</b> ${actualReceivedAmount + bonus} ETB`;
                             }
-                            msg += `\n\n🎯 <b>አሁን ያለው ሂሳብዎ:</b> ${user.playBalance.toFixed(2)} ETB\nመልካም እድል!`;
-                            bot.sendMessage(user.telegramId, msg, {parse_mode: 'HTML'}).catch(e=>{});
+                            body += `\n\n🎯 <b>አሁን ያለው ሂሳብዎ:</b> ${user.playBalance.toFixed(2)} ETB\nመልካም እድል!`;
+                            bot.sendMessage(user.telegramId, pushSystemNotice(user, 'deposit_approved', body), {parse_mode: 'HTML'}).catch(e=>{});
                         }
                     }
                 }
@@ -1338,7 +1369,7 @@ app.post('/api/request-tx', async (req, res) => {
             let checkTx = await Transaction.findById(newTx._id);
             if (checkTx && checkTx.status === 'Pending') {
                 if (user.telegramId) {
-                    let pendMsg = `⏳ <b>የገቢ ጥያቄዎ በመታየት ላይ ነው!</b>\n\n🧾 <b>ማረጋገጫ (TxRef):</b> ${txRef}\n\nባንኩ ሜሴጅ (SMS) እንደላከልን በሰከንዶች ውስጥ በራሱ አረጋግጦ ሂሳብዎ ላይ ይሞላል። እባክዎ ትንሽ ይጠብቁ...`;
+                    let pendMsg = pushSystemNotice(user, 'deposit_pending', `🧾 <b>ማረጋገጫ (TxRef):</b> ${promoterDesk.escapeHtml(txRef)}\n\nባንኩ ሜሴጅ (SMS) እንደላከልን በሰከንዶች ውስጥ በራሱ አረጋግጦ ሂሳብዎ ላይ ይሞላል። እባክዎ ትንሽ ይጠብቁ...`);
                     bot.sendMessage(user.telegramId, pendMsg, {parse_mode: 'HTML'}).catch(e=>{});
                 }
             }
@@ -1365,6 +1396,9 @@ app.post('/api/promoter/withdraw', async (req, res) => {
         await user.save();
 
         await new Transaction({ phone: user.phone, type: 'withdraw', amount: reqAmt, method: "Promoter Comm", smsText: `Transfer to: ${req.body.account}` }).save();
+
+        const withdrawNote = pushSystemNotice(user, 'withdrawal', `መጠን: ${reqAmt} ETB\nወደ: ${promoterDesk.escapeHtml(req.body.account)}`);
+        if (user.telegramId) bot.sendMessage(user.telegramId, withdrawNote, { parse_mode: 'HTML' }).catch(() => {});
 
         res.json({ success: true, message: `✅ የወጪ ጥያቄዎ ለአድሚን ተልኳል!\nበቅርቡ ${reqAmt} ETB ወደ ${req.body.account} ይላካል።` });
     } catch (e) { res.json({ success: false, message: "ስህተት አጋጥሟል" }); }
@@ -1738,10 +1772,7 @@ app.post('/api/admin/manual-receipt-deposit', auth, async (req, res) => {
                 user.promoterCommissionGenerated += commission;
                 io.emit('balance_updated', promoter.phone);
                 
-                if(promoter.telegramId) {
-                    let msg = `🎉 <b>የኮሚሽን ገቢ!</b>\n\nበእርስዎ የጋባዥ ሊንክ የመጣው <b>${user.name}</b> አሁን ገቢ አድርጓል።\n\n💰 <b>የእርስዎ ኮሚሽን:</b> +${commission} ETB\n💸 <b>ያልተከፈለ አጠቃላይ ኮሚሽን:</b> ${promoter.promoterUnpaidBalance} ETB`;
-                    bot.sendMessage(promoter.telegramId, msg, {parse_mode: 'HTML'}).catch(e=>{});
-                }
+                notifyCommission(promoter, user, commission);
             }
         }
 
@@ -2848,10 +2879,7 @@ app.post('/api/admin/action-tx', auth, async (req, res) => {
                     user.promoterCommissionGenerated += commission;
                     io.emit('balance_updated', promoter.phone);
                     
-                    if(promoter.telegramId) {
-                        let msg = `🎉 <b>የኮሚሽን ገቢ!</b>\n\nበእርስዎ የጋባዥ ሊንክ የመጣው <b>${user.name}</b> አሁን ገቢ አድርጓል።\n\n💰 <b>የእርስዎ ኮሚሽን:</b> +${commission} ETB\n💸 <b>ያልተከፈለ አጠቃላይ ኮሚሽን:</b> ${promoter.promoterUnpaidBalance} ETB`;
-                        bot.sendMessage(promoter.telegramId, msg, {parse_mode: 'HTML'}).catch(e=>{});
-                    }
+                    notifyCommission(promoter, user, commission);
                 }
             }
             if (!user.hasMadeFirstDeposit) user.hasMadeFirstDeposit = true;
@@ -5253,7 +5281,7 @@ async function declareWinners(winners, winCtx) {
 
                 if (user.telegramId) {
                     try {
-                        let msg = `🎉 <b>እንኳን ደስ አሎት!</b> (Round #${gameId}) ላይ <b>${splitPrize} ETB</b> አሸንፈዋል! ብሩ ዋና ሂሳብዎ (Main Balance) ላይ ገቢ ተደርጓል።`;
+                        let msg = pushSystemNotice(user, 'win_topup', `(Round #${gameId}) ላይ <b>${splitPrize} ETB</b> አሸንፈዋል። ካርቴላ <b>#${promoterDesk.escapeHtml(w.ticket.id)}</b>። ብሩ ዋና ሂሳብዎ (Main Balance) ላይ ገቢ ተደርጓል።`);
                         bot.sendMessage(user.telegramId, msg, { parse_mode: 'HTML' });
                     } catch (e) { }
                 }
@@ -6643,16 +6671,19 @@ bot.on('message', async (msg) => {
         return bot.sendMessage(chatId, ln.err_cancel, user ? { parse_mode: "HTML", ...getMainMenu(user) } : { reply_markup: { remove_keyboard: true } }); 
     }
 
-    if (state.step === 'support_chat') {
+    const supportKind = promoterDesk.supportStepKind(state.step);
+    if (supportKind) {
         if(!user) return;
-        await SupportMessage.create({ telegramId: msg.from.id.toString(), phone: user.phone, name: user.name, text: text, sender: 'user' });
-        
-        io.emit('new_support_message'); 
-
-        bot.sendMessage(chatId, "✅ መልዕክትዎ ደርሶናል! አድሚን ሲያይ በዚሁ ቦት በኩል ይመልስሎታል።", { parse_mode: "HTML", ...getMainMenu(user) });
+        if (!isBotMenuLabel(text)) {
+            await SupportMessage.create({ telegramId: msg.from.id.toString(), phone: user.phone, name: user.name, text: text, sender: 'user', kind: supportKind, source: 'system' });
+            io.emit('new_support_message');
+            const html = pushSystemNotice(user, supportKind, promoterDesk.escapeHtml(text));
+            bot.sendMessage(chatId, html, { parse_mode: "HTML", ...getMainMenu(user) });
+            state.step = 'idle';
+            botState[chatId] = state;
+            return;
+        }
         state.step = 'idle';
-        botState[chatId] = state;
-        return;
     }
 
     if (state.step === 'awaiting_promo_code') {
@@ -6739,7 +6770,7 @@ bot.on('message', async (msg) => {
     }
     else if (text === t.am.btn_help || text === t.en.btn_help || text === t.or.btn_help || text === t.ti.btn_help || text.includes('ድጋፍ') || text.includes('Support') || text.includes('Deeggarsa') || text.includes('ደገፍ') || text.includes('እርዳታ') || text.includes('Help') || text.includes('Gargaarsa') || text.includes('ሓገዝ') || text === '/help') { 
         if(!user) return; 
-        bot.sendMessage(chatId, ln.support_msg, { parse_mode: "HTML", disable_web_page_preview: true, ...getMainMenu(user) }); 
+        bot.sendMessage(chatId, promoterDesk.supportChooserText(), { parse_mode: "HTML", disable_web_page_preview: true, reply_markup: { inline_keyboard: promoterDesk.supportChooserKeyboard() } }); 
     }
     else if (text === t.am.btn_lang || text === t.en.btn_lang || text === t.or.btn_lang || text === t.ti.btn_lang || text.includes('ቋንቋ') || text.includes('Language') || text === '/lang') { 
         if(!user) return; 
@@ -6780,7 +6811,7 @@ bot.on('message', async (msg) => {
             // 3. አሁንም Pending ከሆነ ለተጠቃሚው ሜሴጅ ይልካል (Approve ከሆነ autoApprovePendingDeposits ራሱ "ገባልህ" ብሎ ይልካል)
             let checkTx = await Transaction.findById(newTx._id);
             if (checkTx && checkTx.status === 'Pending') {
-                let pendMsg = `⏳ <b>የገቢ ጥያቄዎ በመታየት ላይ ነው!</b>\n\n🧾 <b>ማረጋገጫ (TxRef):</b> ${txRef}\n\nባንኩ ሜሴጅ (SMS) እንደላከልን በሰከንዶች ውስጥ በራሱ አረጋግጦ ሂሳብዎ ላይ ይሞላል። እባክዎ ትንሽ ይጠብቁ...`;
+                let pendMsg = pushSystemNotice(user, 'deposit_pending', `🧾 <b>ማረጋገጫ (TxRef):</b> ${promoterDesk.escapeHtml(txRef)}\n\nባንኩ ሜሴጅ (SMS) እንደላከልን በሰከንዶች ውስጥ በራሱ አረጋግጦ ሂሳብዎ ላይ ይሞላል። እባክዎ ትንሽ ይጠብቁ...`);
                 bot.sendMessage(chatId, pendMsg, { parse_mode: "HTML", ...getMainMenu(user) });
             }
         }
@@ -6796,7 +6827,7 @@ bot.on('message', async (msg) => {
         if(user) {
             if(user.mainBalance < state.amount) return bot.sendMessage(chatId, ln.insufficient, { ...getMainMenu(user) });
             user.mainBalance -= state.amount; await user.save(); await new Transaction({ phone: user.phone, type: 'withdraw', amount: state.amount, method: state.method, smsText: `Transfer to: ${state.destinationPhone}` }).save();
-            bot.sendMessage(chatId, ln.wit_success(state.amount, state.destinationPhone), { parse_mode: "HTML", ...getMainMenu(user) });
+            bot.sendMessage(chatId, pushSystemNotice(user, 'withdrawal', ln.wit_success(state.amount, promoterDesk.escapeHtml(state.destinationPhone))), { parse_mode: "HTML", ...getMainMenu(user) });
         }
         state.step = 'idle';
     }
@@ -6857,6 +6888,16 @@ bot.on('callback_query', async (query) => {
     // የቴሌግራም ስቴት (State) መቆጣጠሪያ
     if(!botState[chatId]) botState[chatId] = { step: 'idle' }; 
     let state = botState[chatId];
+
+    if (data && data.startsWith('support_kind_')) {
+        if (!user) return bot.answerCallbackQuery(query.id, { text: "Register first.", show_alert: true });
+        const kind = promoterDesk.supportKind(data.replace('support_kind_', ''));
+        if (!kind) return bot.answerCallbackQuery(query.id);
+        state.step = kind === 'text_change' ? 'support_text_change' : (kind === 'manual_help' ? 'support_manual' : 'support_general');
+        botState[chatId] = state;
+        bot.sendMessage(chatId, promoterDesk.supportPrompt(kind), { parse_mode: "HTML", ...cancelKeyboard(ln) });
+        return bot.answerCallbackQuery(query.id);
+    }
     
     // 3. ዴፖዚት ሲደረግ (አዲሱ የባንክ ኮድ ያለበት)
     if (data.startsWith('dep_')) {
@@ -7080,171 +7121,97 @@ app.get('/promoter', async (req, res) => {
     let phone = req.query.phone;
     let pass = req.query.pass;
     let user = await User.findOne({ phone, password: pass });
-    if(!user || !user.isPromoter) return res.send("<h1 style='color:red; text-align:center; margin-top:50px;'>❌ Unauthorized / የተፈቀደ አስተዋዋቂ አይደሉም!</h1>");
+    if(!user || !user.isPromoter) return res.send("<h1 style='color:#e6c878; text-align:center; margin-top:50px;'>Unauthorized</h1>");
 
-    let referredUsers = await User.find({ referredBy: user.phone });
+    let referredUsers = await User.find({ referredBy: user.phone }).select('totalDeposited').lean();
     let activeDepositedUsers = referredUsers.filter(u => u.totalDeposited > 0).length;
-
-    let txHistory = await Transaction.find({ phone: user.phone, method: "Promoter Comm" }).sort({ date: -1 }).limit(15);
-    
+    let txHistory = await Transaction.find({ phone: user.phone, method: "Promoter Comm" }).sort({ date: -1 }).limit(15).lean();
     let myCode = user.refCode ? user.refCode : user.phone;
     let link = `https://t.me/anbesaw_bingo_bot?start=promo_${myCode}`;
-
-    let lang = user.language || 'am';
-    
-    const proTrans = {
-        am: {
-            dash: "📊 ዳሽቦርድ (Dashboard)",
-            brought: "👥 ያመጧቸው (Total)", active: "✅ ገቢ ያደረጉ (Active)", bal: "💰 ሂሳብ (Balance)", earned: "🎁 የተሰበሰበ ኮሚሽን",
-            perc: "📈 የኮሚሽን መጠንዎ", link_title: "🔗 ኮሚሽን ማግኛ ሊንክ (Promo Link):", copy_hint: "📋 ይጫኑ ኮፒ ለማድረግ", copied: "✅ ሊንክዎ ኮፒ ተደርጓል (Link Copied)!",
-            wit_title: "💸 ኮሚሽን ወጪ ማድረጊያ", wit_desc: "ያገኙትን ኮሚሽን በቀጥታ ወደ አካውንትዎ ያስገቡ",
-            amt_ph: "የብር መጠን (ቢያንስ 500 ብር)", acc_ph: "የባንክ አካውንት (ወይም ስልክ)", btn_wit: "ወጪ አድርግ (Withdraw)",
-            wait: "እባክዎ ይጠብቁ...", alert_fill: "እባክዎ መረጃውን በትክክል ይሙሉ!", err_conn: "ግንኙነት ተቋርጧል",
-            hist_title: "📜 የወጪ ታሪክ (Withdraw History)", date: "ቀን", amt: "መጠን", status: "ሁኔታ", no_hist: "ምንም ታሪክ የለም (No History)"
-        },
-        en: {
-            dash: "📊 Promoter Dashboard",
-            brought: "👥 Total Invited", active: "✅ Active Depositors", bal: "💰 Unpaid Balance", earned: "🎁 Total Earned",
-            perc: "📈 Your Commission %", link_title: "🔗 Your Share Link:", copy_hint: "📋 Click to Copy", copied: "✅ Link Copied!",
-            wit_title: "💸 Withdraw Commission", wit_desc: "Withdraw your earned commissions directly",
-            amt_ph: "Amount (Min 500 ETB)", acc_ph: "Bank Account (or Phone)", btn_wit: "Withdraw Now",
-            wait: "Please wait...", alert_fill: "Please fill in all details!", err_conn: "Connection Error",
-            hist_title: "📜 Withdrawal History", date: "Date", amt: "Amount", status: "Status", no_hist: "No History Found"
-        }
-    };
-    
-    let pr = proTrans[lang] || proTrans['am'];
-
-    let html = `
-    <!DOCTYPE html>
-    <html lang="${lang}">
-    <head>
-        <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-        <title>Promoter Dashboard</title>
-        <style>
-            body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: white; margin: 0; padding: 20px; }
-            .card { background: linear-gradient(145deg, #1e293b, #0f172a); border: 1px solid #334155; border-radius: 16px; padding: 20px; margin-bottom: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
-            .title { font-size: 22px; font-weight: bold; color: #38bdf8; text-align: center; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 1px; }
-            .stat-box { background: #1e293b; padding: 15px; border-radius: 12px; margin-bottom: 15px; border-left: 4px solid #38bdf8; display:flex; justify-content: space-between; align-items:center;}
-            .stat-box.green { border-left-color: #34d399; }
-            .stat-box.orange { border-left-color: #fb923c; }
-            .stat-title { font-size: 13px; color: #94a3b8; margin-bottom:5px;}
-            .stat-value { font-size: 22px; font-weight: bold; color: #fff; }
-            .input-group { margin-bottom: 15px; }
-            input { width: 100%; padding: 14px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: white; box-sizing: border-box; font-size:16px; outline:none; text-align:center;}
-            input:focus { border-color: #fb923c; }
-            .btn { background: #fb923c; color: #fff; border: none; padding: 16px; width: 100%; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s;}
-            .btn:active { transform: scale(0.98); }
-            .link-box { background: #020617; padding: 15px; border-radius: 8px; font-size: 13px; color: #34d399; word-break: break-all; text-align:center; border: 1px dashed #34d399; cursor:pointer;}
-            .loader { display: none; margin-top: 10px; text-align: center; color: #fb923c; font-size:14px;}
-        </style>
-    </head>
-    <body>
-        <div style="text-align: left; margin-bottom: 15px; font-family: 'Segoe UI', Tahoma, sans-serif; font-size: 16px; font-weight: 900; letter-spacing: 1px; background: rgba(0,0,0,0.3); display: inline-block; padding: 5px 10px; border-radius: 6px;">
-            <span style="color: #4ade80;">አንበሳው</span> <span style="color: #ffffff;">ቢንጎ</span>
-        </div>
-
-        <div class="card">
-            <div class="title">${pr.dash}</div>
-            
-            <div class="stat-box">
-                <div style="flex:1;">
-                    <div class="stat-title">${pr.brought}</div>
-                    <div class="stat-value">${referredUsers.length}</div>
-                </div>
-                <div style="flex:1; border-left: 1px solid #334155; padding-left: 15px;">
-                    <div class="stat-title">${pr.active}</div>
-                    <div class="stat-value" style="color:#4ade80;">${activeDepositedUsers}</div>
-                </div>
-                <div style="font-size:30px; margin-left: 10px;">🧑‍🤝‍🧑</div>
-            </div>
-
-            <div class="stat-box orange">
-                <div><div class="stat-title">${pr.bal}</div><div class="stat-value" id="unpaidBal">${(user.promoterUnpaidBalance || 0).toLocaleString()} ETB</div></div>
-                <div style="font-size:30px;">💳</div>
-            </div>
-
-            <div class="stat-box green">
-                <div><div class="stat-title">${pr.earned}</div><div class="stat-value">${(user.promoterEarned || 0).toLocaleString()} ETB</div></div>
-                <div style="font-size:30px;">💸</div>
-            </div>
-
-            <div class="stat-box" style="border-left-color: #a855f7;">
-                <div><div class="stat-title">${pr.perc}</div><div class="stat-value" style="color:#a855f7;">${user.promoterPercent}%</div></div>
-                <div style="font-size:30px;">🔥</div>
-            </div>
-
-            <h3 style="font-size:14px; color:#94a3b8; margin-top:20px;">${pr.link_title}</h3>
-            <div class="link-box" onclick="navigator.clipboard.writeText('${link}'); alert('${pr.copied}');">${link} <br><br><span style="color:white; font-size:11px; background:#1e293b; padding:5px 10px; border-radius:5px;">${pr.copy_hint}</span></div>
-        </div>
-
-        <div class="card" style="border-top: 4px solid #fb923c;">
-            <h3 style="margin-top:0; color:#fb923c; text-align:center;">${pr.wit_title}</h3>
-            <p style="color:#94a3b8; font-size:12px; text-align:center; margin-bottom:20px;">${pr.wit_desc}</p>
-            <div class="input-group">
-                <input type="number" id="wAmt" placeholder="${pr.amt_ph}">
-            </div>
-            <div class="input-group">
-                <input type="text" id="wAcc" placeholder="${pr.acc_ph}">
-            </div>
-            <button class="btn" id="wBtn" onclick="requestWithdraw()">${pr.btn_wit}</button>
-            <div class="loader" id="loader">${pr.wait}</div>
-        </div>
-
-        <div class="card" style="margin-top:20px; padding: 15px;">
-            <h3 style="color:#38bdf8; text-align:center; margin-top:0;">${pr.hist_title}</h3>
-            <table style="width:100%; border-collapse: collapse; font-size: 13px; text-align: left;">
-                <thead>
-                    <tr style="border-bottom: 1px solid #475569; color:#94a3b8;">
-                        <th style="padding: 10px 5px;">${pr.date}</th>
-                        <th style="padding: 10px 5px;">${pr.amt}</th>
-                        <th style="padding: 10px 5px;">${pr.status}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${txHistory.length > 0 ? txHistory.map(tx => `
-                        <tr style="border-bottom: 1px solid #334155;">
-                            <td style="padding: 10px 5px;">${new Date(tx.date).toLocaleDateString()}</td>
-                            <td style="padding: 10px 5px; font-weight:bold; color:#fb923c;">${tx.amount} ETB</td>
-                            <td style="padding: 10px 5px;">
-                                <span style="background:${tx.status==='Approved'?'#064e3b':(tx.status==='Pending'?'#78350f':'#7f1d1d')}; color:${tx.status==='Approved'?'#34d399':(tx.status==='Pending'?'#fbbf24':'#f87171')}; padding: 3px 8px; border-radius: 4px; font-size:11px;">${tx.status}</span>
-                            </td>
-                        </tr>
-                    `).join('') : `<tr><td colspan="3" style="text-align:center; padding: 15px; color:#94a3b8;">${pr.no_hist}</td></tr>`}
-                </tbody>
-            </table>
-        </div>
-
-        <script>
-            async function requestWithdraw() {
-                let amt = document.getElementById('wAmt').value;
-                let acc = document.getElementById('wAcc').value;
-                if(!amt || !acc) return alert('${pr.alert_fill}');
-                
-                document.getElementById('wBtn').style.display = 'none';
-                document.getElementById('loader').style.display = 'block';
-
-                try {
-                    let res = await fetch('/api/promoter/withdraw', {
-                        method: 'POST',
-                        headers: {'Content-Type': 'application/json'},
-                        body: JSON.stringify({ phone: '${phone}', pass: '${pass}', amount: amt, account: acc })
-                    });
-                    let data = await res.json();
-                    alert(data.message);
-                    if(data.success) { window.location.reload(); }
-                } catch(e) {
-                    alert('${pr.err_conn}');
-                }
-                
-                document.getElementById('wBtn').style.display = 'block';
-                document.getElementById('loader').style.display = 'none';
-            }
-        </script>
-    </body>
-    </html>
-    `;
+    const html = promoterDesk.renderPromoterDashboard({
+        lang: user.language || 'am',
+        phone: user.phone,
+        pass: user.password,
+        invited: referredUsers.length,
+        active: activeDepositedUsers,
+        unpaid: (user.promoterUnpaidBalance || 0).toLocaleString() + ' ETB',
+        earned: (user.promoterEarned || 0).toLocaleString() + ' ETB',
+        percent: user.promoterPercent,
+        link,
+        history: txHistory.map((tx) => ({
+            date: new Date(tx.date).toLocaleDateString(),
+            amount: tx.amount,
+            status: tx.status
+        }))
+    });
     res.send(html);
+});
+
+async function loadPromoter(req) {
+    const phone = String((req.body && req.body.phone) || req.query.phone || '');
+    const pass = String((req.body && req.body.pass) || req.query.pass || '');
+    const user = await User.findOne({ phone, password: pass });
+    if (!user || !user.isPromoter) return null;
+    return user;
+}
+
+app.get('/api/promoter/win-topups', async (req, res) => {
+    try {
+        const user = await loadPromoter(req);
+        if (!user) return res.status(401).json({ success: false, rows: [] });
+        const referred = await User.find({ referredBy: user.phone }).select('name phone').lean();
+        const phones = referred.map((item) => item.phone);
+        const wins = phones.length
+            ? await Transaction.find({ phone: { $in: phones }, type: 'win' }).select('phone type amount status smsText method description date').sort({ date: -1 }).limit(300).lean()
+            : [];
+        const gameIds = wins.map((tx) => {
+            const match = String(tx.method || '').match(/(\d+)/);
+            return match ? Number(match[1]) : 0;
+        }).filter(Boolean);
+        const games = gameIds.length
+            ? await GameHistory.find({ gameId: { $in: gameIds } }).select('gameId ticketId winnerPhone winnerPhoneList playersData.phone playersData.ticketsData.id').lean()
+            : [];
+        res.json({ success: true, rows: promoterDesk.shapeWinTopUps(referred, wins, games) });
+    } catch (e) {
+        res.json({ success: false, rows: [] });
+    }
+});
+
+app.get('/api/promoter/notices', async (req, res) => {
+    try {
+        const user = await loadPromoter(req);
+        if (!user) return res.status(401).json({ success: false, notices: [] });
+        const rows = await SystemNotice.find({ phone: user.phone, source: 'system' }).sort({ date: -1 }).limit(40).lean();
+        res.json({ success: true, notices: promoterDesk.systemNoticesOnly(rows) });
+    } catch (e) {
+        res.json({ success: false, notices: [] });
+    }
+});
+
+app.post('/api/promoter/support', async (req, res) => {
+    try {
+        const user = await loadPromoter(req);
+        if (!user) return res.json({ success: false, message: 'Unauthorized' });
+        const kind = promoterDesk.supportKind(req.body.kind);
+        const text = String(req.body.text || '').trim();
+        if (!kind) return res.json({ success: false, message: 'Choose a request type.' });
+        if (text.length < 2) return res.json({ success: false, message: 'Write a short message.' });
+        await SupportMessage.create({
+            telegramId: user.telegramId || '',
+            phone: user.phone,
+            name: user.name,
+            text,
+            sender: 'user',
+            kind,
+            source: 'system'
+        });
+        const html = pushSystemNotice(user, kind, promoterDesk.escapeHtml(text));
+        if (user.telegramId) bot.sendMessage(user.telegramId, html, { parse_mode: 'HTML' }).catch(() => {});
+        const note = promoterDesk.formatNotice(kind, '');
+        res.json({ success: true, message: note.emoji + ' ' + note.label, kind: note.kind });
+    } catch (e) {
+        res.json({ success: false, message: 'Connection error' });
+    }
 });
 
 app.get('/promo_app', async (req, res) => {

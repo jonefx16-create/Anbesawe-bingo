@@ -765,10 +765,6 @@
             <div class="caller-box" style="position: relative;">
                 <div id="caller-ball" class="caller-ball">--</div>
                 
-                <div style="position: absolute; top: 5px; right: 5px; display: flex; flex-direction: column; gap: 5px;">
-                    <div onclick="window.location.href='/promo_app?phone=' + currentUser.phone + '&pass=' + currentUser.password" style="font-size: 14px; cursor: pointer; z-index: 10; background: #0e3a2c; border-radius: 50%; width: 28px; height: 28px; display: flex; justify-content: center; align-items: center; border: 1px solid #d4bc78; box-shadow: 0 0 5px rgba(0,0,0,0.7);">🎟️</div>
-                </div>
-
             </div>
             
             <div class="tickets-history-box">
@@ -921,9 +917,6 @@
         </button>
         <button class="prof-list-btn" onclick="openGuideModal()">
             <div style="display:flex; align-items:center;"><span class="icon-bg" style="padding: 0 8px 0 0; font-size: 16px;">📖</span> <span id="prof-guide-lbl">የጨዋታው መመሪያ እና ደንብ</span></div><span class="prof-chev">›</span>
-        </button>
-        <button class="prof-list-btn" onclick="window.location.href='/promo_app?phone=' + currentUser.phone + '&pass=' + currentUser.password">
-            <div style="display:flex; align-items:center;"><span class="icon-bg" style="padding: 0 8px 0 0; font-size: 16px;">🎟️</span> <span id="prof-promo-lbl">ፕሮሞ ኮድ (Promo Code)</span></div><span class="prof-chev">›</span>
         </button>
         <button class="prof-list-btn" onclick="document.getElementById('pw-modal-overlay').style.display='flex'">
             <div style="display:flex; align-items:center;"><span class="icon-bg" style="padding: 0 8px 0 0; font-size: 16px;">🔐</span> <span id="prof-pw-lbl">የይለፍ ቃል ቀይር</span></div><span class="prof-chev">›</span>
@@ -1164,7 +1157,7 @@
 
             document.getElementById('guide-close-btn').innerText = "ተረዳሁ";
 
-            document.getElementById('prof-promo-lbl').innerText = "ፕሮሞ ኮድ (Promo Code)"; document.getElementById('prof-pw-lbl').innerText = "የይለፍ ቃል ቀይር"; document.getElementById('prof-out-lbl').innerText = "ከሲስተም ውጣ";
+            document.getElementById('prof-pw-lbl').innerText = "የይለፍ ቃል ቀይር"; document.getElementById('prof-out-lbl').innerText = "ከሲስተም ውጣ";
             if (document.getElementById('prof-history-lbl')) document.getElementById('prof-history-lbl').innerText = "የጨዋታ ታሪክ (Game History)";
             if (document.getElementById('prof-tab-history')) document.getElementById('prof-tab-history').innerText = "Game History";
             if (document.getElementById('prof-history-back-lbl')) document.getElementById('prof-history-back-lbl').innerText = "ወደ ፕሮፋይል ተመለስ";
@@ -1216,7 +1209,7 @@
 
             document.getElementById('guide-close-btn').innerText = "Got it (Close)";
 
-            document.getElementById('prof-promo-lbl').innerText = "Promo Code"; document.getElementById('prof-pw-lbl').innerText = "Change Password"; document.getElementById('prof-out-lbl').innerText = "Logout";
+            document.getElementById('prof-pw-lbl').innerText = "Change Password"; document.getElementById('prof-out-lbl').innerText = "Logout";
             if (document.getElementById('prof-history-lbl')) document.getElementById('prof-history-lbl').innerText = "Game History";
             if (document.getElementById('prof-tab-history')) document.getElementById('prof-tab-history').innerText = "Game History";
             if (document.getElementById('prof-history-back-lbl')) document.getElementById('prof-history-back-lbl').innerText = "Back to Profile";
