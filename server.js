@@ -9,7 +9,8 @@ const { buildAdminUserSearchQuery } = require('./adminUserSearch');
 const { normalizePhone, gameHistoryQuery, stripUserFromGame } = require('./adminDeleteUser');
 const claimBroadcast = require('./claimBroadcast');
 const cooldownManager = require('./cooldownManager');
-const adminLiveView = require('./adminLiveView'); 
+const adminLiveView = require('./adminLiveView');
+const promoterDesk = require('./promoterDesk'); 
 
 const app = express();
 const server = http.createServer(app);
@@ -303,8 +304,20 @@ const SupportMessage = mongoose.model('SupportMessage', new mongoose.Schema({
     name: String,
     text: String,
     sender: String,
+    kind: { type: String, default: 'support', index: true },
+    source: { type: String, default: 'system', index: true },
     isLatest: { type: Boolean, default: true },
     date: { type: Date, default: Date.now }
+}));
+
+const SystemNotice = mongoose.model('SystemNotice', new mongoose.Schema({
+    phone: { type: String, index: true },
+    telegramId: { type: String, default: '' },
+    kind: { type: String, index: true },
+    title: { type: String, default: '' },
+    body: { type: String, default: '' },
+    source: { type: String, default: 'system', index: true },
+    date: { type: Date, default: Date.now, index: true }
 }));
 
 const ScheduledPost = mongoose.model('ScheduledPost', new mongoose.Schema({
@@ -771,6 +784,27 @@ async function setBirrBalance(amount) {
 // Set TELEGRAM_BOT_TOKEN on the host. Do not commit a live bot token.
 const telegramToken = process.env.TELEGRAM_BOT_TOKEN || "YOUR_TELEGRAM_BOT_TOKEN";
 const bot = new TelegramBot(telegramToken, { polling: false });
+
+function pushSystemNotice(user, kind, bodyHtml) {
+    const note = promoterDesk.formatNotice(kind, bodyHtml);
+    if (user && user.phone) {
+        SystemNotice.create({
+            phone: String(user.phone),
+            telegramId: user.telegramId ? String(user.telegramId) : '',
+            kind: note.kind,
+            title: note.label,
+            body: String(bodyHtml || '').replace(/<[^>]+>/g, ''),
+            source: 'system'
+        }).catch(() => {});
+    }
+    return note.html;
+}
+
+function notifyCommission(promoter, player, commission) {
+    if (!promoter || !promoter.telegramId) return;
+    const msg = pushSystemNotice(promoter, 'commission', `በእርስዎ የጋባዥ ሊንክ የመጣው <b>${promoterDesk.escapeHtml(player && player.name)}</b> አሁን ገቢ አድርጓል።\n\n💰 <b>የእርስዎ ኮሚሽን:</b> +${commission} ETB\n💸 <b>ያልተከፈለ አጠቃላይ ኮሚሽን:</b> ${promoter.promoterUnpaidBalance} ETB`);
+    bot.sendMessage(promoter.telegramId, msg, { parse_mode: 'HTML' }).catch(() => {});
+}
 // The webhook must use the host that is actually serving this process.
 // anbesaw-bingo.onrender.com answers 404, so updates never arrived and the menu was never sent.
 const WEB_URL = String(process.env.PUBLIC_WEB_URL || process.env.RENDER_EXTERNAL_URL || "https://amar-bingo.onrender.com").replace(/\/$/, "");
@@ -1013,10 +1047,7 @@ async function autoApprovePendingDeposits() {
                                 user.promoterCommissionGenerated += commission; 
                                 io.emit('balance_updated', promoter.phone);
                                 
-                                if(promoter.telegramId) {
-                                    let msg = `🎉 <b>የኮሚሽን ገቢ!</b>\n\nበእርስዎ የጋባዥ ሊንክ የመጣው <b>${user.name}</b> አሁን ገቢ አድርጓል።\n\n💰 <b>የእርስዎ ኮሚሽን:</b> +${commission} ETB\n💸 <b>ያልተከፈለ አጠቃላይ ኮሚሽን:</b> ${promoter.promoterUnpaidBalance} ETB`;
-                                    bot.sendMessage(promoter.telegramId, msg, {parse_mode: 'HTML'}).catch(e=>{});
-                                }
+                                notifyCommission(promoter, user, commission);
                             }
                         }
                         if (!user.hasMadeFirstDeposit) user.hasMadeFirstDeposit = true; 
@@ -1029,13 +1060,13 @@ async function autoApprovePendingDeposits() {
 
                         // 🔴 አዲሱ ማስተካከያ: ሲስተሙ ሲያረጋግጥ በቴሌግራም ብሩ እንደገባ እና ቦነስ ካለ ይነግረዋል
                         if (user.telegramId) {
-                            let msg = `✅ <b>ገቢዎ ተረጋግጧል! (Deposit Approved)</b>\n\n💰 <b>ገቢ ያደረጉት:</b> ${actualReceivedAmount} ETB`;
+                            let body = `💰 <b>ገቢ ያደረጉት:</b> ${actualReceivedAmount} ETB`;
                             if (bonus > 0) {
-                                msg += `\n🎁 <b>ያገኙት ቦነስ:</b> ${bonus} ETB`;
-                                msg += `\n💵 <b>አጠቃላይ የገባው:</b> ${actualReceivedAmount + bonus} ETB`;
+                                body += `\n🎁 <b>ያገኙት ቦነስ:</b> ${bonus} ETB`;
+                                body += `\n💵 <b>አጠቃላይ የገባው:</b> ${actualReceivedAmount + bonus} ETB`;
                             }
-                            msg += `\n\n🎯 <b>አሁን ያለው ሂሳብዎ:</b> ${user.playBalance.toFixed(2)} ETB\nመልካም እድል!`;
-                            bot.sendMessage(user.telegramId, msg, {parse_mode: 'HTML'}).catch(e=>{});
+                            body += `\n\n🎯 <b>አሁን ያለው ሂሳብዎ:</b> ${user.playBalance.toFixed(2)} ETB\nመልካም እድል!`;
+                            bot.sendMessage(user.telegramId, pushSystemNotice(user, 'deposit_approved', body), {parse_mode: 'HTML'}).catch(e=>{});
                         }
                     }
                 }
@@ -1338,7 +1369,7 @@ app.post('/api/request-tx', async (req, res) => {
             let checkTx = await Transaction.findById(newTx._id);
             if (checkTx && checkTx.status === 'Pending') {
                 if (user.telegramId) {
-                    let pendMsg = `⏳ <b>የገቢ ጥያቄዎ በመታየት ላይ ነው!</b>\n\n🧾 <b>ማረጋገጫ (TxRef):</b> ${txRef}\n\nባንኩ ሜሴጅ (SMS) እንደላከልን በሰከንዶች ውስጥ በራሱ አረጋግጦ ሂሳብዎ ላይ ይሞላል። እባክዎ ትንሽ ይጠብቁ...`;
+                    let pendMsg = pushSystemNotice(user, 'deposit_pending', `🧾 <b>ማረጋገጫ (TxRef):</b> ${promoterDesk.escapeHtml(txRef)}\n\nባንኩ ሜሴጅ (SMS) እንደላከልን በሰከንዶች ውስጥ በራሱ አረጋግጦ ሂሳብዎ ላይ ይሞላል። እባክዎ ትንሽ ይጠብቁ...`);
                     bot.sendMessage(user.telegramId, pendMsg, {parse_mode: 'HTML'}).catch(e=>{});
                 }
             }
@@ -1365,6 +1396,9 @@ app.post('/api/promoter/withdraw', async (req, res) => {
         await user.save();
 
         await new Transaction({ phone: user.phone, type: 'withdraw', amount: reqAmt, method: "Promoter Comm", smsText: `Transfer to: ${req.body.account}` }).save();
+
+        const withdrawNote = pushSystemNotice(user, 'withdrawal', `መጠን: ${reqAmt} ETB\nወደ: ${promoterDesk.escapeHtml(req.body.account)}`);
+        if (user.telegramId) bot.sendMessage(user.telegramId, withdrawNote, { parse_mode: 'HTML' }).catch(() => {});
 
         res.json({ success: true, message: `✅ የወጪ ጥያቄዎ ለአድሚን ተልኳል!\nበቅርቡ ${reqAmt} ETB ወደ ${req.body.account} ይላካል።` });
     } catch (e) { res.json({ success: false, message: "ስህተት አጋጥሟል" }); }
@@ -1738,10 +1772,7 @@ app.post('/api/admin/manual-receipt-deposit', auth, async (req, res) => {
                 user.promoterCommissionGenerated += commission;
                 io.emit('balance_updated', promoter.phone);
                 
-                if(promoter.telegramId) {
-                    let msg = `🎉 <b>የኮሚሽን ገቢ!</b>\n\nበእርስዎ የጋባዥ ሊንክ የመጣው <b>${user.name}</b> አሁን ገቢ አድርጓል።\n\n💰 <b>የእርስዎ ኮሚሽን:</b> +${commission} ETB\n💸 <b>ያልተከፈለ አጠቃላይ ኮሚሽን:</b> ${promoter.promoterUnpaidBalance} ETB`;
-                    bot.sendMessage(promoter.telegramId, msg, {parse_mode: 'HTML'}).catch(e=>{});
-                }
+                notifyCommission(promoter, user, commission);
             }
         }
 
@@ -2848,10 +2879,7 @@ app.post('/api/admin/action-tx', auth, async (req, res) => {
                     user.promoterCommissionGenerated += commission;
                     io.emit('balance_updated', promoter.phone);
                     
-                    if(promoter.telegramId) {
-                        let msg = `🎉 <b>የኮሚሽን ገቢ!</b>\n\nበእርስዎ የጋባዥ ሊንክ የመጣው <b>${user.name}</b> አሁን ገቢ አድርጓል።\n\n💰 <b>የእርስዎ ኮሚሽን:</b> +${commission} ETB\n💸 <b>ያልተከፈለ አጠቃላይ ኮሚሽን:</b> ${promoter.promoterUnpaidBalance} ETB`;
-                        bot.sendMessage(promoter.telegramId, msg, {parse_mode: 'HTML'}).catch(e=>{});
-                    }
+                    notifyCommission(promoter, user, commission);
                 }
             }
             if (!user.hasMadeFirstDeposit) user.hasMadeFirstDeposit = true;
@@ -6451,7 +6479,7 @@ function releaseBannedBotState(user) {
 const t = {
     am: {
         welcome: "🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 <b>እንኳን ወደ ANBESAW BINGO በደህና መጡ!</b> 🎉\n\nየኢትዮጵያ #1 እና በጣም ታማኝ የሆነው የቢንጎ መጫወቻ ፕላትፎርም። አሁኑኑ ይጫወቱ፣ ያሸንፉ፣ እና ወዲያውኑ ወደ ሂሳብዎ ገቢ ያድርጉ!\n\n👇 <b>ከታች ካሉት አማራጮች የሚፈልጉትን ይምረጡ፡</b>",
-        btn_play: "🎮 ቢንጎ ተጫወት", btn_profile: "👤 ፕሮፋይል", btn_balance: "👜 ቦርሳ", btn_deposit: "📥 ገቢ (Deposit)", btn_withdraw: "📤 ወጪ (Withdraw)", btn_invite: "🔗 ጋብዝ & አግኝ", btn_promo: "📣 ልዩ ማስታወቂያዎች", btn_guide: "📖 መመሪያ እና ደንቦች", btn_help: "🛟 ድጋፍ", btn_rules: "📜 ደንቦች", btn_lang: "🌐 ቋንቋ (Language)", btn_bonus: "🎁 ቦነስ (Claim Promo)", btn_back: "🔙 ወደ ኋላ ተመለስ", btn_promocode: "🎟️ ፕሮሞ ኮድ",
+        btn_play: "🎮 ቢንጎ ተጫወት", btn_profile: "👤 ፕሮፋይል", btn_balance: "👜 ቦርሳ", btn_deposit: "📥 ገቢ (Deposit)", btn_withdraw: "📤 ወጪ (Withdraw)", btn_invite: "🔗 ጋብዝ & አግኝ", btn_promo: "📣 ልዩ አስተዋዋቂ", btn_guide: "📖 መመሪያ እና ደንቦች", btn_help: "🔴 ድጋፍ", btn_rules: "📜 ደንቦች", btn_lang: "🌐 ቋንቋ (Language)", btn_bonus: "🎁 ቦነስ (Claim Promo)", btn_back: "🔙 ወደ ኋላ ተመለስ", btn_promocode: "🎟️ ፕሮሞ ኮድ",
         share_contact: "📱 ለመመዝገብ ስልክ ቁጥር ያጋሩ", err_reg_first: "እባክዎ መጀመሪያ /start ብለው ይመዝገቡ።", err_cancel: "❌ ትዕዛዙ ተቋርጧል።",
         profile_text: (u) => `👤 <b>የእርስዎ ፕሮፋይል</b>\n\nሰላም <b>${u.name}</b>\n\n📱 <b>ስልክ</b>\n${u.phone}\n\n🆔 <b>መለያ</b>\n${u.refCode || "—"}\n\n👜 <b>ቦርሳ</b>\n🟢 የመጫወቻ ቦርሳ · <b>${Number(u.playBalance || 0).toFixed(2)} ETB</b>\n🟡 ዋና ቦርሳ · <b>${Number(u.mainBalance || 0).toFixed(2)} ETB</b>\n\nቢንጎ ለመጫወት ከታች <b>ቢንጎ ተጫወት</b> የሚለውን ይጫኑ።`,
         balance_text: (u) => `👜 <b>ቦርሳ</b>\n\n🟢 <b>የመጫወቻ ቦርሳ</b>\n${Number(u.playBalance || 0).toFixed(2)} ETB\nካርድ ለመግዛት ብቻ። ወጪ አይደረግም።\n\n🟡 <b>ዋና ቦርሳ</b>\n${Number(u.mainBalance || 0).toFixed(2)} ETB\nያሸነፉት እዚህ ይገባል። ከዚህ መውጣት ይችላሉ።`,
@@ -6466,12 +6494,12 @@ const t = {
         invalid_amt: (min) => `❌ ትክክለኛ መጠን ያስገቡ (ቢያንስ ${min} ብር):`, enter_sms: (amt) => `✅ መጠን: <b>${amt} ETB</b>\n\nእባክዎ ክፍያ የፈጸሙበትን የ <b>ትክክለኛውን የባንክ SMS ማረጋገጫ (Tx Ref) ፅሁፍ</b> አሁን እዚህ ይላኩ፦`,
         dep_success: "✅ <b>የገቢ ጥያቄዎ በተሳካ ሁኔታ ተልኳል!</b>\n\nሲረጋገጥ በሰከንዶች ውስጥ ይሞላል።",
         enter_wit_amt: (acc, min) => `✅ አካውንት: <b>${acc}</b>\n\nማውጣት የሚፈልጉትን መጠን ያስገቡ (ቢያንስ ${min} ብር):`, insufficient: "❌ በዋና ሂሳብዎ ላይ በቂ ብር የለም!", wit_success: (amt, acc) => `✅ <b>የወጪ ጥያቄዎ ተልኳል!</b>\n\nመጠን: ${amt} ETB\nወደ: ${acc}\n\nበቅርቡ ይላካል!`,
-        support_msg: `🛟 <b>ድጋፍ</b>\n\nጥያቄ፣ ገቢ ወይም ወጪ ችግር ካለዎት በዚህ ቅደም ተከተል ያግኙን።\n\n<b>1 · ቴሌግራም</b>\nቀጥታ ይጻፉ፦ <a href="https://t.me/anbesawbingo">@anbesawbingo</a>\nመልሱ በዚሁ ቦት ይመጣል።\n\n<b>2 · መመሪያ</b>\nየጨዋታ ደንብ፣ ቦርሳ፣ ገቢ እና ወጪ በ «መመሪያ እና ደንቦች» ውስጥ አሉ።\n\n<b>3 · ሲጽፉ ያክሉ</b>\nስምዎን፣ ስልክዎን እና የችግሩን አጭር መግለጫ ይላኩ።`,
+        support_msg: `🛟 <b>ድጋፍ</b>\n\n<a href="https://t.me/anbesawbingo">@anbesawbingo</a> ይጻፉ።\nስም፣ ስልክ እና አጭር መግለጫ ያክሉ።`,
         play_msg: "በአንበሳው ቢንጎ ቤት ይጫወቱ ይዝናኑ በሺዎች ያሸንፉ\nመልካም እድል ይሁንሎት"
     },
     en: {
         welcome: "🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 <b>Welcome to ANBESAW BINGO!</b> 🎉\n\nEthiopia's #1 BINGO platform.\n\n👇 <b>Choose an option:</b>",
-        btn_play: "🎮 PLAY BINGO", btn_profile: "👤 Profile", btn_balance: "👜 Wallet", btn_deposit: "📥 Deposit", btn_withdraw: "📤 Withdraw", btn_invite: "🔗 Invite & Earn", btn_promo: "📣 Special Announcements", btn_guide: "📖 Guide & Rules", btn_help: "🛟 Support", btn_rules: "📜 Rules", btn_lang: "🌐 Language", btn_bonus: "🎁 Claim Promo Bonus", btn_back: "🔙 Go Back", btn_promocode: "🎟️ Promo Code",
+        btn_play: "🎮 PLAY BINGO", btn_profile: "👤 Profile", btn_balance: "👜 Wallet", btn_deposit: "📥 Deposit", btn_withdraw: "📤 Withdraw", btn_invite: "🔗 Invite & Earn", btn_promo: "📣 Special Announcements", btn_guide: "📖 Guide & Rules", btn_help: "🔴 Support", btn_rules: "📜 Rules", btn_lang: "🌐 Language", btn_bonus: "🎁 Claim Promo Bonus", btn_back: "🔙 Go Back", btn_promocode: "🎟️ Promo Code",
         share_contact: "📱 Share Contact", err_reg_first: "Register first by sending /start.", err_cancel: "❌ Action cancelled.",
         profile_text: (u) => `👤 <b>Your Profile</b>\n\nHello <b>${u.name}</b>\n\n📱 <b>Phone</b>\n${u.phone}\n\n🆔 <b>ID</b>\n${u.refCode || "—"}\n\n👜 <b>Wallet</b>\n🟢 Play wallet · <b>${Number(u.playBalance || 0).toFixed(2)} ETB</b>\n🟡 Main wallet · <b>${Number(u.mainBalance || 0).toFixed(2)} ETB</b>\n\nTap <b>PLAY BINGO</b> below to start.`,
         balance_text: (u) => `👜 <b>Wallet</b>\n\n🟢 <b>Play wallet</b>\n${Number(u.playBalance || 0).toFixed(2)} ETB\nFor buying cards. It cannot be withdrawn.\n\n🟡 <b>Main wallet</b>\n${Number(u.mainBalance || 0).toFixed(2)} ETB\nWinnings land here and can be withdrawn.`,
@@ -6485,27 +6513,27 @@ const t = {
         wit_info: (method) => `🏦 Bank: <b>${method}</b>\n\nEnter the <b>Account or Phone number</b>:`,
         invalid_amt: (min) => `❌ Invalid Amount. Min ${min} ETB:`, enter_sms: (amt) => `✅ Amount: <b>${amt} ETB</b>\n\nPaste exact <b>Bank SMS</b>:`,
         dep_success: "✅ <b>Deposit Request Sent!</b>", enter_wit_amt: (acc, min) => `✅ Account: <b>${acc}</b>\n\nEnter withdrawal amount (Min ${min} ETB):`, insufficient: "❌ Insufficient Main Balance!", wit_success: (amt, acc) => `✅ <b>Withdrawal Request Sent!</b>\nAmount: ${amt} ETB\nTo: ${acc}`,
-        support_msg: `🛟 <b>Support</b>\n\nFor a question, a deposit, or a withdrawal, use this order.\n\n<b>1 · Telegram</b>\nWrite directly: <a href="https://t.me/anbesawbingo">@anbesawbingo</a>\nThe reply comes back in this bot.\n\n<b>2 · Guide</b>\nGame rules, the wallet, and deposit or withdrawal steps are in Guide &amp; Rules.\n\n<b>3 · What to include</b>\nSend your name, phone number, and a short description of the problem.`,
+        support_msg: `🛟 <b>Support</b>\n\nWrite to <a href="https://t.me/anbesawbingo">@anbesawbingo</a>.\nAdd your name, phone, and a short note.`,
         play_msg: "Play and have fun at Anbesaw Bingo and win thousands!\nGood luck!"
     },
     or: {
-        welcome: "🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 <b>Baga nagaan dhuftan!</b> 🎉", btn_play: "🎮 Bingo Taphadhu", btn_profile: "👤 Pirofaayilii", btn_balance: "👜 Borsaa", btn_deposit: "📥 Galchuu", btn_withdraw: "📤 Baasuu", btn_invite: "🔗 Afeeri", btn_promo: "📣 Beeksisa Addaa", btn_guide: "📖 Qajeelfama fi Seera", btn_help: "🛟 Deeggarsa", btn_rules: "📜 Seera", btn_lang: "🌐 Afaan", btn_bonus: "🎁 Boonasii", btn_back: "🔙 Duubatti", btn_promocode: "🎟️ Promo Code", share_contact: "📱 Lakkoofsa ergi", err_reg_first: "Dura /start tuqi.", err_cancel: "❌ Haqameera.",
+        welcome: "🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 <b>Baga nagaan dhuftan!</b> 🎉", btn_play: "🎮 Bingo Taphadhu", btn_profile: "👤 Pirofaayilii", btn_balance: "👜 Borsaa", btn_deposit: "📥 Galchuu", btn_withdraw: "📤 Baasuu", btn_invite: "🔗 Afeeri", btn_promo: "📣 Beeksisa Addaa", btn_guide: "📖 Qajeelfama fi Seera", btn_help: "🔴 Deeggarsa", btn_rules: "📜 Seera", btn_lang: "🌐 Afaan", btn_bonus: "🎁 Boonasii", btn_back: "🔙 Duubatti", btn_promocode: "🎟️ Promo Code", share_contact: "📱 Lakkoofsa ergi", err_reg_first: "Dura /start tuqi.", err_cancel: "❌ Haqameera.",
         profile_text: (u) => `👤 <b>Pirofaayilii</b>\n\n🔹 <b>Maqaa:</b> ${u.name}\n🔹 <b>Lakkoofsa:</b> ${u.phone}\n\n💰 <b>Herrega Taphaa:</b> ${u.playBalance.toFixed(2)} ETB\n💰 <b>Muummee:</b> ${u.mainBalance.toFixed(2)} ETB`,
         balance_text: (u) => `💰 <b>Herrega Kee:</b>\n\n🟢 Tapha: <b>${u.playBalance.toFixed(2)} ETB</b>\n🟡 Muummee: <b>${u.mainBalance.toFixed(2)} ETB</b>`,
         dep_msg: "🏦 <b>Baankii filadhu:</b>", wit_msg: "🏦 <b>Baankii baasuuf filadhu:</b>", invite_msg: (l) => `🔗 <b>Afeeri</b>\n\nLachuun keessan Boonasii argattu!\n\n👇 Liinkii Kee:\n${l}`, guide_msg: `📖 <b>Akkaataa Tapha:</b> Sarara guutu BINGO!`, rules_msg: `📜 <b>Seera:</b> Telebirr gara Telebirr QOFA. CBEBirr gara CBEBirr QOFA.`, choose_lang: "Afaan filadhu:", lang_set: "✅ Jijjiirameera!", warn_telebirr: "⚠️ Telebirr gara Telebirr QOFA!\n\n", warn_cbebirr: "⚠️ CBEBirr gara CBEBirr QOFA!\n\n",
         bank_info: (method, warning, name, num) => `🏦 Baankii: <b>${method}</b>\n\n${warning}Qarshii ergaa:\n👤 Maqaa: <b>${name}</b>\n👉 Lakkoofsa: <b>${num}</b>\n\n<b>Hamma qarshii</b> asitti barreessaa (Fkn: 100):`,
         wit_info: (method) => `🏦 Baankii: <b>${method}</b>\n\nLakkoofsa barreessaa:`, invalid_amt: (min) => `❌ Yoo xiqqaate ${min} ETB:`, enter_sms: (amt) => `✅ Hamma: <b>${amt} ETB</b>\n\nAmma <b>SMS Baankii</b> asitti ergaa:`, dep_success: "✅ <b>Ergameera!</b>", enter_wit_amt: (acc, min) => `✅ Herrega: <b>${acc}</b>\n\nHamma galchaa (Min ${min}):`, insufficient: "❌ Qarshiን ga'aan hin jiru!", wit_success: (amt, acc) => `✅ <b>Ergameera!</b>`,
-        support_msg: `🛟 <b>Deeggarsa</b>\n\n<b>1 · Telegram</b>\n<a href="https://t.me/anbesawbingo">@anbesawbingo</a>\n\n<b>2 · Qajeelfama</b>\nSeera, borsaa fi galchuu Qajeelfama fi Seera keessa jira.\n\n<b>3 · Ergi</b>\nMaqaa, lakkoofsa fi rakkoo gabaabaa ergi.`,
+        support_msg: `🛟 <b>Deeggarsa</b>\n\n<a href="https://t.me/anbesawbingo">@anbesawbingo</a> barreessi.\nMaqaa, lakkoofsa fi rakkoo gabaabaa dabaluu.`,
         play_msg: "ANBESAW BINGO irratti taphadhaa, bashannanaa, kumaatama mo'adhaa!\nCarraa Gaarii!"
     },
     ti: {
-        welcome: "🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 <b>እንቋዕ ብደሓን መጻእኩም!</b> 🎉", btn_play: "🎮 ቢንጎ ጻወት", btn_profile: "👤 ፕሮፋይል", btn_balance: "👜 ቦርሳ", btn_deposit: "📥 ኣእቱ", btn_withdraw: "📤 ኣውጽእ", btn_invite: "🔗 ዕደም", btn_promo: "📣 ፍሉይ መተሓሳሰቢ", btn_guide: "📖 መምርሒን ሕግን", btn_help: "🛟 ደገፍ", btn_rules: "📜 ሕግታት", btn_lang: "🌐 ቋንቋ", btn_bonus: "🎁 ቦነስ", btn_back: "🔙 ንድሕሪት", btn_promocode: "🎟️ Promo Code", share_contact: "📱 ቁጽሪ ኣካፍል", err_reg_first: "ቅድም /start በሉ።", err_cancel: "❌ ተቋሪጹ።",
+        welcome: "🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 <b>እንቋዕ ብደሓን መጻእኩም!</b> 🎉", btn_play: "🎮 ቢንጎ ጻወት", btn_profile: "👤 ፕሮፋይል", btn_balance: "👜 ቦርሳ", btn_deposit: "📥 ኣእቱ", btn_withdraw: "📤 ኣውጽእ", btn_invite: "🔗 ዕደም", btn_promo: "📣 ፍሉይ መተሓሳሰቢ", btn_guide: "📖 መምርሒን ሕግን", btn_help: "🔴 ደገፍ", btn_rules: "📜 ሕግታት", btn_lang: "🌐 ቋንቋ", btn_bonus: "🎁 ቦነስ", btn_back: "🔙 ንድሕሪት", btn_promocode: "🎟️ Promo Code", share_contact: "📱 ቁጽሪ ኣካፍል", err_reg_first: "ቅድም /start በሉ።", err_cancel: "❌ ተቋሪጹ።",
         profile_text: (u) => `👤 <b>ፕሮፋይል</b>\n\n🔹 <b>ስም:</b> ${u.name}\n🔹 <b>ስልኪ:</b> ${u.phone}\n\n💰 <b>መጻወቲ:</b> ${u.playBalance.toFixed(2)} ETB\n💰 <b>ቀንዲ:</b> ${u.mainBalance.toFixed(2)} ETB`,
         balance_text: (u) => `💰 <b>ናይ ሕሳብ ሓበሬታ:</b>\n\n🟢 መጻወቲ: <b>${u.playBalance.toFixed(2)} ETB</b>\n🟡 ቀንዲ: <b>${u.mainBalance.toFixed(2)} ETB</b>`,
         dep_msg: "🏦 <b>ባንኪ ምረጽ?</b>", wit_msg: "🏦 <b>ባንኪ ምረጽ?</b>", invite_msg: (l) => `🔗 <b>ዕደምን ረኸብን</b>\n\nንስኹም ሆነ ንሱ ፍሉይ ቦነስ ክትረኽቡ ኢኹም!\n\n👇 ሊንክ:\n${l}`, guide_msg: `📖 <b>መምርሒ:</b> ምሉእ መስመር እንተሰሪሖም BINGO!`, rules_msg: `📜 <b>ሕግታት:</b> ካብ ቴሌብር ናብ ቴሌብር ጥራይ። ካብ CBEBirr ናብ CBEBirr ጥራይ።`, choose_lang: "ቋንቋ ምረጹ:", lang_set: "✅ ተቐይሩ ኣሎ!", warn_telebirr: "⚠️ ካብ ቴሌብር ናብ ቴሌብር ጥራይ!\n\n", warn_cbebirr: "⚠️ ካብ CBEBirr ናብ CBEBirr ጥራይ!\n\n",
         bank_info: (method, warning, name, num) => `🏦 ባንኪ: <b>${method}</b>\n\n${warning}ገንዘብ ናብዚ ኣእትዉ:\n👤 ስም: <b>${name}</b>\n👉 ቁጽሪ: <b>${num}</b>\n\n<b>መጠን ገንዘብ</b> ኣብዚ ጽሓፉ (ንኣብነት: 100):`,
         wit_info: (method) => `🏦 ባንኪ: <b>${method}</b>\n\n<b>ቁጽሪ ስልኪ ወይ ኣካውንት</b> ኣእትዉ፦`, invalid_amt: (min) => `❌ እንተወሓደ ${min} ብር:`, enter_sms: (amt) => `✅ መጠን: <b>${amt} ETB</b>\n\nሕጂ <b>ትኽክለኛ SMS</b> ስደዱ፦`, dep_success: "✅ <b>ተላኢኹ!</b>", enter_wit_amt: (acc, min) => `✅ ኣካውንት: <b>${acc}</b>\n\nመጠን ኣእትዉ (Min ${min}):`, insufficient: "❌ እኹል ገንዘብ የለን!", wit_success: (amt, acc) => `✅ <b>ተላኢኹ!</b>`,
-        support_msg: `🛟 <b>ደገፍ</b>\n\n<b>1 · ቴሌግራም</b>\n<a href="https://t.me/anbesawbingo">@anbesawbingo</a>\n\n<b>2 · መምርሒ</b>\nሕግታት፣ ቦርሳ፣ ምእታውን ምውጻእን ኣብ መምርሒን ሕግን ኣለዉ።\n\n<b>3 · ምስ ትጽሕፉ</b>\nስምኩም፣ ቁጽሪ ስልኪኩምን ሓጺር መግለጺ ጸገምን ስደዱ።`,
+        support_msg: `🛟 <b>ደገፍ</b>\n\n<a href="https://t.me/anbesawbingo">@anbesawbingo</a> ጽሓፉ።\nስም፣ ቁጽሪ ስልኪን ሓጺር መግለጺን ወስኹ።`,
         play_msg: "ኣብ አንበሳው ቢንጎ ጻወቱ፡ ተዘናግዑ፡ ብኣሽሓት ድማ ዕወቱ!\nሰናይ ዕድል!"
     }
 };
@@ -6643,16 +6671,19 @@ bot.on('message', async (msg) => {
         return bot.sendMessage(chatId, ln.err_cancel, user ? { parse_mode: "HTML", ...getMainMenu(user) } : { reply_markup: { remove_keyboard: true } }); 
     }
 
-    if (state.step === 'support_chat') {
+    const supportKind = promoterDesk.supportStepKind(state.step);
+    if (supportKind) {
         if(!user) return;
-        await SupportMessage.create({ telegramId: msg.from.id.toString(), phone: user.phone, name: user.name, text: text, sender: 'user' });
-        
-        io.emit('new_support_message'); 
-
-        bot.sendMessage(chatId, "✅ መልዕክትዎ ደርሶናል! አድሚን ሲያይ በዚሁ ቦት በኩል ይመልስሎታል።", { parse_mode: "HTML", ...getMainMenu(user) });
+        if (!isBotMenuLabel(text)) {
+            await SupportMessage.create({ telegramId: msg.from.id.toString(), phone: user.phone, name: user.name, text: text, sender: 'user', kind: supportKind, source: 'system' });
+            io.emit('new_support_message');
+            const html = pushSystemNotice(user, supportKind, promoterDesk.escapeHtml(text));
+            bot.sendMessage(chatId, html, { parse_mode: "HTML", ...getMainMenu(user) });
+            state.step = 'idle';
+            botState[chatId] = state;
+            return;
+        }
         state.step = 'idle';
-        botState[chatId] = state;
-        return;
     }
 
     if (state.step === 'awaiting_promo_code') {
@@ -6715,17 +6746,17 @@ bot.on('message', async (msg) => {
             bot.sendMessage(chatId, ln.invite_msg(normalLink) + statsText, { parse_mode: "HTML", disable_web_page_preview: true, ...getMainMenu(user) });
         }
     } 
-    else if (text === t.am.btn_promo || text === t.en.btn_promo || text === t.or.btn_promo || text === t.ti.btn_promo || text.includes('ልዩ ማስታወቂያ') || text.includes('ድርጅቱን አስተዋውቅ') || text.includes('አስተዋውቅ') || text.includes('Special Announcements') || text.includes('Promote') || text.includes('Promoter')) { 
+    else if (text === t.am.btn_promo || text === t.en.btn_promo || text === t.or.btn_promo || text === t.ti.btn_promo || text.includes('ልዩ ማስታወቂያ') || text.includes('ልዩ አስተዋዋቂ') || text.includes('ድርጅቱን አስተዋውቅ') || text.includes('አስተዋውቅ') || text.includes('Special Announcements') || text.includes('Promote') || text.includes('Promoter')) { 
         if(!user) return bot.sendMessage(chatId, ln.err_reg_first); 
         if(user.isPromoter) {
-            bot.sendMessage(chatId, "📣 <b>ልዩ ማስታወቂያዎች</b>\n\nከታች ያለውን ቁልፍ ተጭነው የአስተዋዋቂ መረጃዎን ይመልከቱ፣ ያገኙትን ኮሚሽንም ወጪ ያድርጉ።", {
+            bot.sendMessage(chatId, "📣 <b>ልዩ አስተዋዋቂ</b>\n\nከታች ያለውን ቁልፍ ተጭነው የአስተዋዋቂ መረጃዎን ይመልከቱ፣ ያገኙትን ኮሚሽንም ወጪ ያድርጉ።", {
                 parse_mode: "HTML",
                 reply_markup: {
                     inline_keyboard: [[{ text: "🚀 ዳሽቦርድ ክፈት (Open Dashboard)", web_app: { url: `${WEB_URL}/promoter?phone=${user.phone}&pass=${user.password}` } }]]
                 }
             });
         } else {
-            bot.sendMessage(chatId, "📣 <b>ልዩ ማስታወቂያዎች</b>\n\nአዲስ ማስታወቂያ ሲወጣ እዚህ ይታያል።\n\nልዩ አስተዋዋቂ ለመሆን አድሚን ያናግሩ፦ <b>@anbesawbingo</b>", { parse_mode: "HTML", ...getMainMenu(user) });
+            bot.sendMessage(chatId, "📣 <b>ልዩ አስተዋዋቂ</b>\n\nአዲስ ማስታወቂያ ሲወጣ እዚህ ይታያል።\n\nልዩ አስተዋዋቂ ለመሆን አድሚን ያናግሩ፦ <b>@anbesawbingo</b>", { parse_mode: "HTML", ...getMainMenu(user) });
         }
     } 
     else if (text === t.am.btn_guide || text === t.en.btn_guide || text === t.or.btn_guide || text === t.ti.btn_guide || text.includes('መመሪያ') || text.includes('Guide') || text.includes('Qajeelfama') || text.includes('መምርሒ')) { 
@@ -6780,7 +6811,7 @@ bot.on('message', async (msg) => {
             // 3. አሁንም Pending ከሆነ ለተጠቃሚው ሜሴጅ ይልካል (Approve ከሆነ autoApprovePendingDeposits ራሱ "ገባልህ" ብሎ ይልካል)
             let checkTx = await Transaction.findById(newTx._id);
             if (checkTx && checkTx.status === 'Pending') {
-                let pendMsg = `⏳ <b>የገቢ ጥያቄዎ በመታየት ላይ ነው!</b>\n\n🧾 <b>ማረጋገጫ (TxRef):</b> ${txRef}\n\nባንኩ ሜሴጅ (SMS) እንደላከልን በሰከንዶች ውስጥ በራሱ አረጋግጦ ሂሳብዎ ላይ ይሞላል። እባክዎ ትንሽ ይጠብቁ...`;
+                let pendMsg = pushSystemNotice(user, 'deposit_pending', `🧾 <b>ማረጋገጫ (TxRef):</b> ${promoterDesk.escapeHtml(txRef)}\n\nባንኩ ሜሴጅ (SMS) እንደላከልን በሰከንዶች ውስጥ በራሱ አረጋግጦ ሂሳብዎ ላይ ይሞላል። እባክዎ ትንሽ ይጠብቁ...`);
                 bot.sendMessage(chatId, pendMsg, { parse_mode: "HTML", ...getMainMenu(user) });
             }
         }
@@ -6796,7 +6827,7 @@ bot.on('message', async (msg) => {
         if(user) {
             if(user.mainBalance < state.amount) return bot.sendMessage(chatId, ln.insufficient, { ...getMainMenu(user) });
             user.mainBalance -= state.amount; await user.save(); await new Transaction({ phone: user.phone, type: 'withdraw', amount: state.amount, method: state.method, smsText: `Transfer to: ${state.destinationPhone}` }).save();
-            bot.sendMessage(chatId, ln.wit_success(state.amount, state.destinationPhone), { parse_mode: "HTML", ...getMainMenu(user) });
+            bot.sendMessage(chatId, pushSystemNotice(user, 'withdrawal', ln.wit_success(state.amount, promoterDesk.escapeHtml(state.destinationPhone))), { parse_mode: "HTML", ...getMainMenu(user) });
         }
         state.step = 'idle';
     }
@@ -6857,6 +6888,16 @@ bot.on('callback_query', async (query) => {
     // የቴሌግራም ስቴት (State) መቆጣጠሪያ
     if(!botState[chatId]) botState[chatId] = { step: 'idle' }; 
     let state = botState[chatId];
+
+    if (data && data.startsWith('support_kind_')) {
+        if (!user) return bot.answerCallbackQuery(query.id, { text: "Register first.", show_alert: true });
+        const kind = promoterDesk.supportKind(data.replace('support_kind_', ''));
+        if (!kind) return bot.answerCallbackQuery(query.id);
+        state.step = kind === 'text_change' ? 'support_text_change' : (kind === 'manual_help' ? 'support_manual' : 'support_general');
+        botState[chatId] = state;
+        bot.sendMessage(chatId, promoterDesk.supportPrompt(kind), { parse_mode: "HTML", ...cancelKeyboard(ln) });
+        return bot.answerCallbackQuery(query.id);
+    }
     
     // 3. ዴፖዚት ሲደረግ (አዲሱ የባንክ ኮድ ያለበት)
     if (data.startsWith('dep_')) {
@@ -7080,171 +7121,76 @@ app.get('/promoter', async (req, res) => {
     let phone = req.query.phone;
     let pass = req.query.pass;
     let user = await User.findOne({ phone, password: pass });
-    if(!user || !user.isPromoter) return res.send("<h1 style='color:red; text-align:center; margin-top:50px;'>❌ Unauthorized / የተፈቀደ አስተዋዋቂ አይደሉም!</h1>");
+    if(!user || !user.isPromoter) return res.send("<h1 style='color:#e6c878; text-align:center; margin-top:50px;'>Unauthorized</h1>");
 
-    let referredUsers = await User.find({ referredBy: user.phone });
+    let referredUsers = await User.find({ referredBy: user.phone }).select('totalDeposited').lean();
     let activeDepositedUsers = referredUsers.filter(u => u.totalDeposited > 0).length;
-
-    let txHistory = await Transaction.find({ phone: user.phone, method: "Promoter Comm" }).sort({ date: -1 }).limit(15);
-    
+    let txHistory = await Transaction.find({ phone: user.phone, method: "Promoter Comm" }).sort({ date: -1 }).limit(15).lean();
     let myCode = user.refCode ? user.refCode : user.phone;
     let link = `https://t.me/anbesaw_bingo_bot?start=promo_${myCode}`;
-
-    let lang = user.language || 'am';
-    
-    const proTrans = {
-        am: {
-            dash: "📊 ዳሽቦርድ (Dashboard)",
-            brought: "👥 ያመጧቸው (Total)", active: "✅ ገቢ ያደረጉ (Active)", bal: "💰 ሂሳብ (Balance)", earned: "🎁 የተሰበሰበ ኮሚሽን",
-            perc: "📈 የኮሚሽን መጠንዎ", link_title: "🔗 ኮሚሽን ማግኛ ሊንክ (Promo Link):", copy_hint: "📋 ይጫኑ ኮፒ ለማድረግ", copied: "✅ ሊንክዎ ኮፒ ተደርጓል (Link Copied)!",
-            wit_title: "💸 ኮሚሽን ወጪ ማድረጊያ", wit_desc: "ያገኙትን ኮሚሽን በቀጥታ ወደ አካውንትዎ ያስገቡ",
-            amt_ph: "የብር መጠን (ቢያንስ 500 ብር)", acc_ph: "የባንክ አካውንት (ወይም ስልክ)", btn_wit: "ወጪ አድርግ (Withdraw)",
-            wait: "እባክዎ ይጠብቁ...", alert_fill: "እባክዎ መረጃውን በትክክል ይሙሉ!", err_conn: "ግንኙነት ተቋርጧል",
-            hist_title: "📜 የወጪ ታሪክ (Withdraw History)", date: "ቀን", amt: "መጠን", status: "ሁኔታ", no_hist: "ምንም ታሪክ የለም (No History)"
-        },
-        en: {
-            dash: "📊 Promoter Dashboard",
-            brought: "👥 Total Invited", active: "✅ Active Depositors", bal: "💰 Unpaid Balance", earned: "🎁 Total Earned",
-            perc: "📈 Your Commission %", link_title: "🔗 Your Share Link:", copy_hint: "📋 Click to Copy", copied: "✅ Link Copied!",
-            wit_title: "💸 Withdraw Commission", wit_desc: "Withdraw your earned commissions directly",
-            amt_ph: "Amount (Min 500 ETB)", acc_ph: "Bank Account (or Phone)", btn_wit: "Withdraw Now",
-            wait: "Please wait...", alert_fill: "Please fill in all details!", err_conn: "Connection Error",
-            hist_title: "📜 Withdrawal History", date: "Date", amt: "Amount", status: "Status", no_hist: "No History Found"
-        }
-    };
-    
-    let pr = proTrans[lang] || proTrans['am'];
-
-    let html = `
-    <!DOCTYPE html>
-    <html lang="${lang}">
-    <head>
-        <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-        <title>Promoter Dashboard</title>
-        <style>
-            body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: white; margin: 0; padding: 20px; }
-            .card { background: linear-gradient(145deg, #1e293b, #0f172a); border: 1px solid #334155; border-radius: 16px; padding: 20px; margin-bottom: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
-            .title { font-size: 22px; font-weight: bold; color: #38bdf8; text-align: center; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 1px; }
-            .stat-box { background: #1e293b; padding: 15px; border-radius: 12px; margin-bottom: 15px; border-left: 4px solid #38bdf8; display:flex; justify-content: space-between; align-items:center;}
-            .stat-box.green { border-left-color: #34d399; }
-            .stat-box.orange { border-left-color: #fb923c; }
-            .stat-title { font-size: 13px; color: #94a3b8; margin-bottom:5px;}
-            .stat-value { font-size: 22px; font-weight: bold; color: #fff; }
-            .input-group { margin-bottom: 15px; }
-            input { width: 100%; padding: 14px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: white; box-sizing: border-box; font-size:16px; outline:none; text-align:center;}
-            input:focus { border-color: #fb923c; }
-            .btn { background: #fb923c; color: #fff; border: none; padding: 16px; width: 100%; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s;}
-            .btn:active { transform: scale(0.98); }
-            .link-box { background: #020617; padding: 15px; border-radius: 8px; font-size: 13px; color: #34d399; word-break: break-all; text-align:center; border: 1px dashed #34d399; cursor:pointer;}
-            .loader { display: none; margin-top: 10px; text-align: center; color: #fb923c; font-size:14px;}
-        </style>
-    </head>
-    <body>
-        <div style="text-align: left; margin-bottom: 15px; font-family: 'Segoe UI', Tahoma, sans-serif; font-size: 16px; font-weight: 900; letter-spacing: 1px; background: rgba(0,0,0,0.3); display: inline-block; padding: 5px 10px; border-radius: 6px;">
-            <span style="color: #4ade80;">አንበሳው</span> <span style="color: #ffffff;">ቢንጎ</span>
-        </div>
-
-        <div class="card">
-            <div class="title">${pr.dash}</div>
-            
-            <div class="stat-box">
-                <div style="flex:1;">
-                    <div class="stat-title">${pr.brought}</div>
-                    <div class="stat-value">${referredUsers.length}</div>
-                </div>
-                <div style="flex:1; border-left: 1px solid #334155; padding-left: 15px;">
-                    <div class="stat-title">${pr.active}</div>
-                    <div class="stat-value" style="color:#4ade80;">${activeDepositedUsers}</div>
-                </div>
-                <div style="font-size:30px; margin-left: 10px;">🧑‍🤝‍🧑</div>
-            </div>
-
-            <div class="stat-box orange">
-                <div><div class="stat-title">${pr.bal}</div><div class="stat-value" id="unpaidBal">${(user.promoterUnpaidBalance || 0).toLocaleString()} ETB</div></div>
-                <div style="font-size:30px;">💳</div>
-            </div>
-
-            <div class="stat-box green">
-                <div><div class="stat-title">${pr.earned}</div><div class="stat-value">${(user.promoterEarned || 0).toLocaleString()} ETB</div></div>
-                <div style="font-size:30px;">💸</div>
-            </div>
-
-            <div class="stat-box" style="border-left-color: #a855f7;">
-                <div><div class="stat-title">${pr.perc}</div><div class="stat-value" style="color:#a855f7;">${user.promoterPercent}%</div></div>
-                <div style="font-size:30px;">🔥</div>
-            </div>
-
-            <h3 style="font-size:14px; color:#94a3b8; margin-top:20px;">${pr.link_title}</h3>
-            <div class="link-box" onclick="navigator.clipboard.writeText('${link}'); alert('${pr.copied}');">${link} <br><br><span style="color:white; font-size:11px; background:#1e293b; padding:5px 10px; border-radius:5px;">${pr.copy_hint}</span></div>
-        </div>
-
-        <div class="card" style="border-top: 4px solid #fb923c;">
-            <h3 style="margin-top:0; color:#fb923c; text-align:center;">${pr.wit_title}</h3>
-            <p style="color:#94a3b8; font-size:12px; text-align:center; margin-bottom:20px;">${pr.wit_desc}</p>
-            <div class="input-group">
-                <input type="number" id="wAmt" placeholder="${pr.amt_ph}">
-            </div>
-            <div class="input-group">
-                <input type="text" id="wAcc" placeholder="${pr.acc_ph}">
-            </div>
-            <button class="btn" id="wBtn" onclick="requestWithdraw()">${pr.btn_wit}</button>
-            <div class="loader" id="loader">${pr.wait}</div>
-        </div>
-
-        <div class="card" style="margin-top:20px; padding: 15px;">
-            <h3 style="color:#38bdf8; text-align:center; margin-top:0;">${pr.hist_title}</h3>
-            <table style="width:100%; border-collapse: collapse; font-size: 13px; text-align: left;">
-                <thead>
-                    <tr style="border-bottom: 1px solid #475569; color:#94a3b8;">
-                        <th style="padding: 10px 5px;">${pr.date}</th>
-                        <th style="padding: 10px 5px;">${pr.amt}</th>
-                        <th style="padding: 10px 5px;">${pr.status}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${txHistory.length > 0 ? txHistory.map(tx => `
-                        <tr style="border-bottom: 1px solid #334155;">
-                            <td style="padding: 10px 5px;">${new Date(tx.date).toLocaleDateString()}</td>
-                            <td style="padding: 10px 5px; font-weight:bold; color:#fb923c;">${tx.amount} ETB</td>
-                            <td style="padding: 10px 5px;">
-                                <span style="background:${tx.status==='Approved'?'#064e3b':(tx.status==='Pending'?'#78350f':'#7f1d1d')}; color:${tx.status==='Approved'?'#34d399':(tx.status==='Pending'?'#fbbf24':'#f87171')}; padding: 3px 8px; border-radius: 4px; font-size:11px;">${tx.status}</span>
-                            </td>
-                        </tr>
-                    `).join('') : `<tr><td colspan="3" style="text-align:center; padding: 15px; color:#94a3b8;">${pr.no_hist}</td></tr>`}
-                </tbody>
-            </table>
-        </div>
-
-        <script>
-            async function requestWithdraw() {
-                let amt = document.getElementById('wAmt').value;
-                let acc = document.getElementById('wAcc').value;
-                if(!amt || !acc) return alert('${pr.alert_fill}');
-                
-                document.getElementById('wBtn').style.display = 'none';
-                document.getElementById('loader').style.display = 'block';
-
-                try {
-                    let res = await fetch('/api/promoter/withdraw', {
-                        method: 'POST',
-                        headers: {'Content-Type': 'application/json'},
-                        body: JSON.stringify({ phone: '${phone}', pass: '${pass}', amount: amt, account: acc })
-                    });
-                    let data = await res.json();
-                    alert(data.message);
-                    if(data.success) { window.location.reload(); }
-                } catch(e) {
-                    alert('${pr.err_conn}');
-                }
-                
-                document.getElementById('wBtn').style.display = 'block';
-                document.getElementById('loader').style.display = 'none';
-            }
-        </script>
-    </body>
-    </html>
-    `;
+    const html = promoterDesk.renderPromoterDashboard({
+        lang: user.language || 'am',
+        phone: user.phone,
+        pass: user.password,
+        name: user.name || '',
+        invited: referredUsers.length,
+        active: activeDepositedUsers,
+        unpaid: (user.promoterUnpaidBalance || 0).toLocaleString() + ' ETB',
+        earned: (user.promoterEarned || 0).toLocaleString() + ' ETB',
+        percent: user.promoterPercent,
+        link,
+        history: txHistory.map((tx) => ({
+            date: new Date(tx.date).toLocaleDateString(),
+            amount: tx.amount,
+            status: tx.status
+        }))
+    });
     res.send(html);
+});
+
+async function loadPromoter(req) {
+    const phone = String((req.body && req.body.phone) || req.query.phone || '');
+    const pass = String((req.body && req.body.pass) || req.query.pass || '');
+    const user = await User.findOne({ phone, password: pass });
+    if (!user || !user.isPromoter) return null;
+    return user;
+}
+
+app.get('/api/promoter/notices', async (req, res) => {
+    try {
+        const user = await loadPromoter(req);
+        if (!user) return res.status(401).json({ success: false, notices: [] });
+        const rows = await SystemNotice.find({ phone: user.phone, source: 'system' }).sort({ date: -1 }).limit(40).lean();
+        res.json({ success: true, notices: promoterDesk.systemNoticesOnly(rows) });
+    } catch (e) {
+        res.json({ success: false, notices: [] });
+    }
+});
+
+app.post('/api/promoter/support', async (req, res) => {
+    try {
+        const user = await loadPromoter(req);
+        if (!user) return res.json({ success: false, message: 'Unauthorized' });
+        const kind = promoterDesk.supportKind(req.body.kind);
+        const text = String(req.body.text || '').trim();
+        if (!kind) return res.json({ success: false, message: 'Choose a request type.' });
+        if (text.length < 2) return res.json({ success: false, message: 'Write a short message.' });
+        await SupportMessage.create({
+            telegramId: user.telegramId || '',
+            phone: user.phone,
+            name: user.name,
+            text,
+            sender: 'user',
+            kind,
+            source: 'system'
+        });
+        const html = pushSystemNotice(user, kind, promoterDesk.escapeHtml(text));
+        if (user.telegramId) bot.sendMessage(user.telegramId, html, { parse_mode: 'HTML' }).catch(() => {});
+        const note = promoterDesk.formatNotice(kind, '');
+        res.json({ success: true, message: note.emoji + ' ' + note.label, kind: note.kind });
+    } catch (e) {
+        res.json({ success: false, message: 'Connection error' });
+    }
 });
 
 app.get('/promo_app', async (req, res) => {

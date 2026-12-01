@@ -1,0 +1,83 @@
+'use strict';
+
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+const desk = require('./promoterDesk');
+
+const notices = desk.systemNoticesOnly([
+    { source: 'system', kind: 'text_change', body: 'change the jackpot label', date: 1 },
+    { source: 'system', kind: 'manual_help', body: 'please call me', date: 2 },
+    { source: 'system', kind: 'support', body: 'where is my deposit', date: 3 },
+    { source: 'email', kind: 'support', body: 'outside inbox' },
+    { source: 'system', kind: 'newsletter', body: 'not from this system' },
+    { source: 'bank', kind: 'deposit_approved', body: 'raw bank sms' }
+]);
+assert.deepStrictEqual(notices.map((row) => row.kind), ['text_change', 'manual_help', 'support']);
+assert.ok(!notices.some((row) => /outside inbox|newsletter|raw bank sms/.test(row.body)));
+
+const textChange = desk.formatNotice('text_change', 'Rename the banner');
+const manual = desk.formatNotice('manual_help', 'A person should check this account');
+const support = desk.formatNotice('support', 'I cannot withdraw');
+assert.notStrictEqual(textChange.code, manual.code);
+assert.notStrictEqual(manual.code, support.code);
+assert.notStrictEqual(textChange.html, manual.html);
+assert.ok(textChange.html.includes('TEXT CHANGE') && manual.html.includes('MANUAL HELP') && support.html.includes('SUPPORT'));
+assert.strictEqual(desk.supportStepKind('support_text_change'), 'text_change');
+assert.strictEqual(desk.supportStepKind('support_manual'), 'manual_help');
+assert.strictEqual(desk.supportStepKind('support_general'), 'support');
+assert.deepStrictEqual(desk.supportChooserKeyboard().map((row) => row[0].callback_data), [
+    'support_kind_text_change',
+    'support_kind_manual_help',
+    'support_kind_support'
+]);
+
+const html = desk.renderPromoterDashboard({
+    lang: 'en',
+    phone: '0911',
+    pass: 'secret',
+    name: 'Abel',
+    invited: 3,
+    active: 1,
+    unpaid: '500 ETB',
+    earned: '900 ETB',
+    percent: 10,
+    link: 'https://t.me/anbesaw_bingo_bot?start=promo_ABC',
+    history: [{ date: '5/1/2026', amount: 500, status: 'Pending' }]
+});
+assert.ok(html.includes('#07261c'), 'the dashboard uses the game page background');
+assert.ok(html.includes('#d4bc78') && html.includes('class="balance-banner"'), 'the balance uses the game gold');
+assert.ok(html.includes('class="identity"') && html.includes('Abel') && html.includes('class="metric-rail"'), 'the dashboard shows identity and a metric rail');
+assert.ok(!html.includes('grid-template-columns: 1fr 1fr'), 'the old two-column stat grid is gone');
+assert.ok(!html.includes('#0f172a'), 'the old slate background is gone');
+assert.ok(!html.includes('Win Top Up') && !html.includes('win-topup'), 'the added win top up tab is gone');
+assert.ok(html.includes('id="promoter-help-btn"') && html.includes('data-kind="text_change"') && html.includes('data-kind="manual_help"'));
+assert.ok(html.includes('id="notice-list"') && html.includes('/api/promoter/notices'));
+assert.ok(html.includes('/api/promoter/withdraw'));
+assert.ok(!html.includes('Promo Code') && !html.includes('/promo_app'));
+
+const script = (html.match(/<script>([\s\S]*?)<\/script>/) || [])[1];
+const scriptPath = path.join(__dirname, '.promoter-dashboard-syntax.js');
+fs.writeFileSync(scriptPath, script);
+try {
+    execFileSync(process.execPath, ['--check', scriptPath], { stdio: 'pipe' });
+} finally {
+    fs.unlinkSync(scriptPath);
+}
+
+const server = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
+assert.ok(server.includes('promoterDesk.renderPromoterDashboard'), 'the promoter page uses the new layout');
+assert.ok(server.includes("kind: 'commission'") || server.includes("notifyCommission"), 'commission alerts keep their own type');
+assert.ok(server.includes('እንኳን ደስ አሎት!</b> (Round #${gameId})'), 'a win still sends the original congratulations message');
+assert.ok(!server.includes("pushSystemNotice(user, 'win_topup'") && !server.includes('/api/promoter/win-topups'), 'the win payout is not wrapped in a new top-up alert');
+assert.ok(server.includes("pushSystemNotice(user, 'deposit_approved'"), 'a deposit approval is its own alert');
+assert.ok(server.includes("pushSystemNotice(user, 'deposit_pending'"), 'a pending deposit is its own alert');
+assert.ok(server.includes('ln.support_msg'), 'the support button sends the short support note');
+assert.ok(!server.includes('መልሱ በዚሁ ቦት') && !server.includes('The reply comes back in this bot'), 'the bot-reply line is gone');
+assert.ok(server.includes('🔴 ድጋፍ') && server.includes('🔴 Support'), 'support has a red mark');
+assert.ok(server.includes('📣 ልዩ አስተዋዋቂ') && server.includes('📣 Special Announcements'), 'announcements is renamed');
+assert.ok(server.includes('btn_promocode'), 'the telegram promo code button stays');
+assert.ok(server.includes("source: 'system'"), 'stored alerts are marked as sent by this system');
+
+console.log('promoter dashboard checks passed');
