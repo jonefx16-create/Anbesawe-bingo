@@ -6,42 +6,6 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const desk = require('./promoterDesk');
 
-const won = { phone: '0911000001', name: 'Abel', type: 'win', status: 'Approved', amount: 80, smsText: 'Bingo Win - Ticket #18', method: 'Game #4', date: '2026-05-01T00:00:00.000Z' };
-const pending = { phone: '0911000002', name: 'Bereket', type: 'win', status: 'Pending', amount: 40, smsText: 'Bingo Win - Ticket #99', method: 'Game #5', date: '2026-05-02T00:00:00.000Z' };
-const rejected = { phone: '0911000003', name: 'Chala', type: 'win', status: 'Rejected', amount: 10, smsText: 'Bingo Win - Ticket #7', date: '2026-05-03T00:00:00.000Z' };
-const deposit = { phone: '0911000001', name: 'Abel', type: 'deposit', status: 'Approved', amount: 100, smsText: 'bank mail', date: '2026-05-04T00:00:00.000Z' };
-const fromHistory = { phone: '0911000004', name: 'Desta', type: 'win', status: 'Completed', amount: 25, smsText: '', method: 'Game #9', date: '2026-05-05T00:00:00.000Z' };
-
-const users = [
-    { phone: '0911000001', name: 'Abel' },
-    { phone: '0911000002', name: 'Bereket' },
-    { phone: '0911000003', name: 'Chala' },
-    { phone: '0911000004', name: 'Desta' },
-    { phone: '0911000005', name: 'No Win' }
-];
-const games = [{
-    gameId: 9,
-    ticketId: '33',
-    winnerPhone: '0911000004',
-    winnerPhoneList: ['0911000004'],
-    playersData: [{ phone: '0911000004', ticketsData: [{ id: 33 }, { id: 34 }] }]
-}];
-
-const rows = desk.shapeWinTopUps(users, [won, pending, rejected, deposit, fromHistory], games);
-const abel = rows.find((row) => row.phone === '0911000001');
-const bereket = rows.find((row) => row.phone === '0911000002');
-const desta = rows.find((row) => row.phone === '0911000004');
-assert.ok(abel && abel.state === 'succeeded', 'a completed win is listed');
-assert.deepStrictEqual(abel.tickets, [18]);
-assert.strictEqual(abel.amount, 80);
-assert.ok(!rows.some((row) => row.phone === '0911000003'), 'a rejected win is not listed');
-assert.ok(!rows.some((row) => row.phone === '0911000005'), 'a user with no win is not listed');
-assert.strictEqual(bereket.state, 'processing');
-assert.strictEqual(bereket.message, 'rewards are being processed');
-assert.deepStrictEqual(bereket.tickets, [], 'a processing reward does not show cartela numbers');
-assert.ok(desta && desta.state === 'succeeded');
-assert.deepStrictEqual(desta.tickets, [33], 'a succeeded win shows the winning cartela');
-
 const notices = desk.systemNoticesOnly([
     { source: 'system', kind: 'text_change', body: 'change the jackpot label', date: 1 },
     { source: 'system', kind: 'manual_help', body: 'please call me', date: 2 },
@@ -87,11 +51,10 @@ assert.ok(html.includes('#d4bc78') && html.includes('class="balance-banner"'), '
 assert.ok(html.includes('class="identity"') && html.includes('Abel') && html.includes('class="metric-rail"'), 'the dashboard shows identity and a metric rail');
 assert.ok(!html.includes('grid-template-columns: 1fr 1fr'), 'the old two-column stat grid is gone');
 assert.ok(!html.includes('#0f172a'), 'the old slate background is gone');
-assert.ok(html.includes('Win Top Up') && html.includes('id="win-topup-list"'));
+assert.ok(!html.includes('Win Top Up') && !html.includes('win-topup'), 'the added win top up tab is gone');
 assert.ok(html.includes('id="promoter-help-btn"') && html.includes('data-kind="text_change"') && html.includes('data-kind="manual_help"'));
 assert.ok(html.includes('id="notice-list"') && html.includes('/api/promoter/notices'));
-assert.ok(html.includes('/api/promoter/win-topups') && html.includes('/api/promoter/withdraw'));
-assert.ok(html.includes('rewards are being processed'));
+assert.ok(html.includes('/api/promoter/withdraw'));
 assert.ok(!html.includes('Promo Code') && !html.includes('/promo_app'));
 
 const script = (html.match(/<script>([\s\S]*?)<\/script>/) || [])[1];
@@ -106,7 +69,8 @@ try {
 const server = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
 assert.ok(server.includes('promoterDesk.renderPromoterDashboard'), 'the promoter page uses the new layout');
 assert.ok(server.includes("kind: 'commission'") || server.includes("notifyCommission"), 'commission alerts keep their own type');
-assert.ok(server.includes("pushSystemNotice(user, 'win_topup'"), 'a win alert is labeled as a win top up');
+assert.ok(server.includes('እንኳን ደስ አሎት!</b> (Round #${gameId})'), 'a win still sends the original congratulations message');
+assert.ok(!server.includes("pushSystemNotice(user, 'win_topup'") && !server.includes('/api/promoter/win-topups'), 'the win payout is not wrapped in a new top-up alert');
 assert.ok(server.includes("pushSystemNotice(user, 'deposit_approved'"), 'a deposit approval is its own alert');
 assert.ok(server.includes("pushSystemNotice(user, 'deposit_pending'"), 'a pending deposit is its own alert');
 assert.ok(server.includes('ln.support_msg'), 'the support button sends the short support note');

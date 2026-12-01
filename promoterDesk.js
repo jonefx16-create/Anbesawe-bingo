@@ -4,7 +4,6 @@ const NOTICE_KINDS = {
     commission: { kind: 'commission', code: 'COMMISSION', emoji: '💸', label: 'Commission income' },
     deposit_pending: { kind: 'deposit_pending', code: 'DEPOSIT PENDING', emoji: '⏳', label: 'Deposit pending' },
     deposit_approved: { kind: 'deposit_approved', code: 'DEPOSIT APPROVED', emoji: '✅', label: 'Deposit approved' },
-    win_topup: { kind: 'win_topup', code: 'WIN TOP UP', emoji: '🏆', label: 'Win top up' },
     withdrawal: { kind: 'withdrawal', code: 'WITHDRAWAL', emoji: '📤', label: 'Withdrawal request' },
     text_change: { kind: 'text_change', code: 'TEXT CHANGE', emoji: '✏️', label: 'Text change request' },
     manual_help: { kind: 'manual_help', code: 'MANUAL HELP', emoji: '🛟', label: 'Manual assistance' },
@@ -12,7 +11,6 @@ const NOTICE_KINDS = {
 };
 
 const SUPPORT_KINDS = ['text_change', 'manual_help', 'support'];
-const PROCESSING_MESSAGE = 'rewards are being processed';
 
 function jsLiteral(value) {
     return JSON.stringify(value).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
@@ -78,123 +76,6 @@ function supportPrompt(kind) {
     return meta.emoji + ' <b>' + meta.label + '</b>\n<code>' + meta.code + '</code>\n\nWrite the message for this request. It is saved as a ' + meta.code + ' alert, separate from the other support types.';
 }
 
-function ticketsFromText(text) {
-    const ids = [];
-    const re = /(?:ticket|cartela|ካርቴላ)\s*#?\s*(\d+)/ig;
-    const src = String(text || '');
-    let match;
-    while ((match = re.exec(src))) {
-        const id = Number(match[1]);
-        if (id && ids.indexOf(id) === -1) ids.push(id);
-    }
-    return ids;
-}
-
-function gameIdFromMethod(method) {
-    const match = String(method || '').match(/(\d+)/);
-    return match ? Number(match[1]) : 0;
-}
-
-function isSucceededStatus(status) {
-    const key = String(status || '').toLowerCase();
-    return key === 'approved' || key === 'success' || key === 'completed' || key === 'succeeded';
-}
-
-function isProcessingStatus(status) {
-    const key = String(status || '').toLowerCase();
-    return key === 'pending' || key === 'processing';
-}
-
-function winningTicketsFor(game, phone) {
-    if (!game) return [];
-    const want = String(phone || '');
-    const phones = []
-        .concat(game.winnerPhoneList || [])
-        .concat(game.winnerPhone ? [game.winnerPhone] : [])
-        .map((item) => String(item));
-    if (phones.indexOf(want) === -1) return [];
-    const player = (game.playersData || []).find((item) => String(item && item.phone) === want);
-    const held = ((player && player.ticketsData) || []).map((ticket) => Number(ticket && ticket.id)).filter(Boolean);
-    const listed = [];
-    String(game.ticketId || '').split(/[^0-9]+/).forEach((part) => {
-        const id = Number(part);
-        if (id && listed.indexOf(id) === -1) listed.push(id);
-    });
-    const matched = listed.filter((id) => held.indexOf(id) !== -1);
-    if (matched.length) return matched;
-    if (listed.length === 1) return listed;
-    return held;
-}
-
-function uniqueNumbers(list) {
-    const out = [];
-    (list || []).forEach((value) => {
-        const id = Number(value);
-        if (id && out.indexOf(id) === -1) out.push(id);
-    });
-    return out;
-}
-
-function shapeWinTopUps(users, transactions, games) {
-    const byPhone = {};
-    (users || []).forEach((user) => {
-        if (!user || !user.phone) return;
-        byPhone[String(user.phone)] = {
-            phone: String(user.phone),
-            name: user.name || user.phone,
-            succeeded: false,
-            processing: false,
-            amount: 0,
-            tickets: [],
-            latest: 0
-        };
-    });
-    const gameById = {};
-    (games || []).forEach((game) => {
-        if (game && game.gameId != null) gameById[Number(game.gameId)] = game;
-    });
-
-    (transactions || []).forEach((tx) => {
-        if (!tx || String(tx.type || '').toLowerCase() !== 'win') return;
-        const row = byPhone[String(tx.phone)];
-        if (!row) return;
-        const when = tx.date ? new Date(tx.date).getTime() : 0;
-        if (when > row.latest) row.latest = when;
-        if (isProcessingStatus(tx.status)) {
-            row.processing = true;
-            return;
-        }
-        if (!isSucceededStatus(tx.status)) return;
-        row.succeeded = true;
-        row.amount = Number((row.amount + (Number(tx.amount) || 0)).toFixed(2));
-        const fromText = ticketsFromText([tx.smsText, tx.description, tx.method].join(' '));
-        const fromGame = fromText.length ? [] : winningTicketsFor(gameById[gameIdFromMethod(tx.method)], tx.phone);
-        row.tickets = uniqueNumbers(row.tickets.concat(fromText, fromGame));
-    });
-
-    return Object.keys(byPhone).map((phone) => byPhone[phone]).filter((row) => row.succeeded || row.processing).map((row) => {
-        const succeeded = row.succeeded;
-        return {
-            phone: row.phone,
-            name: row.name,
-            state: succeeded ? 'succeeded' : 'processing',
-            processing: row.processing && !succeeded ? true : !!row.processing && succeeded,
-            message: row.processing ? PROCESSING_MESSAGE : '',
-            tickets: succeeded ? row.tickets : [],
-            amount: succeeded ? row.amount : 0,
-            latest: row.latest
-        };
-    }).sort((a, b) => {
-        if (a.state !== b.state) return a.state === 'succeeded' ? -1 : 1;
-        return b.latest - a.latest;
-    }).map((row) => {
-        const copy = Object.assign({}, row);
-        delete copy.latest;
-        if (copy.state === 'processing') copy.processing = true;
-        return copy;
-    });
-}
-
 function copyFor(lang) {
     if (lang === 'en') {
         return {
@@ -221,7 +102,6 @@ function copyFor(lang) {
             status: 'Status',
             emptyHist: 'No withdrawals yet',
             tabHome: 'Overview',
-            tabWin: 'Win Top Up',
             tabMail: 'Messages',
             help: 'Support',
             helpTitle: 'Ask for a change or for help',
@@ -230,11 +110,8 @@ function copyFor(lang) {
             helpHint: 'Tell us what to change, or describe the help you need.',
             helpPh: 'Write your message',
             helpSend: 'Send request',
-            winHint: 'Completed winners are listed with their cartela numbers. A reward that is still open says it is being processed.',
-            winEmpty: 'No completed win top ups yet',
             mailHint: 'Only messages sent by this system are shown. Each alert has its own type.',
-            mailEmpty: 'No system messages yet',
-            cartela: 'Cartela'
+            mailEmpty: 'No system messages yet'
         };
     }
     return {
@@ -261,7 +138,6 @@ function copyFor(lang) {
         status: 'ሁኔታ',
         emptyHist: 'ታሪክ የለም',
         tabHome: 'አጠቃላይ',
-        tabWin: 'Win Top Up',
         tabMail: 'መልዕክቶች',
         help: 'ድጋፍ',
         helpTitle: 'ጽሑፍ ይቀይሩ ወይም እርዳታ ይጠይቁ',
@@ -270,11 +146,8 @@ function copyFor(lang) {
         helpHint: 'የሚቀየረውን ጽሑፍ ወይም የሚፈልጉትን እርዳታ ይጻፉ።',
         helpPh: 'መልዕክትዎን ይጻፉ',
         helpSend: 'ጥያቄ ላክ',
-        winHint: 'ያለቁ አሸናፊዎች ከካርቴላ ቁጥራቸው ጋር ይታያሉ። ገና ያላለቀ ሽልማት እየተሰራ ነው ይላል።',
-        winEmpty: 'የተጠናቀቀ የድል ሽልማት የለም',
         mailHint: 'በዚህ ሲስተም የተላኩ መልዕክቶች ብቻ ይታያሉ። እያንዳንዱ ማሳወቂያ የራሱ አይነት አለው።',
-        mailEmpty: 'የሲስተም መልዕክት የለም',
-        cartela: 'ካርቴላ'
+        mailEmpty: 'የሲስተም መልዕክት የለም'
     };
 }
 
@@ -333,9 +206,8 @@ function renderPromoterDashboard(view) {
   .block { margin-top:10px; }
   .block h2 { margin:0 0 8px; color:#e6c878; font-size:14px; }
   .k, .hint, .empty { color:var(--text-gray); font-size:12px; }
-  .hist-row, .person, .note { display:flex; justify-content:space-between; align-items:center; gap:8px; background:rgba(10,48,36,.92); border:1px solid #c6a85a; border-radius:12px; padding:10px 12px; margin-bottom:8px; }
-  .person, .note { display:block; }
-  .person.processing { border-style:dashed; }
+  .hist-row, .note { display:flex; justify-content:space-between; align-items:center; gap:8px; background:rgba(10,48,36,.92); border:1px solid #c6a85a; border-radius:12px; padding:10px 12px; margin-bottom:8px; }
+  .note { display:block; }
   input, textarea { width:100%; border:1px solid #7a6844; background:rgba(0,0,0,.35); color:#fff; border-radius:12px; padding:12px; margin-bottom:8px; font-size:16px; }
   .go { width:100%; border:1px solid #f6e7c1; border-radius:14px; padding:13px; font-weight:900; background:linear-gradient(180deg,#f0d48a,#b8923e); color:#1a1408; cursor:pointer; }
   .pill { border-radius:999px; padding:2px 8px; font-size:11px; font-weight:800; }
@@ -346,7 +218,6 @@ function renderPromoterDashboard(view) {
   .kind-commission { background:#14543c; color:#bbf7d0; }
   .kind-deposit_pending { background:#3f3208; color:#fde68a; }
   .kind-deposit_approved { background:#166534; color:#dcfce7; }
-  .kind-win_topup { background:#3f2e12; color:#f6e7c1; }
   .kind-withdrawal { background:#4a1d1d; color:#fecaca; }
   .kind-text_change { background:#1e3a5f; color:#bfdbfe; }
   .kind-manual_help { background:#4a1d40; color:#fbcfe8; }
@@ -391,7 +262,6 @@ function renderPromoterDashboard(view) {
   </section>
   <div class="tabs">
     <button class="tab on" type="button" data-tab="overview">${escapeHtml(t.tabHome)}</button>
-    <button class="tab" type="button" data-tab="wins">${escapeHtml(t.tabWin)}</button>
     <button class="tab" type="button" data-tab="mail">${escapeHtml(t.tabMail)}</button>
   </div>
   <section class="panel on" id="panel-overview">
@@ -407,10 +277,6 @@ function renderPromoterDashboard(view) {
       <button class="go" id="wBtn" type="button">${escapeHtml(t.send)}</button>
       <div class="hint" id="loader" style="display:none;">${escapeHtml(t.wait)}</div>
     </div>
-  </section>
-  <section class="panel" id="panel-wins">
-    <p class="hint">${escapeHtml(t.winHint)}</p>
-    <div id="win-topup-list"><p class="empty">${escapeHtml(t.winEmpty)}</p></div>
   </section>
   <section class="panel" id="panel-mail">
     <p class="hint">${escapeHtml(t.mailHint)}</p>
@@ -431,7 +297,7 @@ function renderPromoterDashboard(view) {
 </div>
 <script>
   const auth = { phone: ${jsLiteral(view.phone || '')}, pass: ${jsLiteral(view.pass || '')} };
-  const copy = ${jsLiteral({ copied: t.copied, fill: t.fill, err: t.err, winEmpty: t.winEmpty, mailEmpty: t.mailEmpty, cartela: t.cartela, processing: PROCESSING_MESSAGE })};
+  const copy = ${jsLiteral({ copied: t.copied, fill: t.fill, err: t.err, mailEmpty: t.mailEmpty })};
   let helpKind = 'text_change';
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -440,7 +306,6 @@ function renderPromoterDashboard(view) {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.tab').forEach((item) => item.classList.toggle('on', item === btn));
       document.querySelectorAll('.panel').forEach((panel) => panel.classList.toggle('on', panel.id === 'panel-' + btn.getAttribute('data-tab')));
-      if (btn.getAttribute('data-tab') === 'wins') loadWins();
       if (btn.getAttribute('data-tab') === 'mail') loadNotices();
     });
   });
@@ -466,27 +331,6 @@ function renderPromoterDashboard(view) {
     document.getElementById('wBtn').style.display = 'block';
     document.getElementById('loader').style.display = 'none';
   });
-  function paintWins(rows) {
-    const root = document.getElementById('win-topup-list');
-    if (!rows.length) { root.innerHTML = '<p class="empty">' + esc(copy.winEmpty) + '</p>'; return; }
-    root.innerHTML = rows.map((row) => {
-      if (row.state !== 'succeeded') {
-        return '<div class="person processing"><b>' + esc(row.name) + '</b><div>' + esc(row.message || copy.processing) + '</div></div>';
-      }
-      const tickets = (row.tickets || []).map((id) => '#' + id).join(', ') || '—';
-      const pending = row.message ? '<div>' + esc(row.message) + '</div>' : '';
-      return '<div class="person succeeded"><b>' + esc(row.name) + '</b><div>' + esc(copy.cartela) + ' ' + esc(tickets) + '</div><div>' + esc(row.amount) + ' ETB</div>' + pending + '</div>';
-    }).join('');
-  }
-  async function loadWins() {
-    const root = document.getElementById('win-topup-list');
-    root.innerHTML = '<p class="empty">...</p>';
-    try {
-      const res = await fetch('/api/promoter/win-topups?phone=' + encodeURIComponent(auth.phone) + '&pass=' + encodeURIComponent(auth.pass));
-      const data = await res.json();
-      paintWins((data && data.rows) || []);
-    } catch (e) { root.innerHTML = '<p class="empty">' + esc(copy.err) + '</p>'; }
-  }
   function paintNotices(rows) {
     const root = document.getElementById('notice-list');
     if (!rows.length) { root.innerHTML = '<p class="empty">' + esc(copy.mailEmpty) + '</p>'; return; }
@@ -528,7 +372,6 @@ function renderPromoterDashboard(view) {
 
 module.exports = {
     NOTICE_KINDS,
-    PROCESSING_MESSAGE,
     escapeHtml,
     supportKind,
     formatNotice,
@@ -537,7 +380,5 @@ module.exports = {
     supportChooserKeyboard,
     supportStepKind,
     supportPrompt,
-    ticketsFromText,
-    shapeWinTopUps,
     renderPromoterDashboard
 };

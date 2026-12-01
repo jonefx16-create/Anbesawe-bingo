@@ -5281,7 +5281,7 @@ async function declareWinners(winners, winCtx) {
 
                 if (user.telegramId) {
                     try {
-                        let msg = pushSystemNotice(user, 'win_topup', `(Round #${gameId}) ላይ <b>${splitPrize} ETB</b> አሸንፈዋል። ካርቴላ <b>#${promoterDesk.escapeHtml(w.ticket.id)}</b>። ብሩ ዋና ሂሳብዎ (Main Balance) ላይ ገቢ ተደርጓል።`);
+                        let msg = `🎉 <b>እንኳን ደስ አሎት!</b> (Round #${gameId}) ላይ <b>${splitPrize} ETB</b> አሸንፈዋል! ብሩ ዋና ሂሳብዎ (Main Balance) ላይ ገቢ ተደርጓል።`;
                         bot.sendMessage(user.telegramId, msg, { parse_mode: 'HTML' });
                     } catch (e) { }
                 }
@@ -7155,28 +7155,6 @@ async function loadPromoter(req) {
     if (!user || !user.isPromoter) return null;
     return user;
 }
-
-app.get('/api/promoter/win-topups', async (req, res) => {
-    try {
-        const user = await loadPromoter(req);
-        if (!user) return res.status(401).json({ success: false, rows: [] });
-        const referred = await User.find({ referredBy: user.phone }).select('name phone').lean();
-        const phones = referred.map((item) => item.phone);
-        const wins = phones.length
-            ? await Transaction.find({ phone: { $in: phones }, type: 'win' }).select('phone type amount status smsText method description date').sort({ date: -1 }).limit(300).lean()
-            : [];
-        const gameIds = wins.map((tx) => {
-            const match = String(tx.method || '').match(/(\d+)/);
-            return match ? Number(match[1]) : 0;
-        }).filter(Boolean);
-        const games = gameIds.length
-            ? await GameHistory.find({ gameId: { $in: gameIds } }).select('gameId ticketId winnerPhone winnerPhoneList playersData.phone playersData.ticketsData.id').lean()
-            : [];
-        res.json({ success: true, rows: promoterDesk.shapeWinTopUps(referred, wins, games) });
-    } catch (e) {
-        res.json({ success: false, rows: [] });
-    }
-});
 
 app.get('/api/promoter/notices', async (req, res) => {
     try {
