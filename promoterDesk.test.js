@@ -52,7 +52,8 @@ assert.ok(html.includes('class="identity"') && html.includes('Abel') && html.inc
 assert.ok(!html.includes('grid-template-columns: 1fr 1fr'), 'the old two-column stat grid is gone');
 assert.ok(!html.includes('#0f172a'), 'the old slate background is gone');
 assert.ok(!html.includes('Win Top Up') && !html.includes('win-topup'), 'the added win top up tab is gone');
-assert.ok(html.includes('id="promoter-help-btn"') && html.includes('data-kind="text_change"') && html.includes('data-kind="manual_help"'));
+assert.ok(html.includes('id="promoter-help-btn"') && html.includes('https://t.me/anbesawbingo'), 'support opens Telegram');
+assert.ok(!html.includes('🔴') && !html.includes('id="help-mask"'), 'the support button has no marker or extra sheet');
 assert.ok(html.includes('id="notice-list"') && html.includes('/api/promoter/notices'));
 assert.ok(html.includes('/api/promoter/withdraw'));
 assert.ok(!html.includes('Promo Code') && !html.includes('/promo_app'));
@@ -77,6 +78,8 @@ assert.ok(server.includes('ln.support_msg'), 'the support button sends the short
 assert.ok(!server.includes('መልሱ በዚሁ ቦት') && !server.includes('The reply comes back in this bot'), 'the bot-reply line is gone');
 assert.ok(server.includes('🔴 ድጋፍ') && server.includes('🔴 Support'), 'support has a red mark');
 assert.ok(server.includes('📣 ልዩ አስተዋዋቂ') && server.includes('📣 Special Announcements'), 'announcements is renamed');
+assert.ok(!server.includes('አዲስ ማስታወቂያ ሲወጣ እዚህ ይታያል'), 'the appear-here line is gone');
+assert.ok(server.includes('wit_MPesa') && server.includes('• M-Pesa'), 'withdraw includes M-Pesa');
 assert.ok(server.includes('btn_promocode'), 'the telegram promo code button stays');
 assert.ok(server.includes("source: 'system'"), 'stored alerts are marked as sent by this system');
 

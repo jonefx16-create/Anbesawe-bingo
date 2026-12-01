@@ -45,9 +45,14 @@ assert.ok(wallet.includes('id="wallet-history-list"'), 'transaction history rema
 const profile = between(html, 'id="profile-page"', 'id="navbar"');
 const actions = between(profile, 'class="prof-actions"', 'id="prof-history-panel"');
 assert.ok(actions.indexOf('id="prof-history-btn"') < actions.indexOf('id="prof-help-lbl"'), 'game history leads the profile actions');
-for (const id of ['prof-help-lbl', 'prof-guide-lbl', 'prof-pw-lbl', 'prof-out-lbl', 'prof-history-back']) {
+assert.ok(actions.includes('prof-history-btn wide'), 'game history starts a new tile layout');
+assert.ok(!profile.includes('prof-guide-lbl') && !profile.includes('openGuideModal'), 'guide and rules is off the profile');
+for (const id of ['prof-help-lbl', 'prof-pw-lbl', 'prof-out-lbl', 'prof-history-back']) {
     assert.ok(profile.includes('id="' + id + '"'), 'profile still has ' + id);
 }
+assert.ok(html.includes('#161226') && html.includes('#wallet-page .wallet-card'), 'profile and wallet use a separate color scheme');
+assert.ok(html.includes('data-bankname="mpesa"') && html.includes('M-PESA'), 'withdraw offers M-Pesa with its logo');
+assert.ok(html.includes('#7c3aed 0%, #db2777') && html.includes('class="claim-mark"'), 'the claim button has a new color and shape');
 assert.ok(!profile.includes('prof-promo-lbl') && !profile.includes('Promo Code') && !profile.includes('/promo_app'), 'promo code box is off the profile');
 const gamePage = between(html, 'id="game-page"', 'id="ticket-page"');
 assert.ok(!gamePage.includes('/promo_app') && !gamePage.includes('Promo Code'), 'promo code box is off the match screen');
