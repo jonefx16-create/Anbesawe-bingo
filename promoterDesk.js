@@ -185,7 +185,7 @@ function renderPromoterDashboard(view) {
   .kicker { font-size:11px; letter-spacing:.6px; text-transform:uppercase; color:#e6c878; font-weight:800; }
   .name { font-size:18px; font-weight:900; color:#fff; }
   .phone { font-size:12px; color:var(--text-gray); }
-  .help-btn { border:1px solid #c45656; background:#3a1616; color:#fecaca; border-radius:999px; padding:8px 12px; font-weight:800; cursor:pointer; white-space:nowrap; }
+  .help-btn { border:1px solid #c6a85a; background:transparent; color:#f6e7c1; border-radius:999px; padding:8px 12px; font-weight:800; cursor:pointer; white-space:nowrap; text-decoration:none; }
   .balance-banner { margin-top:10px; background:#d4bc78; color:#1a1408; border-radius:16px; padding:14px 14px 10px; }
   .balance-banner .k { color:#3a2a12; }
   .big { font-size:30px; font-weight:900; line-height:1.1; }
@@ -241,7 +241,7 @@ function renderPromoterDashboard(view) {
         <div class="phone">${phone}</div>
       </div>
     </div>
-    <button class="help-btn" id="promoter-help-btn" type="button">🔴 ${escapeHtml(t.help)}</button>
+    <a class="help-btn" id="promoter-help-btn" href="https://t.me/anbesawbingo">${escapeHtml(t.help)}</a>
   </header>
   <section class="balance-banner">
     <div class="k">${escapeHtml(t.bal)}</div>
@@ -283,22 +283,9 @@ function renderPromoterDashboard(view) {
     <div id="notice-list"><p class="empty">${escapeHtml(t.mailEmpty)}</p></div>
   </section>
 </div>
-<div class="mask" id="help-mask">
-  <div class="sheet">
-    <h2 style="margin:0 0 6px; color:var(--gold); font-size:16px;">${escapeHtml(t.helpTitle)}</h2>
-    <p class="hint">${escapeHtml(t.helpHint)}</p>
-    <div class="choices">
-      <button type="button" class="on" id="kind-text" data-kind="text_change">${escapeHtml(t.helpText)}</button>
-      <button type="button" id="kind-manual" data-kind="manual_help">${escapeHtml(t.helpManual)}</button>
-    </div>
-    <textarea id="help-text" rows="4" placeholder="${escapeHtml(t.helpPh)}"></textarea>
-    <button class="go" id="help-send" type="button">${escapeHtml(t.helpSend)}</button>
-  </div>
-</div>
 <script>
   const auth = { phone: ${jsLiteral(view.phone || '')}, pass: ${jsLiteral(view.pass || '')} };
   const copy = ${jsLiteral({ copied: t.copied, fill: t.fill, err: t.err, mailEmpty: t.mailEmpty })};
-  let helpKind = 'text_change';
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   }
@@ -347,24 +334,6 @@ function renderPromoterDashboard(view) {
       paintNotices((data && data.notices) || []);
     } catch (e) { root.innerHTML = '<p class="empty">' + esc(copy.err) + '</p>'; }
   }
-  document.getElementById('promoter-help-btn').addEventListener('click', () => document.getElementById('help-mask').classList.add('show'));
-  document.getElementById('help-mask').addEventListener('click', (event) => { if (event.target.id === 'help-mask') event.currentTarget.classList.remove('show'); });
-  document.querySelectorAll('.choices button').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      helpKind = btn.getAttribute('data-kind');
-      document.querySelectorAll('.choices button').forEach((item) => item.classList.toggle('on', item === btn));
-    });
-  });
-  document.getElementById('help-send').addEventListener('click', async () => {
-    const text = document.getElementById('help-text').value.trim();
-    if (!text) return alert(copy.fill);
-    try {
-      const res = await fetch('/api/promoter/support', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ phone: auth.phone, pass: auth.pass, kind: helpKind, text: text }) });
-      const data = await res.json();
-      alert(data.message || '');
-      if (data.success) { document.getElementById('help-text').value = ''; document.getElementById('help-mask').classList.remove('show'); }
-    } catch (e) { alert(copy.err); }
-  });
 </script>
 </body>
 </html>`;
