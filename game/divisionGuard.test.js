@@ -727,4 +727,71 @@ test('deposits always use the admin vault percents and the switch only blocks ca
     assert.ok(buy.includes('virtualPrizePool: v1Cut, vaultThreeBalance: v3Cut'));
 });
 
+test('kazena 1 stays on the old path until the spread switch is on', () => {
+    const seats = [];
+    for (let i = 1; i <= 30; i++) {
+        seats.push({ phone: 'p' + i, name: 'P' + i, isBot: i % 2 === 0, seat: i });
+    }
+    const off = engine.planKazenaOneSpread({ enabled: false, balance: 10000, seats: seats });
+    assert.strictEqual(off.active, false);
+    assert.strictEqual(off.claimed, 0);
+    assert.strictEqual(off.shares.length, 0);
+
+    const short = engine.planKazenaOneSpread({ enabled: true, balance: 10000, seats: seats.slice(0, 2) });
+    assert.strictEqual(short.active, false);
+
+    const on = engine.planKazenaOneSpread({ enabled: true, balance: 10000, seats: seats });
+    assert.strictEqual(on.active, true);
+    assert.strictEqual(on.claimed, 10000);
+    assert.strictEqual(on.shares.length, 5);
+    assert.deepStrictEqual(on.shares.map((row) => row.seat), [3, 4, 5, 6, 7]);
+    assert.deepStrictEqual(on.shares.map((row) => row.isBot), [false, true, false, true, false]);
+    assert.strictEqual(on.shares.reduce((sum, row) => sum + row.amount, 0), 10000);
+    assert.ok(on.shares.every((row) => row.amount === 2000));
+
+    const odd = engine.planKazenaOneSpread({ enabled: true, balance: 10.01, seats: seats.slice(0, 4) });
+    assert.strictEqual(odd.shares.length, 2);
+    assert.strictEqual(odd.claimed, 10.01);
+    assert.strictEqual(Number((odd.shares[0].amount + odd.shares[1].amount).toFixed(2)), 10.01);
+
+    const start = { virtualPrizePool: 0, vaultTwoBalance: 80, vaultThreeBalance: 40 };
+    const skipped = engine.settleWinnerVault(start, {
+        realMoneyOut: 20,
+        isWinnerDepositor: true,
+        realWinnersCount: 1,
+        botWinnersCount: 4,
+        totalWinners: 5,
+        allowNegative: false,
+        vaultOneClaimed: true
+    });
+    assert.strictEqual(skipped.charged, null);
+    assert.strictEqual(skipped.balances.virtualPrizePool, 0);
+    assert.strictEqual(skipped.balances.vaultTwoBalance, 80);
+
+    const soloStill = engine.settleWinnerVault({ virtualPrizePool: 0, vaultTwoBalance: 80, vaultThreeBalance: 40 }, {
+        realMoneyOut: 25,
+        isWinnerDepositor: true,
+        realWinnersCount: 1,
+        botWinnersCount: 0,
+        totalWinners: 1,
+        allowNegative: false,
+        vaultOneClaimed: true
+    });
+    assert.strictEqual(soloStill.charged, 'vaultTwoBalance');
+    assert.strictEqual(soloStill.balances.vaultTwoBalance, 55);
+
+    const fs = require('fs');
+    const path = require('path');
+    const server = fs.readFileSync(path.join(__dirname, '../server.js'), 'utf8');
+    const admin = fs.readFileSync(path.join(__dirname, '../public/admin.html'), 'utf8');
+    assert.ok(server.includes("const SMS_WEBHOOK_PATH = \"/api/webhook/android-sms-Tside04\""));
+    assert.ok(server.includes('app.all(SMS_WEBHOOK_PATH') || server.includes("app.all('/api/webhook/android-sms-Tside04'"));
+    assert.ok(server.includes('smsForwarderWebhookUrl'));
+    assert.ok(server.includes('vaultOneSpreadEnabled'));
+    assert.ok(server.includes('planKazenaOneSpread'));
+    assert.ok(admin.includes('id="vault1-spread-toggle"'));
+    assert.ok(admin.includes('id="sms-webhook-url"'));
+    assert.ok(admin.includes('saveVaultOneSpread'));
+});
+
 console.log('\n' + passed + ' division guards passed');

@@ -84,8 +84,63 @@ function cardStakeFromWallets(playBalance, mainBalance, betAmount, transferEnabl
     };
 }
 
+const KAZENA_SEAT_CAP = 27;
+const KAZENA_SPREAD_FROM = 3;
+const KAZENA_SPREAD_TO = 7;
+
+function roundKazena(amount) {
+    return Math.round((Number(amount) || 0) * 100) / 100;
+}
+
+function kazenaSeatOrder(seats) {
+    return (Array.isArray(seats) ? seats : []).slice().sort((a, b) => {
+        const seatA = Number.isFinite(Number(a && a.seat)) ? Number(a.seat) : Number.MAX_SAFE_INTEGER;
+        const seatB = Number.isFinite(Number(b && b.seat)) ? Number(b.seat) : Number.MAX_SAFE_INTEGER;
+        if (seatA !== seatB) return seatA - seatB;
+        return String((a && a.phone) || '').localeCompare(String((b && b.phone) || ''));
+    });
+}
+
+// Kazena 1 stays put unless the admin switch is on. When it is on, the whole
+// balance is split across seats 3 through 7 inside the first 27 seats.
+function planKazenaOneSpread(options) {
+    const opts = options || {};
+    const idle = { active: false, claimed: 0, shares: [] };
+    if (opts.enabled !== true) return idle;
+    const balance = roundKazena(opts.balance);
+    if (!(balance > 0)) return idle;
+    const ranked = kazenaSeatOrder(opts.seats).slice(0, KAZENA_SEAT_CAP);
+    const from = Math.max(0, (Number(opts.fromRank) || KAZENA_SPREAD_FROM) - 1);
+    const to = Number(opts.toRank) || KAZENA_SPREAD_TO;
+    const window = ranked.slice(from, Math.min(to, KAZENA_SEAT_CAP));
+    if (!window.length) return idle;
+    const cents = Math.round(balance * 100);
+    const base = Math.floor(cents / window.length);
+    let leftover = cents - (base * window.length);
+    const shares = window.map((seat) => {
+        let piece = base;
+        if (leftover > 0) {
+            piece += 1;
+            leftover -= 1;
+        }
+        return {
+            phone: String((seat && seat.phone) || ''),
+            name: String((seat && seat.name) || ''),
+            isBot: !!(seat && seat.isBot),
+            seat: Number(seat && seat.seat),
+            amount: piece / 100
+        };
+    });
+    const claimed = roundKazena(shares.reduce((sum, row) => sum + row.amount, 0));
+    return { active: claimed > 0, claimed: claimed, shares: shares };
+}
+
 module.exports = {
     planDepositVaultTransfer: planDepositVaultTransfer,
     applyDepositVaultSplit: applyDepositVaultSplit,
-    cardStakeFromWallets: cardStakeFromWallets
+    cardStakeFromWallets: cardStakeFromWallets,
+    planKazenaOneSpread: planKazenaOneSpread,
+    KAZENA_SEAT_CAP: KAZENA_SEAT_CAP,
+    KAZENA_SPREAD_FROM: KAZENA_SPREAD_FROM,
+    KAZENA_SPREAD_TO: KAZENA_SPREAD_TO
 };

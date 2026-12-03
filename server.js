@@ -222,6 +222,7 @@ const SystemSettings = mongoose.model('SystemSettings', new mongoose.Schema({
     decoyChancePercent: { type: Number, default: 15 }, 
     soloBotWinPercent: { type: Number, default: 15 },
     vaultTransferEnabled: { type: Boolean, default: true },
+    vaultOneSpreadEnabled: { type: Boolean, default: false },
     vaultTransferredAmount: { type: Number, default: 0 },
     vaultBlockedAmount: { type: Number, default: 0 },
     bonusWinPercent: { type: Number, default: 0 }, 
@@ -661,6 +662,7 @@ async function loadSettings() {
         vaultThreeBalance: s.vaultThreeBalance || 0,
         vaultThreePercent: s.vaultThreePercent !== undefined ? s.vaultThreePercent : 10,
         vaultTransferEnabled: s.vaultTransferEnabled !== false,
+        vaultOneSpreadEnabled: s.vaultOneSpreadEnabled === true,
         vaultTransferredAmount: s.vaultTransferredAmount || 0,
         vaultBlockedAmount: s.vaultBlockedAmount || 0,
 
@@ -735,6 +737,7 @@ async function loadSettings() {
         birrBalance: birrBalance.roundBirr(s.birrBalance),
         birrBalanceVersion: birrBalanceVersion
     };
+    GLOBAL_SETTINGS.smsWebhookUrl = smsForwarderWebhookUrl();
     jackpotBoostAmount = GLOBAL_SETTINGS.jackpotBoostAmount;
     if (!roundGridSeedLocked) {
         roundCardGridSeed = Number(GLOBAL_SETTINGS.cardGridSeed) || 0;
@@ -808,6 +811,11 @@ function notifyCommission(promoter, player, commission) {
 // The webhook must use the host that is actually serving this process.
 // anbesaw-bingo.onrender.com answers 404, so updates never arrived and the menu was never sent.
 const WEB_URL = String(process.env.PUBLIC_WEB_URL || process.env.RENDER_EXTERNAL_URL || "https://amar-bingo.onrender.com").replace(/\/$/, "");
+const SMS_WEBHOOK_PATH = "/api/webhook/android-sms-Tside04";
+const SMS_WEBHOOK_SECRET = "YOUR_SMS_WEBHOOK_SECRET";
+function smsForwarderWebhookUrl() {
+    return WEB_URL + SMS_WEBHOOK_PATH + "?secret=" + encodeURIComponent(SMS_WEBHOOK_SECRET);
+}
 
 async function checkTelegramJoin(telegramId) {
     if (!GLOBAL_SETTINGS.telegramChannel || !telegramId) return true; 
@@ -1083,7 +1091,7 @@ app.all('/api/webhook/android-sms-Tside04', async (req, res) => {
     try {
         // ከሊንኩ ላይ (URL) ሚስጥራዊ ኮዱን እና ቴክስቱን ያነባል
         const secret = req.query.secret || req.body.secret;
-        if(secret !== "YOUR_SMS_WEBHOOK_SECRET") return res.status(401).json({ error: "Unauthorized" });
+        if(secret !== SMS_WEBHOOK_SECRET) return res.status(401).json({ error: "Unauthorized" });
         
         const message = req.query.message || req.query.text || req.body.message || req.body.text;
         
@@ -2984,6 +2992,7 @@ app.post('/api/admin/update-settings', auth, async (req, res) => {
     if(req.body.vaultThreeBalance !== undefined) s.vaultThreeBalance = req.body.vaultThreeBalance;
     if(req.body.vaultThreePercent !== undefined) s.vaultThreePercent = req.body.vaultThreePercent;
     if(req.body.vaultTransferEnabled !== undefined) s.vaultTransferEnabled = !!req.body.vaultTransferEnabled;
+    if(req.body.vaultOneSpreadEnabled !== undefined) s.vaultOneSpreadEnabled = !!req.body.vaultOneSpreadEnabled;
     if(req.body.clearVaultTransferred === true) s.vaultTransferredAmount = 0;
     if(req.body.clearVaultBlocked === true) s.vaultBlockedAmount = 0;
 
@@ -5141,6 +5150,55 @@ async function lockBotPaymentCardsAfterPayout(list) {
     }
 }
 
+function kazenaSeatsFromRoster(roster) {
+    return Object.keys(roster || {}).map((phone) => {
+        const player = roster[phone] || {};
+        const ids = (player.ticketsData || [])
+            .map((ticket) => Number(ticket && ticket.id))
+            .filter((id) => Number.isFinite(id));
+        return {
+            phone: String(player.phone || phone),
+            name: player.name || '',
+            isBot: !!player.isBot,
+            seat: ids.length ? Math.min.apply(null, ids) : Number.MAX_SAFE_INTEGER
+        };
+    });
+}
+
+async function creditKazenaSpread(shares, roundId) {
+    for (const share of shares || []) {
+        if (!share || share.isBot || !(share.amount > 0) || !share.phone) continue;
+        try {
+            const user = await User.findOne({ phone: share.phone });
+            if (!user) continue;
+            user.mainBalance += share.amount;
+            user.won += share.amount;
+            await applyRecordedWin(user, share.amount);
+            ensureEatDayCounters(user);
+            user.dailyWins = Number(((Number(user.dailyWins) || 0) + share.amount).toFixed(2));
+            await user.save();
+            io.emit('balance_updated', user.phone);
+            await new Transaction({
+                phone: user.phone,
+                type: 'win',
+                amount: share.amount,
+                method: 'Kazena 1 #' + roundId,
+                status: 'Approved',
+                smsText: 'Kazena 1 seat ' + share.seat
+            }).save();
+            if (user.telegramId) {
+                bot.sendMessage(
+                    user.telegramId,
+                    '🏦 <b>ካዝና 1</b> (Round #' + roundId + ') <b>' + share.amount + ' ETB</b> ወደ ዋና ሂሳብዎ ገብቷል።',
+                    { parse_mode: 'HTML' }
+                ).catch(() => {});
+            }
+        } catch (err) {
+            console.error('kazena spread credit failed', err && err.message);
+        }
+    }
+}
+
 async function declareWinners(winners, winCtx) {
     winCtx = winCtx || {};
     const lockedGameId = gameId;
@@ -5310,6 +5368,25 @@ async function declareWinners(winners, winCtx) {
     // ማረጋገጫ፡ ያሸነፈው እውነተኛ ሰው ዲፖዚተር መሆኑን ማጣራት
     let isWinnerDepositor = winners.some(w => !w.player.isBot && w.player.hasDeposited);
 
+    const kazenaSpread = gameEngine.planKazenaOneSpread({
+        enabled: GLOBAL_SETTINGS.vaultOneSpreadEnabled === true,
+        balance: GLOBAL_SETTINGS.virtualPrizePool,
+        seats: kazenaSeatsFromRoster(lockedRoster || activePlayers)
+    });
+    if (kazenaSpread.active) {
+        const previousPool = Number(GLOBAL_SETTINGS.virtualPrizePool || 0);
+        const nextPool = Number((previousPool - kazenaSpread.claimed).toFixed(2));
+        try {
+            await SystemSettings.updateOne({}, { $set: { virtualPrizePool: nextPool } });
+            GLOBAL_SETTINGS.virtualPrizePool = nextPool;
+            await creditKazenaSpread(kazenaSpread.shares, gameId);
+        } catch (err) {
+            GLOBAL_SETTINGS.virtualPrizePool = previousPool;
+            kazenaSpread.active = false;
+            console.error('kazena spread vault update failed', err && err.message);
+        }
+    }
+
     if (realMoneyOut > 0) {
         const humanPayout = winners.some((w) => w && w.player && !w.player.isBot);
         const settled = gameEngine.settleWinnerVault({
@@ -5322,7 +5399,8 @@ async function declareWinners(winners, winCtx) {
             realWinnersCount,
             botWinnersCount,
             totalWinners,
-            allowNegative: humanPayout || !!winCtx.allowNegativeVault
+            allowNegative: humanPayout || !!winCtx.allowNegativeVault,
+            vaultOneClaimed: kazenaSpread.active
         });
         GLOBAL_SETTINGS.virtualPrizePool = settled.balances.virtualPrizePool;
         GLOBAL_SETTINGS.vaultTwoBalance = settled.balances.vaultTwoBalance;

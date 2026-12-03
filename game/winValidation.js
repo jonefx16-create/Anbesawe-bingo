@@ -572,15 +572,20 @@ function settleWinnerVault(balances, ctx) {
         if (!allowNegative && out[field] < 0) out[field] = 0;
         charged = field;
     }
-    if (!ctx.isWinnerDepositor) {
+    // Kazena 1 already paid seats 3-7 from this balance, so do not charge it again.
+    function deductVaultOne() {
+        if (ctx.vaultOneClaimed === true) return;
         deduct('virtualPrizePool');
+    }
+    if (!ctx.isWinnerDepositor) {
+        deductVaultOne();
     } else if (ctx.realWinnersCount === 1 && ctx.botWinnersCount === 1 && ctx.totalWinners === 2) {
         deduct('vaultThreeBalance');
     } else if (ctx.totalWinners === 1 && ctx.realWinnersCount === 1) {
         if (out.vaultTwoBalance >= realMoneyOut || allowNegative) deduct('vaultTwoBalance');
-        else deduct('virtualPrizePool');
+        else deductVaultOne();
     } else {
-        deduct('virtualPrizePool');
+        deductVaultOne();
     }
     return { balances: out, charged };
 }
