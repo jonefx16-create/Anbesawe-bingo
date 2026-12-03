@@ -27,6 +27,15 @@ function humanPlayedHistoryClause() {
     return { playersData: { $elemMatch: { isBot: { $ne: true } } } };
 }
 
+/**
+ * Winners History. A bot-only round, and a round a person sat but a bot won,
+ * both stay out. A row remains when a real player sat and at least one
+ * winning phone is not a bot.
+ */
+function winnerHistoryClause() {
+    return { $and: [humanPlayedHistoryClause(), userWinnerHistoryClause()] };
+}
+
 function botOnlyHistoryClause() {
     return {
         'playersData.0': { $exists: true },
@@ -499,6 +508,7 @@ module.exports = {
     parseHistoryLimit,
     parseAdminHistoryLimit,
     humanPlayedHistoryClause,
+    winnerHistoryClause,
     botOnlyHistoryClause,
     rosterHasHuman,
     playerHistoryFilter,

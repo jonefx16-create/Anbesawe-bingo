@@ -1928,7 +1928,7 @@ app.post('/api/admin/finance-raw-data', financeAuth, async (req, res) => {
     try {
         // 🔥 .lean() ሚሞሪ (RAM) እንዳይሞላ እና ሰርቨር እንዳይዘጋ በጣም ይረዳል!
         let txs = await Transaction.find({ status: { $in: ['Approved', 'Pending'] } }).sort({date: -1}).limit(500).lean();
-        let games = await GameHistory.find(gameEngine.humanPlayedHistoryClause()).sort({date: -1}).limit(100).lean();
+        let games = await GameHistory.find(gameEngine.winnerHistoryClause()).sort({date: -1}).limit(100).lean();
         let bonuses = await ActiveBonus.find().sort({date: -1}).limit(50).lean();
         let users = await User.find({}, 'mainBalance playBalance').lean(); 
         res.json({ success: true, txs, games, bonuses, users, settings: GLOBAL_SETTINGS });
@@ -1954,11 +1954,13 @@ app.post('/api/admin/finance-stats', financeAuth, async (req, res) => {
         }
 
         let txQuery = { status: 'Approved' };
-        let gameQuery = gameEngine.humanPlayedHistoryClause();
+        let gameQuery = gameEngine.winnerHistoryClause();
         let bonusQuery = {};
         
         if (Object.keys(dateQuery).length > 0) {
-            txQuery.date = dateQuery; gameQuery.date = dateQuery; bonusQuery.date = dateQuery;
+            txQuery.date = dateQuery;
+            gameQuery.$and.push({ date: dateQuery });
+            bonusQuery.date = dateQuery;
         }
 
         // 🔥 የዕለቱን የባንክ ዝውውር ማውጫ
@@ -2124,7 +2126,7 @@ app.post('/api/admin/history', auth, async (req, res) => {
         let limit = gameEngine.parseAdminHistoryLimit(req.body.limit);
         let search = String(req.body.search || '');
         
-        const parts = [gameEngine.humanPlayedHistoryClause()];
+        const parts = [gameEngine.winnerHistoryClause()];
         
         if (search) {
             const or = [

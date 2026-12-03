@@ -2166,8 +2166,9 @@ test('admin history list uses a slim projection and a 15-row first page', () => 
     const path = require('path');
     const src = fs.readFileSync(path.join(__dirname, '../server.js'), 'utf8');
     assert.ok(src.indexOf('adminHistoryListProjection') !== -1);
-    assert.ok(src.indexOf('humanPlayedHistoryClause') !== -1);
+    assert.ok(src.indexOf('winnerHistoryClause') !== -1);
     const historyRoute = src.slice(src.indexOf("app.post('/api/admin/history'"), src.indexOf("app.post('/api/admin/history-detail'"));
+    assert.ok(historyRoute.indexOf('winnerHistoryClause') !== -1, 'winners history must drop rounds a bot won');
     assert.ok(historyRoute.indexOf('estimatedDocumentCount') === -1, 'history total must count real games, not the whole collection');
     assert.ok(historyRoute.indexOf('countDocuments') !== -1);
     const html = fs.readFileSync(path.join(__dirname, '../public/admin.html'), 'utf8');
