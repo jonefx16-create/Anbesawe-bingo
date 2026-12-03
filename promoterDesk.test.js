@@ -79,7 +79,7 @@ assert.ok(!server.includes('መልሱ በዚሁ ቦት') && !server.includes('Th
 assert.ok(server.includes('🔴 ድጋፍ') && server.includes('🔴 Support'), 'support has a red mark');
 assert.ok(server.includes('📣 ልዩ አስተዋዋቂ') && server.includes('📣 Special Announcements'), 'announcements is renamed');
 assert.ok(!server.includes('አዲስ ማስታወቂያ ሲወጣ እዚህ ይታያል'), 'the appear-here line is gone');
-assert.ok(server.includes('wit_MPesa') && server.includes('• M-Pesa'), 'withdraw includes M-Pesa');
+assert.ok(server.includes('wit_TeleBirr') && server.includes('wit_CBEBirr') && !server.includes('wit_MPesa') && !/M-Pesa/i.test(server), 'withdraw has Telebirr and CBE and no M-Pesa');
 assert.ok(server.includes('btn_promocode'), 'the telegram promo code button stays');
 assert.ok(server.includes("source: 'system'"), 'stored alerts are marked as sent by this system');
 
