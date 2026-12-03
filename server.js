@@ -624,19 +624,10 @@ async function ensurePerformanceIndexes() {
     })));
 }
 
-async function pruneBotOnlyHistory() {
-    try {
-        await GameHistory.deleteMany(gameEngine.botOnlyHistoryClause());
-    } catch (err) {
-        console.log('bot-only history prune skipped:', err && err.message);
-    }
-}
-
 mongoose.connection.once('open', () => {
     ensurePerformanceIndexes();
     syncAllTimeWins().catch(() => {});
     ensureTicketCountCycle().catch(() => {});
-    pruneBotOnlyHistory();
 });
 
 let dailyHouseProfit = 0;
@@ -1928,7 +1919,7 @@ app.post('/api/admin/finance-raw-data', financeAuth, async (req, res) => {
     try {
         // 🔥 .lean() ሚሞሪ (RAM) እንዳይሞላ እና ሰርቨር እንዳይዘጋ በጣም ይረዳል!
         let txs = await Transaction.find({ status: { $in: ['Approved', 'Pending'] } }).sort({date: -1}).limit(500).lean();
-        let games = await GameHistory.find(gameEngine.winnerHistoryClause()).sort({date: -1}).limit(100).lean();
+        let games = await GameHistory.find().sort({date: -1}).limit(100).lean();
         let bonuses = await ActiveBonus.find().sort({date: -1}).limit(50).lean();
         let users = await User.find({}, 'mainBalance playBalance').lean(); 
         res.json({ success: true, txs, games, bonuses, users, settings: GLOBAL_SETTINGS });
@@ -1954,13 +1945,11 @@ app.post('/api/admin/finance-stats', financeAuth, async (req, res) => {
         }
 
         let txQuery = { status: 'Approved' };
-        let gameQuery = gameEngine.winnerHistoryClause();
+        let gameQuery = {};
         let bonusQuery = {};
         
         if (Object.keys(dateQuery).length > 0) {
-            txQuery.date = dateQuery;
-            gameQuery.$and.push({ date: dateQuery });
-            bonusQuery.date = dateQuery;
+            txQuery.date = dateQuery; gameQuery.date = dateQuery; bonusQuery.date = dateQuery;
         }
 
         // 🔥 የዕለቱን የባንክ ዝውውር ማውጫ
@@ -2126,23 +2115,23 @@ app.post('/api/admin/history', auth, async (req, res) => {
         let limit = gameEngine.parseAdminHistoryLimit(req.body.limit);
         let search = String(req.body.search || '');
         
-        const parts = [gameEngine.winnerHistoryClause()];
+        let query = {};
         
         if (search) {
-            const or = [
+            query.$or = [
                 { winnerPhone: new RegExp(search, 'i') },
                 { winnerId: new RegExp(search, 'i') },
                 { ticketId: new RegExp(search, 'i') } 
             ];
             if(!isNaN(search)) {
-                or.push({ gameId: Number(search) });
-                or.push({ roundId: Number(search) });
+                query.$or.push({ gameId: Number(search) });
+                query.$or.push({ roundId: Number(search) });
             }
-            parts.push({ $or: or });
         }
 
-        const query = parts.length === 1 ? parts[0] : { $and: parts };
-        let total = await GameHistory.countDocuments(query);
+        let total = search
+            ? await GameHistory.countDocuments(query)
+            : await GameHistory.estimatedDocumentCount();
         
         let history = await GameHistory.find(query)
                                      .select(gameEngine.adminHistoryListProjection())
@@ -2225,14 +2214,13 @@ app.post('/api/admin/search-bets', auth, async (req, res) => {
         if (!search) return res.json({ success: true, games: [], total: 0, page: 1, pageSize, totalPages: 1 });
 
         const safeSearch = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const or = [
+        let query = { $or: [
             { "playersData.phone": new RegExp(safeSearch, 'i') }
-        ];
+        ] };
         if (!isNaN(search)) {
-            or.push({ "playersData.ticketsData.id": Number(search) });
-            or.push({ gameId: Number(search) });
+            query.$or.push({ "playersData.ticketsData.id": Number(search) });
+            query.$or.push({ gameId: Number(search) });
         }
-        let query = { $and: [gameEngine.humanPlayedHistoryClause(), { $or: or }] };
 
         const total = await GameHistory.countDocuments(query);
         const totalPages = Math.max(1, Math.ceil(total / pageSize) || 1);
@@ -5356,29 +5344,26 @@ async function declareWinners(winners, winCtx) {
     let uniqueNames = [...new Set(winnerNames)];
     let displayNames = uniqueNames.join(' እና ');
 
-    const historyRoster = lockedRoster || activePlayers;
-    if (gameEngine.rosterHasHuman(historyRoster)) {
-        const historyNow = new Date();
-        await GameHistory.create({ 
-            gameId, 
-            roundId: gameId,
-            ticketId: ticketIds.join(', '), 
-            winnerName: displayNames, 
-            winnerPhone: winnerPhones.join(', '), 
-            winnerId: winnerPhones[0] || '',
-            winnerPhoneList: winnerPhones.slice(),
-            winnerPayout: splitPrize,
-            participantPhones: collectParticipantPhones(historyRoster),
-            prize: finalTotalPrize,
-            adminProfit, 
-            ticketPrice: GLOBAL_SETTINGS.ticketPrice, vaultTransferEnabled: GLOBAL_SETTINGS.vaultTransferEnabled !== false, 
-            winningGrid: assignedCardGrid(winners[0].ticket), 
-            calledNumbers: lockedCalled.slice(), 
-            playersData: rosterForHistory(historyRoster),
-            date: historyNow,
-            createdAt: historyNow
-        });
-    }
+    const historyNow = new Date();
+    await GameHistory.create({ 
+        gameId, 
+        roundId: gameId,
+        ticketId: ticketIds.join(', '), 
+        winnerName: displayNames, 
+        winnerPhone: winnerPhones.join(', '), 
+        winnerId: winnerPhones[0] || '',
+        winnerPhoneList: winnerPhones.slice(),
+        winnerPayout: splitPrize,
+        participantPhones: collectParticipantPhones(lockedRoster || activePlayers),
+        prize: finalTotalPrize,
+        adminProfit, 
+        ticketPrice: GLOBAL_SETTINGS.ticketPrice, vaultTransferEnabled: GLOBAL_SETTINGS.vaultTransferEnabled !== false, 
+        winningGrid: assignedCardGrid(winners[0].ticket), 
+        calledNumbers: lockedCalled.slice(), 
+        playersData: rosterForHistory(lockedRoster || activePlayers),
+        date: historyNow,
+        createdAt: historyNow
+    });
 
     let maskedPhones = winnerPhones.map(p => {
         if(p && p.length >= 10) return p.substring(0, 3) + '****' + p.substring(7);
@@ -7562,7 +7547,6 @@ setInterval(async () => {
 setInterval(async () => {
     try {
         // 1. GameHistory Cleanup (የቅርብ ጊዜ 11000 ጌሞችን ብቻ አስቀርቶ የድሮውን ያጠፋል)
-        await pruneBotOnlyHistory();
         const gameCount = await GameHistory.countDocuments();
         if (gameCount > 10000) {
             // RAM እንዳይሞላ select('date') ተጠቅመናል
