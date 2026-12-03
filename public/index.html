@@ -393,6 +393,7 @@
         .trx-close { color: #e6d7a8; font-size: 14px; cursor: pointer; font-weight: bold; background: none; border: none;}
         .trx-label { color: #e6d7a8; font-size: 12px; font-weight: 800; display: block; margin-bottom: 6px; }
         .bank-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+        #wit-bank-grid .bank-btn-wide { grid-column: 1 / -1; }
         .bank-btn { display: flex; align-items: center; justify-content: center; gap: 8px; background: #0c3326; color: #f7f1df; border: 1px solid #7a6844; padding: 12px; border-radius: 10px; font-size: 13px; font-weight: bold; cursor: pointer; transition: 0.3s;}
         .bank-btn.active { background: #d4bc78; color: #1a1408; border-color: #d4bc78; transform: scale(1.05); }
         .bank-btn .pay-logo-svg { width: 112px; height: 30px; display: block; }
@@ -524,6 +525,7 @@
         <div class="bank-grid" id="wit-bank-grid">
             <div class="bank-btn active" data-bankname="telebirr" onclick="selectBank('telebirr', this, 'wit')"><svg class="pay-logo-svg" viewBox="0 0 112 30" role="img" aria-label="Telebirr"><rect width="112" height="30" rx="7" fill="#00A3E0"/><text x="56" y="20" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700">telebirr</text></svg></div>
             <div class="bank-btn" data-bankname="cbe" onclick="selectBank('cbe', this, 'wit')"><svg class="pay-logo-svg" viewBox="0 0 112 30" role="img" aria-label="CBE Birr"><rect width="112" height="30" rx="7" fill="#5C2684"/><circle cx="16" cy="15" r="7" fill="none" stroke="#F5C518" stroke-width="1.5"/><path fill="#F5C518" d="M16 9.2l1.15 2.5 2.7.25-2.05 1.8.6 2.7L16 15.1l-2.4 1.35.6-2.7-2.05-1.8 2.7-.25z"/><text x="28" y="19.5" fill="#F5C518" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="800">CBE Birr</text></svg></div>
+            <div class="bank-btn bank-btn-wide" data-bankname="mpesa" onclick="selectBank('mpesa', this, 'wit')"><svg class="pay-logo-svg" viewBox="0 0 112 30" role="img" aria-label="M-Pesa"><rect width="112" height="30" rx="7" fill="#00A651"/><text x="56" y="20" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="800">M-PESA</text></svg></div>
         </div>
 
         <div id="dynamic-wit-banner" class="pay-guide">
@@ -2167,7 +2169,7 @@
             winnerCard.innerHTML = `
                 <h1 class="bingo-text"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></h1>
                 <div class="win-shared-box">
-                    <div class="win-together">በጋራ አሸንፈዋል</div>
+                    <div class="win-together">በጋራ ያሸነፉ ተጫዋቾች</div>
                     <p style="margin:0; color:#f6e7c1; font-size:12px;">ጠቅላላ ሽልማት</p>
                     <h2 id="win-prize" style="margin:2px 0 8px; color:#fff6d4; font-size:26px;">${data.totalPrize.toLocaleString('en-US', {maximumFractionDigits: 0})} ETB</h2>
                     ${sharedListHtml}

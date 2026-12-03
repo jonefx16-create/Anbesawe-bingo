@@ -289,6 +289,39 @@ function gameHasUserWinner(game) {
 }
 
 /**
+ * Finance totals. A bot-only round is still a winners-history row, but its
+ * prize was not paid to a player and its pot is not ticket revenue.
+ * A round a person sat in keeps its house profit. A payout is only the
+ * split paid to winners who are not bots.
+ */
+function roundFinanceFigures(game) {
+    const g = game || {};
+    const players = Array.isArray(g.playersData) ? g.playersData : [];
+    const botPhones = new Set();
+    let humanSeat = false;
+    players.forEach((player) => {
+        if (!player) return;
+        if (player.isBot === true) botPhones.add(String(player.phone));
+        else humanSeat = true;
+    });
+    const winners = winnerListFromGame(g);
+    const humanWinners = winners.filter((phone) => !botPhones.has(String(phone)));
+    let payout = 0;
+    if (humanWinners.length) {
+        const split = Number(g.winnerPayout) || 0;
+        const prize = Number(g.prize) || 0;
+        if (split > 0) payout = split * humanWinners.length;
+        else if (winners.length) payout = prize * humanWinners.length / winners.length;
+    }
+    const profit = humanSeat ? (Number(g.adminProfit) || 0) : 0;
+    return {
+        payout: Number(payout.toFixed(2)),
+        profit: Number(profit.toFixed(2)),
+        botOnly: players.length > 0 && !humanSeat
+    };
+}
+
+/**
  * Admin Winner History "User" view. A row stays when at least one winning
  * phone is not flagged as a bot. Phones with no player record stay, matching
  * the previous user-winner display.
@@ -485,6 +518,7 @@ module.exports = {
     winnerListFromGame,
     userWinnerPhones,
     gameHasUserWinner,
+    roundFinanceFigures,
     userWinnerHistoryClause,
     winningTicketIdsFromGame,
     historyWinnerCount,

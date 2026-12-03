@@ -2167,6 +2167,10 @@ test('admin history list uses a slim projection and a 15-row first page', () => 
     const src = fs.readFileSync(path.join(__dirname, '../server.js'), 'utf8');
     assert.ok(src.indexOf('adminHistoryListProjection') !== -1);
     assert.ok(src.indexOf('estimatedDocumentCount') !== -1);
+    const historyRoute = src.slice(src.indexOf("app.post('/api/admin/history'"), src.indexOf("app.post('/api/admin/history-detail'"));
+    assert.ok(historyRoute.indexOf('winnerHistoryClause') === -1, 'bot-alone wins stay in winners history');
+    assert.ok(historyRoute.indexOf('humanPlayedHistoryClause') === -1, 'bot-alone wins stay in winners history');
+    assert.ok(historyRoute.indexOf('estimatedDocumentCount') !== -1);
     const html = fs.readFileSync(path.join(__dirname, '../public/admin.html'), 'utf8');
     assert.ok(/historyLimitPerPage = 15/.test(html));
     assert.ok(/\/api\/admin\/history-detail/.test(html));
@@ -2206,9 +2210,12 @@ test('user winner history keeps real winners and drops bot-only rows', () => {
     const clause = engine.userWinnerHistoryClause();
     assert.ok(clause.$expr);
     const src = require('fs').readFileSync(require('path').join(__dirname, '../server.js'), 'utf8');
-    assert.ok(src.indexOf("String(req.body.winners || '') === 'user'") !== -1);
+    const historyRoute = src.slice(src.indexOf("app.post('/api/admin/history'"), src.indexOf("app.post('/api/admin/history-detail'"));
+    assert.ok(historyRoute.indexOf('userWinnerHistoryClause') === -1, 'winners history keeps rounds won by bots alone');
+    const createAt = src.indexOf('GameHistory.create');
+    assert.ok(src.slice(Math.max(0, createAt - 250), createAt).indexOf('rosterHasHuman') === -1);
     const mobile = require('fs').readFileSync(require('path').join(__dirname, '../public/mobile-ops.html'), 'utf8');
-    assert.ok(mobile.indexOf("winners: 'user'") !== -1);
+    assert.ok(mobile.indexOf("winners: 'user'") === -1);
 });
 
 test('custom botRampMinutes lands in the next slot band exactly at the window end', () => {

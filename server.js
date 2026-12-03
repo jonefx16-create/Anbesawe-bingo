@@ -1969,17 +1969,18 @@ app.post('/api/admin/finance-stats', financeAuth, async (req, res) => {
         });
         let netCash = tDep - (tWit + tPromoterPaid);
 
-        let gameAgg = await GameHistory.aggregate([
-            { $match: gameQuery },
-            { $group: {
-                _id: null,
-                totalWinnings: { $sum: "$prize" },
-                totalAdminProfit: { $sum: "$adminProfit" }
-            }}
-        ]);
-        
-        let tWinnings = gameAgg.length > 0 ? gameAgg[0].totalWinnings : 0;
-        let tProf = gameAgg.length > 0 ? gameAgg[0].totalAdminProfit : 0;
+        let gameRows = await GameHistory.find(gameQuery)
+            .select('prize adminProfit winnerPayout winnerPhone winnerPhoneList playersData.phone playersData.isBot')
+            .lean();
+        let tWinnings = 0;
+        let tProf = 0;
+        gameRows.forEach((game) => {
+            const figures = gameEngine.roundFinanceFigures(game);
+            tWinnings += figures.payout;
+            tProf += figures.profit;
+        });
+        tWinnings = Number(tWinnings.toFixed(2));
+        tProf = Number(tProf.toFixed(2));
         let tTurnover = tWinnings + tProf;
 
         let bonusAgg = await ActiveBonus.aggregate([
@@ -6478,12 +6479,12 @@ function releaseBannedBotState(user) {
 
 const t = {
     am: {
-        welcome: "🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 <b>እንኳን ወደ ANBESAW BINGO በደህና መጡ!</b> 🎉\n\nየኢትዮጵያ #1 እና በጣም ታማኝ የሆነው የቢንጎ መጫወቻ ፕላትፎርም። አሁኑኑ ይጫወቱ፣ ያሸንፉ፣ እና ወዲያውኑ ወደ ሂሳብዎ ገቢ ያድርጉ!\n\n👇 <b>ከታች ካሉት አማራጮች የሚፈልጉትን ይምረጡ፡</b>",
+        welcome: "🦁 በአንበሳው ቢንጎ ይጫወቱ፣ የንጉሱን ድል ያጣጥሙ! ፈጣን ክፍያ እና ታማኝ ጨዋታ ከልዩ ሽልማቶች ጋር 👑🎁",
         btn_play: "🎮 ቢንጎ ተጫወት", btn_profile: "👤 ፕሮፋይል", btn_balance: "👜 ቦርሳ", btn_deposit: "📥 ገቢ (Deposit)", btn_withdraw: "📤 ወጪ (Withdraw)", btn_invite: "🔗 ጋብዝ & አግኝ", btn_promo: "📣 ልዩ አስተዋዋቂ", btn_guide: "📖 መመሪያ እና ደንቦች", btn_help: "🔴 ድጋፍ", btn_rules: "📜 ደንቦች", btn_lang: "🌐 ቋንቋ (Language)", btn_bonus: "🎁 ቦነስ (Claim Promo)", btn_back: "🔙 ወደ ኋላ ተመለስ", btn_promocode: "🎟️ ፕሮሞ ኮድ",
         share_contact: "📱 ለመመዝገብ ስልክ ቁጥር ያጋሩ", err_reg_first: "እባክዎ መጀመሪያ /start ብለው ይመዝገቡ።", err_cancel: "❌ ትዕዛዙ ተቋርጧል።",
         profile_text: (u) => `👤 <b>የእርስዎ ፕሮፋይል</b>\n\nሰላም <b>${u.name}</b>\n\n📱 <b>ስልክ</b>\n${u.phone}\n\n🆔 <b>መለያ</b>\n${u.refCode || "—"}\n\n👜 <b>ቦርሳ</b>\n🟢 የመጫወቻ ቦርሳ · <b>${Number(u.playBalance || 0).toFixed(2)} ETB</b>\n🟡 ዋና ቦርሳ · <b>${Number(u.mainBalance || 0).toFixed(2)} ETB</b>\n\nቢንጎ ለመጫወት ከታች <b>ቢንጎ ተጫወት</b> የሚለውን ይጫኑ።`,
         balance_text: (u) => `👜 <b>ቦርሳ</b>\n\n🟢 <b>የመጫወቻ ቦርሳ</b>\n${Number(u.playBalance || 0).toFixed(2)} ETB\nካርድ ለመግዛት ብቻ። ወጪ አይደረግም።\n\n🟡 <b>ዋና ቦርሳ</b>\n${Number(u.mainBalance || 0).toFixed(2)} ETB\nያሸነፉት እዚህ ይገባል። ከዚህ መውጣት ይችላሉ።`,
-        dep_msg: "📥 <b>ገቢ</b>\n\nባንክ ይምረጡ። ገቢ የሚሆነው ከተመሳሳይ አገልግሎት ብቻ ነው።\n\n• Telebirr ወደ Telebirr\n• CBE Birr ወደ CBE Birr", wit_msg: "📤 <b>ወጪ</b>\n\nያሸነፉት ከዋና ቦርሳ ይወጣል። ባንክ ይምረጡ።\n\n• Telebirr\n• CBE Birr",
+        dep_msg: "📥 <b>ገቢ</b>\n\nባንክ ይምረጡ። ገቢ የሚሆነው ከተመሳሳይ አገልግሎት ብቻ ነው።\n\n• Telebirr ወደ Telebirr\n• CBE Birr ወደ CBE Birr", wit_msg: "📤 <b>ወጪ</b>\n\nያሸነፉት ከዋና ቦርሳ ይወጣል። ባንክ ይምረጡ።\n\n• Telebirr\n• CBE Birr\n• M-Pesa",
         invite_msg: (l) => `🔗 <b>ጋብዝ እና አግኝ</b>\n\nይህንን የራስዎ የሆነ መጋበዣ ሊንክ ለጓደኞችዎ ይላኩ። ጓደኛዎ በእርስዎ ሊንክ ገብቶ ሲመዘገብ <b>እርስዎም ሆነ ጓደኛዎ ልዩ የመጫወቻ ቦነስ ያገኛላችሁ!</b>\n\n👇 የጋብዝ ሊንክዎ:\n${l}`,
         guide_msg: `📖 <b>የጨዋታው መመሪያ:</b>\n\n1️⃣ ካርድ ሲገዙ ከ 1 እስከ 75 ባሉት ቁጥሮች የተሞላ 5x5 ካርቴላ ይሰጥዎታል።\n2️⃣ ጨዋታው ሲጀመር ሲስተሙ በየ 3 ሰከንዱ ቁጥሮችን ይጠራል።\n3️⃣ ሲስተሙ ራሱ ያጠቁርልዎታል (ምንም መንካት አይጠበቅብዎትም)።\n\n🏆 <b>እንዴት ያሸንፋሉ?</b>\nየተጠሩት ቁጥሮች በአግድም፣ ወደ ታች፣ በማዕዘን (X ቅርፅ) ወይም 4ቱን ጥግ ከሰሩ <b>BINGO!</b> ብለው ያሸንፋሉ።`,
         rules_msg: `📜 <b>ደንቦች</b>\n\n<b>1 · ቦርሳ</b>\nየመጫወቻ ቦርሳ ለጨዋታ ብቻ ነው። ወጪ አይደረግም።\nያሸነፉት ወደ ዋና ቦርሳ ይገባል፣ ከዚያ መውጣት ይችላሉ።\n\n<b>2 · ገቢ</b>\nTelebirr ወደ Telebirr ብቻ።\nCBE Birr ወደ CBE Birr ብቻ።\n\n<b>3 · ማረጋገጫ</b>\nከባንኩ የመጣውን SMS ወይም TxRef ሙሉውን ይላኩ።\n\n<b>4 · እድሜ</b>\nተጫዋቾች ከ 21 ዓመት በላይ መሆን አለባቸው።`,
@@ -6503,7 +6504,7 @@ const t = {
         share_contact: "📱 Share Contact", err_reg_first: "Register first by sending /start.", err_cancel: "❌ Action cancelled.",
         profile_text: (u) => `👤 <b>Your Profile</b>\n\nHello <b>${u.name}</b>\n\n📱 <b>Phone</b>\n${u.phone}\n\n🆔 <b>ID</b>\n${u.refCode || "—"}\n\n👜 <b>Wallet</b>\n🟢 Play wallet · <b>${Number(u.playBalance || 0).toFixed(2)} ETB</b>\n🟡 Main wallet · <b>${Number(u.mainBalance || 0).toFixed(2)} ETB</b>\n\nTap <b>PLAY BINGO</b> below to start.`,
         balance_text: (u) => `👜 <b>Wallet</b>\n\n🟢 <b>Play wallet</b>\n${Number(u.playBalance || 0).toFixed(2)} ETB\nFor buying cards. It cannot be withdrawn.\n\n🟡 <b>Main wallet</b>\n${Number(u.mainBalance || 0).toFixed(2)} ETB\nWinnings land here and can be withdrawn.`,
-        dep_msg: "📥 <b>Deposit</b>\n\nChoose a bank. Money must come from the same service.\n\n• Telebirr to Telebirr\n• CBE Birr to CBE Birr", wit_msg: "📤 <b>Withdraw</b>\n\nWinnings leave the main wallet. Choose a bank.\n\n• Telebirr\n• CBE Birr",
+        dep_msg: "📥 <b>Deposit</b>\n\nChoose a bank. Money must come from the same service.\n\n• Telebirr to Telebirr\n• CBE Birr to CBE Birr", wit_msg: "📤 <b>Withdraw</b>\n\nWinnings leave the main wallet. Choose a bank.\n\n• Telebirr\n• CBE Birr\n• M-Pesa",
         invite_msg: (l) => `🔗 <b>Invite & Earn</b>\n\nWhen a friend joins, <b>both YOU and YOUR FRIEND get special Play Bonus!</b>\n\n👇 Your Link:\n${l}`,
         guide_msg: `📖 <b>How to Play:</b>\n\n1️⃣ Get a 5x5 card.\n2️⃣ System calls a number every 3 sec.\n3️⃣ System auto-daubs.\n\n🏆 Match 5 in a row or 4 corners to win <b>BINGO!</b>`,
         rules_msg: `📜 <b>Rules</b>\n\n<b>1 · Wallet</b>\nThe play wallet is for games only. It cannot be withdrawn.\nWinnings go to the main wallet, and that one can be withdrawn.\n\n<b>2 · Deposit</b>\nTelebirr to Telebirr only.\nCBE Birr to CBE Birr only.\n\n<b>3 · Proof</b>\nSend the full bank SMS or TxRef.\n\n<b>4 · Age</b>\nPlayers must be over 21.`,
@@ -6721,7 +6722,7 @@ bot.on('message', async (msg) => {
     else if (text === t.am.btn_withdraw || text === t.en.btn_withdraw || text === t.or.btn_withdraw || text === t.ti.btn_withdraw || text.includes('ወጪ') || text.includes('Withdraw') || text.includes('Baasuu') || text.includes('ኣውጽእ') || text === '/withdraw') {
         if(!user) return bot.sendMessage(chatId, ln.err_reg_first); 
         state.step = 'idle';
-        bot.sendMessage(chatId, ln.wit_msg, { parse_mode: "HTML", reply_markup: { inline_keyboard: [[{text:"📱 TeleBirr", callback_data:"wit_TeleBirr"}, {text:"🏦 CBEBirr", callback_data:"wit_CBEBirr"}]] } });
+        bot.sendMessage(chatId, ln.wit_msg, { parse_mode: "HTML", reply_markup: { inline_keyboard: [[{text:"📱 TeleBirr", callback_data:"wit_TeleBirr"}, {text:"🏦 CBEBirr", callback_data:"wit_CBEBirr"}], [{text:"🟢 M-Pesa", callback_data:"wit_MPesa"}]] } });
     } 
     else if (text === t.am.btn_invite || text === t.en.btn_invite || text === t.or.btn_invite || text === t.ti.btn_invite || text.includes('ጋብዝ') || text.includes('Invite') || text.includes('Afeeri') || text.includes('ዕደም') || text === '/referral') { 
         if(!user) return bot.sendMessage(chatId, ln.err_reg_first); 
@@ -7461,31 +7462,21 @@ app.get('*', (req, res) => {
                                     nameEl.style.color = "#fbbf24";
                                 }
 
-                                let alertBox = document.createElement('div');
-                                alertBox.id = 'shared-alert-msg';
-                                alertBox.className = 'shared-alert-box';
-
-                                if (data.isShared) {
-                                    alertBox.innerHTML = "✨ ከሌሎች <b>" + (data.winnerCount - 1) + "</b> ሰዎች ጋር አሸንፈዋል! ✨<br><span style='font-size:12px; color:#ffffff; font-weight:normal; display:block; margin-top:5px;'>የእርስዎ ድርሻ: " + Number(data.prize).toLocaleString('en-US', {maximumFractionDigits: 0}) + " ETB ሂሳብዎ ላይ ገቢ ተደርጓል!</span>";
-                                } else {
+                                if (!data.isShared) {
+                                    let alertBox = document.createElement('div');
+                                    alertBox.id = 'shared-alert-msg';
+                                    alertBox.className = 'shared-alert-box';
                                     alertBox.style.background = "linear-gradient(135deg, rgba(234,88,12,0.3), rgba(217,119,6,0.3))";
                                     alertBox.style.borderColor = "#fbbf24";
                                     alertBox.style.boxShadow = "0 0 15px rgba(251,191,36,0.5)";
                                     alertBox.innerHTML = "✨ ጠቅላ কমলা የደራሽ ሽልማትዎን ወስደዋል! ✨<br><span style='font-size:13px; color:#fbbf24; font-weight:bold; display:block; margin-top:5px;'>" + Number(data.prize).toLocaleString('en-US', {maximumFractionDigits: 0}) + " ETB ሂሳብዎ ላይ ገቢ ተደርጓል!</span>";
+                                    if(winnerCard) winnerCard.appendChild(alertBox);
                                 }
-                                if(winnerCard) winnerCard.appendChild(alertBox);
 
                             } else {
                                 if (titleEl) {
                                     titleEl.innerHTML = "አሸናፊ (WINNER)";
                                     titleEl.style.color = "white";
-                                }
-                                if (data.isShared) {
-                                    let alertBox = document.createElement('div');
-                                    alertBox.id = 'shared-alert-msg';
-                                    alertBox.className = 'shared-alert-box';
-                                    alertBox.innerHTML = "✨ ሽልማቱ በእነዚህ <b>" + data.winnerCount + "</b> ሰዎች መካከል እኩል ተካፋይ ሆኗል! ✨<br><span style='font-size:12px; color:#4ade80; font-weight:normal; display:block; margin-top:5px;'>እያንዳንዳቸው: " + Number(data.prize).toLocaleString('en-US', {maximumFractionDigits: 0}) + " ETB</span>";
-                                    if(winnerCard) winnerCard.appendChild(alertBox);
                                 }
                             }
                         }, 150); 
