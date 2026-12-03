@@ -6484,7 +6484,7 @@ const t = {
         share_contact: "📱 ለመመዝገብ ስልክ ቁጥር ያጋሩ", err_reg_first: "እባክዎ መጀመሪያ /start ብለው ይመዝገቡ።", err_cancel: "❌ ትዕዛዙ ተቋርጧል።",
         profile_text: (u) => `👤 <b>የእርስዎ ፕሮፋይል</b>\n\nሰላም <b>${u.name}</b>\n\n📱 <b>ስልክ</b>\n${u.phone}\n\n🆔 <b>መለያ</b>\n${u.refCode || "—"}\n\n👜 <b>ቦርሳ</b>\n🟢 የመጫወቻ ቦርሳ · <b>${Number(u.playBalance || 0).toFixed(2)} ETB</b>\n🟡 ዋና ቦርሳ · <b>${Number(u.mainBalance || 0).toFixed(2)} ETB</b>\n\nቢንጎ ለመጫወት ከታች <b>ቢንጎ ተጫወት</b> የሚለውን ይጫኑ።`,
         balance_text: (u) => `👜 <b>ቦርሳ</b>\n\n🟢 <b>የመጫወቻ ቦርሳ</b>\n${Number(u.playBalance || 0).toFixed(2)} ETB\nካርድ ለመግዛት ብቻ። ወጪ አይደረግም።\n\n🟡 <b>ዋና ቦርሳ</b>\n${Number(u.mainBalance || 0).toFixed(2)} ETB\nያሸነፉት እዚህ ይገባል። ከዚህ መውጣት ይችላሉ።`,
-        dep_msg: "📥 <b>ገቢ</b>\n\nባንክ ይምረጡ። ገቢ የሚሆነው ከተመሳሳይ አገልግሎት ብቻ ነው።\n\n• Telebirr ወደ Telebirr\n• CBE Birr ወደ CBE Birr", wit_msg: "📤 <b>ወጪ</b>\n\nያሸነፉት ከዋና ቦርሳ ይወጣል። ባንክ ይምረጡ።\n\n• Telebirr\n• CBE Birr",
+        dep_msg: "📥 <b>ገቢ</b>\n\nባንክ ይምረጡ። ገቢ የሚሆነው ከተመሳሳይ አገልግሎት ብቻ ነው።\n\n• Telebirr ወደ Telebirr\n• CBE Birr ወደ CBE Birr", wit_msg: "📤 <b>ወጪ</b>\n\nያሸነፉት ከዋና ቦርሳ ይወጣል። ባንክ ይምረጡ።\n\n• Telebirr\n• CBE Birr\n• M-Pesa",
         invite_msg: (l) => `🔗 <b>ጋብዝ እና አግኝ</b>\n\nይህንን የራስዎ የሆነ መጋበዣ ሊንክ ለጓደኞችዎ ይላኩ። ጓደኛዎ በእርስዎ ሊንክ ገብቶ ሲመዘገብ <b>እርስዎም ሆነ ጓደኛዎ ልዩ የመጫወቻ ቦነስ ያገኛላችሁ!</b>\n\n👇 የጋብዝ ሊንክዎ:\n${l}`,
         guide_msg: `📖 <b>የጨዋታው መመሪያ:</b>\n\n1️⃣ ካርድ ሲገዙ ከ 1 እስከ 75 ባሉት ቁጥሮች የተሞላ 5x5 ካርቴላ ይሰጥዎታል።\n2️⃣ ጨዋታው ሲጀመር ሲስተሙ በየ 3 ሰከንዱ ቁጥሮችን ይጠራል።\n3️⃣ ሲስተሙ ራሱ ያጠቁርልዎታል (ምንም መንካት አይጠበቅብዎትም)።\n\n🏆 <b>እንዴት ያሸንፋሉ?</b>\nየተጠሩት ቁጥሮች በአግድም፣ ወደ ታች፣ በማዕዘን (X ቅርፅ) ወይም 4ቱን ጥግ ከሰሩ <b>BINGO!</b> ብለው ያሸንፋሉ።`,
         rules_msg: `📜 <b>ደንቦች</b>\n\n<b>1 · ቦርሳ</b>\nየመጫወቻ ቦርሳ ለጨዋታ ብቻ ነው። ወጪ አይደረግም።\nያሸነፉት ወደ ዋና ቦርሳ ይገባል፣ ከዚያ መውጣት ይችላሉ።\n\n<b>2 · ገቢ</b>\nTelebirr ወደ Telebirr ብቻ።\nCBE Birr ወደ CBE Birr ብቻ።\n\n<b>3 · ማረጋገጫ</b>\nከባንኩ የመጣውን SMS ወይም TxRef ሙሉውን ይላኩ።\n\n<b>4 · እድሜ</b>\nተጫዋቾች ከ 21 ዓመት በላይ መሆን አለባቸው።`,
@@ -6504,7 +6504,7 @@ const t = {
         share_contact: "📱 Share Contact", err_reg_first: "Register first by sending /start.", err_cancel: "❌ Action cancelled.",
         profile_text: (u) => `👤 <b>Your Profile</b>\n\nHello <b>${u.name}</b>\n\n📱 <b>Phone</b>\n${u.phone}\n\n🆔 <b>ID</b>\n${u.refCode || "—"}\n\n👜 <b>Wallet</b>\n🟢 Play wallet · <b>${Number(u.playBalance || 0).toFixed(2)} ETB</b>\n🟡 Main wallet · <b>${Number(u.mainBalance || 0).toFixed(2)} ETB</b>\n\nTap <b>PLAY BINGO</b> below to start.`,
         balance_text: (u) => `👜 <b>Wallet</b>\n\n🟢 <b>Play wallet</b>\n${Number(u.playBalance || 0).toFixed(2)} ETB\nFor buying cards. It cannot be withdrawn.\n\n🟡 <b>Main wallet</b>\n${Number(u.mainBalance || 0).toFixed(2)} ETB\nWinnings land here and can be withdrawn.`,
-        dep_msg: "📥 <b>Deposit</b>\n\nChoose a bank. Money must come from the same service.\n\n• Telebirr to Telebirr\n• CBE Birr to CBE Birr", wit_msg: "📤 <b>Withdraw</b>\n\nWinnings leave the main wallet. Choose a bank.\n\n• Telebirr\n• CBE Birr",
+        dep_msg: "📥 <b>Deposit</b>\n\nChoose a bank. Money must come from the same service.\n\n• Telebirr to Telebirr\n• CBE Birr to CBE Birr", wit_msg: "📤 <b>Withdraw</b>\n\nWinnings leave the main wallet. Choose a bank.\n\n• Telebirr\n• CBE Birr\n• M-Pesa",
         invite_msg: (l) => `🔗 <b>Invite & Earn</b>\n\nWhen a friend joins, <b>both YOU and YOUR FRIEND get special Play Bonus!</b>\n\n👇 Your Link:\n${l}`,
         guide_msg: `📖 <b>How to Play:</b>\n\n1️⃣ Get a 5x5 card.\n2️⃣ System calls a number every 3 sec.\n3️⃣ System auto-daubs.\n\n🏆 Match 5 in a row or 4 corners to win <b>BINGO!</b>`,
         rules_msg: `📜 <b>Rules</b>\n\n<b>1 · Wallet</b>\nThe play wallet is for games only. It cannot be withdrawn.\nWinnings go to the main wallet, and that one can be withdrawn.\n\n<b>2 · Deposit</b>\nTelebirr to Telebirr only.\nCBE Birr to CBE Birr only.\n\n<b>3 · Proof</b>\nSend the full bank SMS or TxRef.\n\n<b>4 · Age</b>\nPlayers must be over 21.`,
@@ -6722,7 +6722,7 @@ bot.on('message', async (msg) => {
     else if (text === t.am.btn_withdraw || text === t.en.btn_withdraw || text === t.or.btn_withdraw || text === t.ti.btn_withdraw || text.includes('ወጪ') || text.includes('Withdraw') || text.includes('Baasuu') || text.includes('ኣውጽእ') || text === '/withdraw') {
         if(!user) return bot.sendMessage(chatId, ln.err_reg_first); 
         state.step = 'idle';
-        bot.sendMessage(chatId, ln.wit_msg, { parse_mode: "HTML", reply_markup: { inline_keyboard: [[{text:"📱 TeleBirr", callback_data:"wit_TeleBirr"}, {text:"🏦 CBEBirr", callback_data:"wit_CBEBirr"}]] } });
+        bot.sendMessage(chatId, ln.wit_msg, { parse_mode: "HTML", reply_markup: { inline_keyboard: [[{text:"📱 TeleBirr", callback_data:"wit_TeleBirr"}, {text:"🏦 CBEBirr", callback_data:"wit_CBEBirr"}], [{text:"🟢 M-Pesa", callback_data:"wit_MPesa"}]] } });
     } 
     else if (text === t.am.btn_invite || text === t.en.btn_invite || text === t.or.btn_invite || text === t.ti.btn_invite || text.includes('ጋብዝ') || text.includes('Invite') || text.includes('Afeeri') || text.includes('ዕደም') || text === '/referral') { 
         if(!user) return bot.sendMessage(chatId, ln.err_reg_first); 
@@ -6757,7 +6757,7 @@ bot.on('message', async (msg) => {
                 }
             });
         } else {
-            bot.sendMessage(chatId, "📣 <b>ልዩ አስተዋዋቂ</b>\n\nአዲስ ማስታወቂያ ሲወጣ እዚህ ይታያል።\n\nልዩ አስተዋዋቂ ለመሆን አድሚን ያናግሩ፦ <b>@anbesawbingo</b>", { parse_mode: "HTML", ...getMainMenu(user) });
+            bot.sendMessage(chatId, "📣 <b>ልዩ አስተዋዋቂ</b>\n\nልዩ አስተዋዋቂ ለመሆን አድሚን ያናግሩ፦ <b>@anbesawbingo</b>", { parse_mode: "HTML", ...getMainMenu(user) });
         }
     } 
     else if (text === t.am.btn_guide || text === t.en.btn_guide || text === t.or.btn_guide || text === t.ti.btn_guide || text.includes('መመሪያ') || text.includes('Guide') || text.includes('Qajeelfama') || text.includes('መምርሒ')) { 

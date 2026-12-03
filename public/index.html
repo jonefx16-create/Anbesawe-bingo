@@ -66,12 +66,14 @@
         .nt-value { color: #f7f1df; font-size: 16px; font-weight: 900; font-family: 'Arial Black', sans-serif; letter-spacing: 0.4px;}
         #timer { color: #f7f1df; text-shadow: none; font-size: 18px; }
 
-        @keyframes claimDrift {
-            0%, 100% { transform: translateY(0); box-shadow: 0 0 0 0 rgba(212, 188, 120, 0.55); }
-            50% { transform: translateY(-8px); box-shadow: 0 0 0 10px rgba(212, 188, 120, 0); }
+        @keyframes claimPop {
+            0%, 100% { transform: rotate(-8deg) scale(1); }
+            50% { transform: rotate(-8deg) scale(1.07); }
         }
-        #promo-claim-float { position: fixed; left: 12px; right: auto; bottom: 86px; top: auto; z-index: 5000; background: linear-gradient(160deg, #14543c, #0c3326); border: 2px solid #f6e7c1; border-radius: 18px; padding: 8px 12px; text-align: center; cursor: pointer; animation: claimDrift 1.6s ease-in-out infinite; }
-        #promo-claim-float .claim-amt { color: #fff6d4; }
+        #promo-claim-float { position: fixed; left: 14px; right: auto; bottom: 88px; top: auto; z-index: 5000; display: none; align-items: center; gap: 8px; background: linear-gradient(135deg, #7c3aed 0%, #db2777 100%); border: none; border-radius: 999px 18px 18px 999px; padding: 8px 16px 8px 8px; text-align: left; cursor: pointer; color: #fff; box-shadow: 8px 10px 0 #1e1033; animation: claimPop 1.8s ease-in-out infinite; }
+        #promo-claim-float .claim-mark { width: 36px; height: 36px; border-radius: 50%; background: #fff; color: #7c3aed; display: flex; align-items: center; justify-content: center; font-size: 18px; flex: 0 0 36px; }
+        #promo-claim-float .claim-copy { font-size: 11px; font-weight: 900; line-height: 1.15; text-transform: uppercase; letter-spacing: 0.3px; }
+        #promo-claim-float .claim-amt { color: #ffe4f3; font-size: 15px; }
 
         @keyframes goldPulseBox {
             0% { box-shadow: 0 0 5px rgba(251, 191, 36, 0.2); border-color: rgba(251, 191, 36, 0.4); }
@@ -461,6 +463,58 @@
             transform: translate(-50%, 20px); 
             opacity: 1; visibility: visible; /* ሲጠራ ብቻ ያሳየዋል */
         }
+
+        body:has(#profile-page.active-page),
+        body:has(#wallet-page.active-page) {
+            background-color: #161226;
+            background-image: linear-gradient(118deg, rgba(167, 139, 250, 0.14) 1px, transparent 1px), linear-gradient(62deg, rgba(244, 114, 182, 0.08) 1px, transparent 1px);
+            background-size: 78px 78px, 110px 110px;
+        }
+        body:has(#profile-page.active-page) .bottom-nav,
+        body:has(#wallet-page.active-page) .bottom-nav { background: linear-gradient(180deg, #2a2150, #120e22); border-top-color: #8b7cf7; }
+        body:has(#profile-page.active-page) .nav-item,
+        body:has(#wallet-page.active-page) .nav-item { color: #c4b5fd; }
+        body:has(#profile-page.active-page) .nav-item.active,
+        body:has(#wallet-page.active-page) .nav-item.active { color: #f5d0fe; text-shadow: none; }
+        body:has(#profile-page.active-page) .hdr-user-sec,
+        body:has(#wallet-page.active-page) .hdr-user-sec,
+        body:has(#profile-page.active-page) .pill-wallet,
+        body:has(#wallet-page.active-page) .pill-wallet { background: rgba(34, 24, 64, 0.92); border-color: #8b7cf7; box-shadow: inset 0 0 0 1px rgba(196, 181, 253, 0.18); }
+        body:has(#profile-page.active-page) .pill-wallet span.title,
+        body:has(#wallet-page.active-page) .pill-wallet span.title,
+        body:has(#profile-page.active-page) .hdr-user-sec .name,
+        body:has(#wallet-page.active-page) .hdr-user-sec .name { color: #ddd6fe; }
+        body:has(#profile-page.active-page) .hdr-user-sec .phone,
+        body:has(#wallet-page.active-page) .hdr-user-sec .phone { color: #c4b5fd; }
+        #profile-page .profile-hero { background: linear-gradient(135deg, rgba(49, 32, 92, 0.96), rgba(22, 16, 42, 0.98)); border-color: #a78bfa; box-shadow: inset 0 0 0 1px rgba(196, 181, 253, 0.2); }
+        #profile-page .profile-kicker { color: #e9d5ff; }
+        #profile-page .prof-avatar-circle { background: linear-gradient(135deg, #ddd6fe, #7c3aed); color: #1e1033; box-shadow: none; }
+        #profile-page #prof-phone { color: #c4b5fd !important; }
+        #profile-page #prof-id-display { color: #f0abfc !important; }
+        #profile-page #lang-toggle { border-color: #a78bfa !important; box-shadow: none !important; }
+        #profile-page .prof-share { background: rgba(34, 24, 64, 0.94); border: 1px solid #a78bfa; border-radius: 16px; padding: 12px 14px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; box-shadow: inset 0 0 0 1px rgba(196, 181, 253, 0.16); }
+        #profile-page #prof-bot-lbl { color: #e9d5ff; }
+        #profile-page #prof-btn-copy { background: #7c3aed; color: #fff; border: none; padding: 8px 14px; border-radius: 999px; font-weight: 800; cursor: pointer; font-size: 11px; }
+        #profile-page .prof-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: transparent; border: none; border-radius: 0; overflow: visible; box-shadow: none; }
+        #profile-page .prof-list-btn { background: #241b3d; border: 1px solid #8b7cf7; border-radius: 16px; color: #f5f3ff; min-height: 74px; padding: 12px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; }
+        #profile-page .prof-list-btn.wide { grid-column: 1 / -1; flex-direction: row; align-items: center; min-height: 58px; }
+        #profile-page .prof-history-btn { background: linear-gradient(135deg, #6d28d9, #db2777); color: #fff; border-color: transparent; }
+        #profile-page .prof-list-btn.logout { background: transparent; color: #fecdd3; border-color: #fb7185; }
+        #profile-page .prof-chev { color: #e9d5ff; }
+        #profile-page #prof-history-back { background: #241b3d !important; border: 1px solid #a78bfa !important; color: #f5f3ff !important; border-radius: 16px !important; }
+        #profile-page .hist-round-card { background: rgba(34, 24, 64, 0.94); border-color: #a78bfa; }
+        #profile-page .hist-round-no, #profile-page .hist-cards-line { color: #e9d5ff; }
+        #profile-page .hist-num { background: #2e1064; color: #f5f3ff; border-color: #7c3aed; }
+        #profile-page .hist-num.match { background: #f0abfc; color: #3b0764; border-color: #f5d0fe; box-shadow: none; }
+        #wallet-page #wal-title { color: #e9d5ff !important; }
+        #wallet-page .wallet-card { background: rgba(34, 24, 64, 0.94); border-color: #a78bfa; box-shadow: inset 0 0 0 1px rgba(196, 181, 253, 0.16); }
+        #wallet-page .wallet-kicker, #wallet-page .wallet-unit { color: #ddd6fe; }
+        #wallet-page .wallet-amt { color: #faf5ff; }
+        #wallet-page .wallet-action.deposit { background: linear-gradient(180deg, #c4b5fd, #6d28d9); color: #1e1033; border-color: #ddd6fe; box-shadow: none; }
+        #wallet-page .wallet-history { background: rgba(22, 16, 42, 0.88); border-color: #8b7cf7; }
+        #wallet-page .wallet-history h4 { color: #e9d5ff; }
+        #wallet-page .trx-row { background: rgba(46, 16, 100, 0.55); border-color: rgba(167, 139, 250, 0.4); }
+        #wit-bank-grid .bank-btn-wide { grid-column: 1 / -1; }
     </style>
 </head>
 <body>
@@ -468,11 +522,9 @@
 <div id="offline-alert">❌ ኢንተርኔት ተቋርጧል! (Internet is lost)</div>
 
 <!-- 🔥 አዲሱ የቦነስ መውሰጃ በተን (Floating Claim Button) 🔥 -->
-<div id="promo-claim-float" onclick="claimWebPromo()" style="display:none;">
-    <div style="font-size: 22px;">🎁</div>
-    <div style="font-size: 11px; font-weight: 900; color: #f6e7c1; margin-top: 2px; line-height: 1.2; text-transform: uppercase;">
-        ቦነስ ይውሰዱ<br><span id="promo-float-amt" class="claim-amt" style="font-size: 15px;">0</span> ETB
-    </div>
+<div id="promo-claim-float" onclick="claimWebPromo()">
+    <div class="claim-mark">🎁</div>
+    <div class="claim-copy">Claim<br><span id="promo-float-amt" class="claim-amt">0</span> ETB</div>
 </div>
 
 <div id="bingo-overlay" class="bingo-overlay">
@@ -524,6 +576,7 @@
         <div class="bank-grid" id="wit-bank-grid">
             <div class="bank-btn active" data-bankname="telebirr" onclick="selectBank('telebirr', this, 'wit')"><svg class="pay-logo-svg" viewBox="0 0 112 30" role="img" aria-label="Telebirr"><rect width="112" height="30" rx="7" fill="#00A3E0"/><text x="56" y="20" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700">telebirr</text></svg></div>
             <div class="bank-btn" data-bankname="cbe" onclick="selectBank('cbe', this, 'wit')"><svg class="pay-logo-svg" viewBox="0 0 112 30" role="img" aria-label="CBE Birr"><rect width="112" height="30" rx="7" fill="#5C2684"/><circle cx="16" cy="15" r="7" fill="none" stroke="#F5C518" stroke-width="1.5"/><path fill="#F5C518" d="M16 9.2l1.15 2.5 2.7.25-2.05 1.8.6 2.7L16 15.1l-2.4 1.35.6-2.7-2.05-1.8 2.7-.25z"/><text x="28" y="19.5" fill="#F5C518" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="800">CBE Birr</text></svg></div>
+            <div class="bank-btn bank-btn-wide" data-bankname="mpesa" onclick="selectBank('mpesa', this, 'wit')"><svg class="pay-logo-svg" viewBox="0 0 112 30" role="img" aria-label="M-Pesa"><rect width="112" height="30" rx="7" fill="#00A651"/><text x="56" y="20" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="800">M-PESA</text></svg></div>
         </div>
 
         <div id="dynamic-wit-banner" class="pay-guide">
@@ -835,7 +888,7 @@
 
 <!-- 5. WALLET PAGE -->
 <div id="wallet-page" class="page">
-    <h3 id="wal-title" style="text-align:center; margin-top: 0; font-size: 20px; color: #e6c878;">የእኔ ሂሳብ (Wallet)</h3>
+    <h3 id="wal-title" style="text-align:center; margin-top: 0; font-size: 20px; color: #e9d5ff;">የእኔ ሂሳብ (Wallet)</h3>
     <div class="wallet-stack">
         <section class="wallet-card">
             <div>
@@ -848,7 +901,7 @@
         </section>
         <section class="wallet-card">
             <div>
-                <div id="wal-main-lbl" class="wallet-kicker">ዋና ሂሳብ <span style="font-size:9px; color:#e6c878;">(ያሸነፉት/ወጪ የሚደረግ)</span></div>
+                <div id="wal-main-lbl" class="wallet-kicker">ዋና ሂሳብ <span style="font-size:9px; color:#e9d5ff;">(ያሸነፉት/ወጪ የሚደረግ)</span></div>
                 <div class="wallet-amt" id="main-bal">0.00</div>
             </div>
             <div class="wallet-actions">
@@ -898,31 +951,26 @@
         </div>
     </section>
 
-    <div style="background: rgba(10, 48, 36, 0.92); border: 1px solid #c6a85a; border-radius: 12px; padding: 12px 15px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; box-shadow: inset 0 0 0 1px rgba(212, 188, 120, 0.12);">
+    <div class="prof-share">
         <div style="overflow: hidden;">
-            <div id="prof-bot-lbl" style="font-size: 11px; color: #e6c878; font-weight: bold; margin-bottom: 4px;">🤖 የራስዎ መጋበዣ ሊንክ (Share)</div>
+            <div id="prof-bot-lbl" style="font-size: 11px; font-weight: bold; margin-bottom: 4px;">🤖 የራስዎ መጋበዣ ሊንክ (Share)</div>
             <div id="prof-ref-text" style="font-size: 11px; color: white; font-family: monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px;">t.me/anbesaw_bingo_bot</div>
         </div>
-        <div style="display: flex; gap: 8px;">
-            <button id="prof-btn-copy" style="background: #d4bc78; color: #1a1408; border: none; padding: 6px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 11px;">Copy</button>
-        </div>
+        <button id="prof-btn-copy" type="button">Copy</button>
     </div>
 
     <div class="prof-actions">
-        <button type="button" id="prof-history-btn" class="prof-list-btn prof-history-btn" onclick="switchProfileTab('history')">
-            <div style="display:flex; align-items:center;"><span class="icon-bg" style="padding: 0 8px 0 0; font-size: 16px;">📜</span> <span id="prof-history-lbl">የጨዋታ ታሪክ (Game History)</span></div><span class="prof-chev">›</span>
+        <button type="button" id="prof-history-btn" class="prof-list-btn prof-history-btn wide" onclick="switchProfileTab('history')">
+            <span class="icon-bg" style="font-size: 18px;">📜</span> <span id="prof-history-lbl">የጨዋታ ታሪክ (Game History)</span><span class="prof-chev">›</span>
         </button>
-        <button class="prof-list-btn" onclick="window.location.href='https://t.me/anbesawbingo'">
-            <div style="display:flex; align-items:center;"><span class="icon-bg" style="padding: 0 8px 0 0; font-size: 16px;">📞</span> <span id="prof-help-lbl">እርዳታ ያስፈልጎታል?</span></div><span class="prof-chev">›</span>
+        <button class="prof-list-btn" type="button" onclick="window.location.href='https://t.me/anbesawbingo'">
+            <span class="icon-bg" style="font-size: 18px;">📞</span> <span id="prof-help-lbl">እርዳታ ያስፈልጎታል?</span>
         </button>
-        <button class="prof-list-btn" onclick="openGuideModal()">
-            <div style="display:flex; align-items:center;"><span class="icon-bg" style="padding: 0 8px 0 0; font-size: 16px;">📖</span> <span id="prof-guide-lbl">የጨዋታው መመሪያ እና ደንብ</span></div><span class="prof-chev">›</span>
+        <button class="prof-list-btn" type="button" onclick="document.getElementById('pw-modal-overlay').style.display='flex'">
+            <span class="icon-bg" style="font-size: 18px;">🔐</span> <span id="prof-pw-lbl">የይለፍ ቃል ቀይር</span>
         </button>
-        <button class="prof-list-btn" onclick="document.getElementById('pw-modal-overlay').style.display='flex'">
-            <div style="display:flex; align-items:center;"><span class="icon-bg" style="padding: 0 8px 0 0; font-size: 16px;">🔐</span> <span id="prof-pw-lbl">የይለፍ ቃል ቀይር</span></div><span class="prof-chev">›</span>
-        </button>
-        <button class="prof-list-btn logout" onclick="logout()">
-            <div style="display:flex; align-items:center;"><span class="icon-bg" style="padding: 0 8px 0 0; font-size: 16px;">🚪</span> <span id="prof-out-lbl">ከሲስተም ውጣ</span></div><span class="prof-chev">›</span>
+        <button class="prof-list-btn logout wide" type="button" onclick="logout()">
+            <span class="icon-bg" style="font-size: 18px;">🚪</span> <span id="prof-out-lbl">ከሲስተም ውጣ</span>
         </button>
     </div>
     </div>
@@ -1138,12 +1186,10 @@
             if(status.innerText.includes("Starting") || status.innerText.includes("ሊጀምር")) { status.innerText = "ጨዋታው ሊጀምር ነው"; } else if(status.innerText.includes("LIVE") || status.innerText.includes("በመካሄድ")) { status.innerText = "ጨዋታው በመካሄድ ላይ ነው"; }
             
             document.getElementById('nav-txt-home').innerText = "Home"; document.getElementById('nav-txt-ticket').innerText = "Ticket"; document.getElementById('nav-txt-wallet').innerText = "Wallet"; document.getElementById('nav-txt-rank').innerText = "Rank"; document.getElementById('nav-txt-profile').innerText = "Profile";
-            document.getElementById('wal-title').innerText = "የእኔ ሂሳብ (Wallet)"; document.getElementById('wal-main-lbl').innerHTML = "ዋና ሂሳብ <span style='font-size:9px; color:#fbbf24;'>(ያሸነፉት/ወጪ የሚደረግ)</span>"; document.getElementById('wal-play-lbl').innerText = "መጫወቻ ሂሳብ:"; document.getElementById('wal-hist-lbl').innerText = "የሂሳብ ዝውውር ታሪክ (History)"; document.getElementById('wal-btn-dep').innerText = "➕ Deposit"; document.getElementById('wal-btn-wit').innerText = "💸 Withdraw";
+            document.getElementById('wal-title').innerText = "የእኔ ሂሳብ (Wallet)"; document.getElementById('wal-main-lbl').innerHTML = "ዋና ሂሳብ <span style='font-size:9px; color:#e9d5ff;'>(ያሸነፉት/ወጪ የሚደረግ)</span>"; document.getElementById('wal-play-lbl').innerText = "መጫወቻ ሂሳብ:"; document.getElementById('wal-hist-lbl').innerText = "የሂሳብ ዝውውር ታሪክ (History)"; document.getElementById('wal-btn-dep').innerText = "➕ Deposit"; document.getElementById('wal-btn-wit').innerText = "💸 Withdraw";
             document.getElementById('rnk-title').innerText = "🏆 አሸናፊዎች (Top 10 Rank)";
             document.getElementById('prof-title').innerText = "የእኔ ፕሮፋይል"; document.getElementById('prof-bot-lbl').innerText = "🤖 የራስዎ መጋበዣ ሊንክ (Share)"; document.getElementById('prof-help-lbl').innerText = "እርዳታ ያስፈልጎታል?";
             
-            // 🔥 የፕሮፋይል እና የመመሪያ ቋንቋ ቀያሪ 🔥
-            document.getElementById('prof-guide-lbl').innerText = "የጨዋታው መመሪያ እና ደንብ"; 
             document.getElementById('guide-title').innerText = "የጨዋታው መመሪያ እና ደንብ";
             document.getElementById('guide-chance-text').innerHTML = "";
             document.getElementById('guide-rules-text').innerHTML = guideRulesHtml('AM');
@@ -1190,12 +1236,10 @@
             if(status.innerText.includes("ሊጀምር") || status.innerText.includes("Starting")) { status.innerText = "Game is Starting"; } else if(status.innerText.includes("በመካሄድ") || status.innerText.includes("LIVE")) { status.innerText = "Game is LIVE"; }
 
             document.getElementById('nav-txt-home').innerText = "Home"; document.getElementById('nav-txt-ticket').innerText = "Tickets"; document.getElementById('nav-txt-wallet').innerText = "Wallet"; document.getElementById('nav-txt-rank').innerText = "Rank"; document.getElementById('nav-txt-profile').innerText = "Profile";
-            document.getElementById('wal-title').innerText = "My Wallet"; document.getElementById('wal-main-lbl').innerHTML = "Main Balance <span style='font-size:9px; color:#fbbf24;'>(Withdrawable)</span>"; document.getElementById('wal-play-lbl').innerText = "Play Balance:"; document.getElementById('wal-hist-lbl').innerText = "Transaction History"; document.getElementById('wal-btn-dep').innerText = "➕ Deposit"; document.getElementById('wal-btn-wit').innerText = "💸 Withdraw";
+            document.getElementById('wal-title').innerText = "My Wallet"; document.getElementById('wal-main-lbl').innerHTML = "Main Balance <span style='font-size:9px; color:#e9d5ff;'>(Withdrawable)</span>"; document.getElementById('wal-play-lbl').innerText = "Play Balance:"; document.getElementById('wal-hist-lbl').innerText = "Transaction History"; document.getElementById('wal-btn-dep').innerText = "➕ Deposit"; document.getElementById('wal-btn-wit').innerText = "💸 Withdraw";
             document.getElementById('rnk-title').innerText = "🏆 Leaderboard (Top 10)";
             document.getElementById('prof-title').innerText = "My Profile"; document.getElementById('prof-bot-lbl').innerText = "🤖 Your Referral Link (Share)"; document.getElementById('prof-help-lbl').innerText = "Need Help?";
             
-            // 🔥 የፕሮፋይል እና የመመሪያ ቋንቋ ቀያሪ (English) 🔥
-            document.getElementById('prof-guide-lbl').innerText = "Game Guide & Rules";
             document.getElementById('guide-title').innerText = "Game Guide & Rules";
             document.getElementById('guide-chance-text').innerHTML = "";
             document.getElementById('guide-rules-text').innerHTML = guideRulesHtml('EN');
@@ -1335,7 +1379,7 @@
         const floatBtn = document.getElementById('promo-claim-float');
         if(floatBtn) {
             document.getElementById('promo-float-amt').innerText = data.amount;
-            floatBtn.style.display = 'block';
+            floatBtn.style.display = 'flex';
         }
     });
 
