@@ -727,4 +727,83 @@ test('deposits always use the admin vault percents and the switch only blocks ca
     assert.ok(buy.includes('virtualPrizePool: v1Cut, vaultThreeBalance: v3Cut'));
 });
 
+test('kazena 1 off leaves the original vault path, and on pays only real credits', () => {
+    const offShape = engine.planKazenaWinnerShape({ enabled: false, balance: 10000, realCount: 40, botCount: 180, rng: function () { return 0; } });
+    assert.strictEqual(offShape.active, false);
+    const offPay = engine.planKazenaRealDeduction({ enabled: false, balance: 10000, winners: 6, realSeats: 2, derash: 1800 });
+    assert.strictEqual(offPay.active, false);
+    assert.strictEqual(offPay.deducted, 0);
+    assert.strictEqual(offPay.balance, 10000);
+
+    const empty = engine.planKazenaWinnerShape({ enabled: true, balance: 0, realCount: 40, botCount: 180, rng: function () { return 0.5; } });
+    assert.strictEqual(empty.active, false);
+
+    const rolls = [0.1, 0.2];
+    let rollAt = 0;
+    const soloBot = engine.planKazenaWinnerShape({
+        enabled: true,
+        balance: 10000,
+        realCount: 40,
+        botCount: 180,
+        rng: function () { return rolls[rollAt++] || 0.9; }
+    });
+    assert.strictEqual(soloBot.active, true);
+    assert.strictEqual(soloBot.winners, 1);
+    assert.strictEqual(soloBot.realSeats + soloBot.botSeats, 1);
+
+    const splitRolls = [0.9, 0.5, 0, 0.99, 0.99, 0.99, 0, 0.99];
+    let splitAt = 0;
+    const split = engine.planKazenaWinnerShape({
+        enabled: true,
+        balance: 10000,
+        realCount: 2,
+        botCount: 4,
+        rng: function () { return splitRolls[splitAt++] != null ? splitRolls[splitAt - 1] : 0.5; }
+    });
+    assert.strictEqual(split.active, true);
+    assert.ok(split.winners >= 2 && split.winners <= 7);
+    assert.strictEqual(split.realSeats + split.botSeats, split.winners);
+
+    const example = engine.planKazenaRealDeduction({ enabled: true, balance: 10000, winners: 6, realSeats: 2, derash: 1800 });
+    assert.strictEqual(example.active, true);
+    assert.strictEqual(example.share, 300);
+    assert.strictEqual(example.deducted, 600);
+    assert.strictEqual(example.botDeducted, 0);
+    assert.deepStrictEqual(example.realCredits, [300, 300]);
+    assert.strictEqual(example.balance, 9400);
+
+    const botSoloPay = engine.planKazenaRealDeduction({ enabled: true, balance: 10000, winners: 1, realSeats: 0, derash: 1800 });
+    assert.strictEqual(botSoloPay.deducted, 0);
+    assert.strictEqual(botSoloPay.balance, 10000);
+
+    const tail = engine.planKazenaRealDeduction({ enabled: true, balance: 100, winners: 6, realSeats: 2, derash: 1800 });
+    assert.strictEqual(tail.deducted, 100);
+    assert.strictEqual(tail.balance, 0);
+    assert.strictEqual(Number((tail.realCredits[0] + tail.realCredits[1]).toFixed(2)), 100);
+
+    const kept = engine.applyKazenaWinnerShape(
+        [{ player: { phone: 'real-locked', isBot: false }, ticket: { id: 9 } }],
+        [
+            { phone: 'real-locked', isBot: false, ticketsData: [{ id: 9 }] },
+            { phone: 'real-2', isBot: false, ticketsData: [{ id: 10 }] },
+            { phone: 'bot-1', isBot: true, ticketsData: [{ id: 11 }] }
+        ],
+        { active: true, winners: 1, realSeats: 0, botSeats: 1 }
+    );
+    assert.strictEqual(kept.length, 2);
+    assert.strictEqual(kept[0].player.phone, 'real-locked');
+    assert.strictEqual(kept[1].player.isBot, true);
+
+    const fs = require('fs');
+    const path = require('path');
+    const server = fs.readFileSync(path.join(__dirname, '../server.js'), 'utf8');
+    const admin = fs.readFileSync(path.join(__dirname, '../public/admin.html'), 'utf8');
+    assert.ok(!server.includes('planKazenaOneSpread'));
+    assert.ok(server.includes('planKazenaRealDeduction'));
+    assert.ok(server.includes('planKazenaWinnerShape'));
+    assert.ok(server.includes('vaultOneSpreadEnabled === true'));
+    assert.ok(admin.includes('id="vault1-spread-toggle"'));
+    assert.ok(admin.includes('id="sms-webhook-url"'));
+});
+
 console.log('\n' + passed + ' division guards passed');

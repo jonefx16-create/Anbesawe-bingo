@@ -84,8 +84,132 @@ function cardStakeFromWallets(playBalance, mainBalance, betAmount, transferEnabl
     };
 }
 
+const KAZENA_MAX_WINNERS = 7;
+const KAZENA_SOLO_CHANCE = 0.30;
+
+function roundKazena(amount) {
+    return Math.round((Number(amount) || 0) * 100) / 100;
+}
+
+// While Kazena 1 is on and still has money, a round is sometimes one winner
+// and otherwise a split of 2 to 7. Each seat follows the room: a real player
+// and a bot are both eligible, in proportion to who is seated.
+function planKazenaWinnerShape(options) {
+    const opts = options || {};
+    const idle = { active: false, winners: 0, realSeats: 0, botSeats: 0 };
+    if (opts.enabled !== true) return idle;
+    if (!(Number(opts.balance) > 0)) return idle;
+    const rng = typeof opts.rng === 'function' ? opts.rng : Math.random;
+    const realCount = Math.max(0, Math.floor(Number(opts.realCount) || 0));
+    const botCount = Math.max(0, Math.floor(Number(opts.botCount) || 0));
+    if (realCount + botCount <= 0) return idle;
+    const solo = rng() < KAZENA_SOLO_CHANCE;
+    let count = solo ? 1 : (2 + Math.floor(rng() * (KAZENA_MAX_WINNERS - 1)));
+    count = Math.min(count, realCount + botCount, KAZENA_MAX_WINNERS);
+    let realSeats = 0;
+    let botSeats = 0;
+    for (let i = 0; i < count; i++) {
+        const realsLeft = realCount - realSeats;
+        const botsLeft = botCount - botSeats;
+        if (realsLeft <= 0) botSeats += 1;
+        else if (botsLeft <= 0) realSeats += 1;
+        else if (rng() < realsLeft / (realsLeft + botsLeft)) realSeats += 1;
+        else botSeats += 1;
+    }
+    return { active: true, winners: realSeats + botSeats, realSeats: realSeats, botSeats: botSeats };
+}
+
+// Derash is split across the winners. Kazena 1 pays only the real credits,
+// and only up to the balance still in the vault. Bot shares deduct nothing.
+function planKazenaRealDeduction(options) {
+    const opts = options || {};
+    const balance = roundKazena(opts.balance);
+    const idle = { active: false, deducted: 0, balance: balance, share: 0, realCredits: [], botDeducted: 0 };
+    if (opts.enabled !== true || !(balance > 0)) return idle;
+    const winners = Math.max(0, Math.floor(Number(opts.winners) || 0));
+    const realSeats = Math.max(0, Math.floor(Number(opts.realSeats) || 0));
+    const derash = roundKazena(opts.derash);
+    const share = winners > 0 && derash > 0 ? Number((derash / winners).toFixed(2)) : 0;
+    if (realSeats <= 0 || winners <= 0 || !(share > 0)) {
+        return { active: true, deducted: 0, balance: balance, share: share, realCredits: [], botDeducted: 0 };
+    }
+    const wantedCents = Math.round(share * 100) * realSeats;
+    const deductCents = Math.min(Math.round(balance * 100), wantedCents);
+    const base = Math.floor(deductCents / realSeats);
+    let leftover = deductCents - (base * realSeats);
+    const realCredits = [];
+    for (let i = 0; i < realSeats; i++) {
+        let piece = base;
+        if (leftover > 0) {
+            piece += 1;
+            leftover -= 1;
+        }
+        realCredits.push(piece / 100);
+    }
+    const deducted = roundKazena(realCredits.reduce((sum, amount) => sum + amount, 0));
+    return {
+        active: true,
+        deducted: deducted,
+        balance: roundKazena(balance - deducted),
+        share: share,
+        realCredits: realCredits,
+        botDeducted: 0
+    };
+}
+
+// Keep winners already on the list. Fill toward the planned mix, up to 7.
+function applyKazenaWinnerShape(winners, roster, shape) {
+    if (!shape || shape.active !== true) return (winners || []).slice();
+    const list = (winners || []).slice();
+    const usedPhones = new Set();
+    const usedTickets = new Set();
+    list.forEach((winner) => {
+        const phone = winner && winner.player ? winner.player.phone : winner && winner.phone;
+        if (phone != null) usedPhones.add(String(phone));
+        const id = Number(winner && winner.ticket && winner.ticket.id);
+        if (Number.isFinite(id)) usedTickets.add(id);
+    });
+    function isBot(winner) {
+        if (winner && winner.player) return !!winner.player.isBot;
+        return !!(winner && winner.isBot);
+    }
+    function addKind(wantBot, need) {
+        if (!(need > 0)) return;
+        const pool = roster || [];
+        for (let i = 0; i < pool.length && need > 0 && list.length < KAZENA_MAX_WINNERS; i++) {
+            const player = pool[i];
+            if (!player || !!player.isBot !== wantBot) continue;
+            if (usedPhones.has(String(player.phone))) continue;
+            const tickets = player.ticketsData || [];
+            let ticket = null;
+            for (let t = 0; t < tickets.length; t++) {
+                const id = Number(tickets[t] && tickets[t].id);
+                if (Number.isFinite(id) && usedTickets.has(id)) continue;
+                ticket = tickets[t];
+                break;
+            }
+            if (!ticket) continue;
+            usedPhones.add(String(player.phone));
+            const id = Number(ticket.id);
+            if (Number.isFinite(id)) usedTickets.add(id);
+            list.push({ player: player, ticket: ticket, kazenaSeat: true });
+            need -= 1;
+        }
+    }
+    const haveReal = list.filter((winner) => !isBot(winner)).length;
+    const haveBot = list.filter((winner) => isBot(winner)).length;
+    addKind(false, Math.max(0, (Number(shape.realSeats) || 0) - haveReal));
+    addKind(true, Math.max(0, (Number(shape.botSeats) || 0) - haveBot));
+    return list.slice(0, KAZENA_MAX_WINNERS);
+}
+
 module.exports = {
     planDepositVaultTransfer: planDepositVaultTransfer,
     applyDepositVaultSplit: applyDepositVaultSplit,
-    cardStakeFromWallets: cardStakeFromWallets
+    cardStakeFromWallets: cardStakeFromWallets,
+    planKazenaWinnerShape: planKazenaWinnerShape,
+    planKazenaRealDeduction: planKazenaRealDeduction,
+    applyKazenaWinnerShape: applyKazenaWinnerShape,
+    KAZENA_MAX_WINNERS: KAZENA_MAX_WINNERS,
+    KAZENA_SOLO_CHANCE: KAZENA_SOLO_CHANCE
 };
