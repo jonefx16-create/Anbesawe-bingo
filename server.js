@@ -6479,10 +6479,10 @@ function releaseBannedBotState(user) {
 
 const t = {
     am: {
-        welcome: "🦁 በአንበሳው ቢንጎ ይጫወቱ፣ የንጉሱን ድል ያጣጥሙ! ፈጣን ክፍያ እና ታማኝ ጨዋታ ከልዩ ሽልማቶች ጋር 👑🎁",
+        welcome: "🦁 አንበሳው 👑 ቢንጎ\n\n🎉 እንኳን ወደ ANBESAW BINGO በደህና መጡ! 🎉\n\nበኢትዮጵያ እጅግ አስተማማኝ፣ ፈጣን እና ግልጽ የሆነው የቢንጎ መድረክ! ይጫወቱ፣ የንጉሱን ድል ያጣጥሙ፣ ያሸነፉትንም ያለምንም መዘግየት ወዲያውኑ ወደ ሂሳብዎ ያስገቡ።\n\n👇 ለመጀመር ከታች ካሉት አማራጮች አንዱን ይምረጡ",
         btn_play: "🎮 ቢንጎ ተጫወት", btn_profile: "👤 ፕሮፋይል", btn_balance: "👜 ቦርሳ", btn_deposit: "📥 ገቢ (Deposit)", btn_withdraw: "📤 ወጪ (Withdraw)", btn_invite: "🔗 ጋብዝ & አግኝ", btn_promo: "📣 ልዩ አስተዋዋቂ", btn_guide: "📖 መመሪያ እና ደንቦች", btn_help: "🔴 ድጋፍ", btn_rules: "📜 ደንቦች", btn_lang: "🌐 ቋንቋ (Language)", btn_bonus: "🎁 ቦነስ (Claim Promo)", btn_back: "🔙 ወደ ኋላ ተመለስ", btn_promocode: "🎟️ ፕሮሞ ኮድ",
         share_contact: "📱 ለመመዝገብ ስልክ ቁጥር ያጋሩ", err_reg_first: "እባክዎ መጀመሪያ /start ብለው ይመዝገቡ።", err_cancel: "❌ ትዕዛዙ ተቋርጧል።",
-        profile_text: (u) => `👤 <b>የእርስዎ ፕሮፋይል</b>\n\nሰላም <b>${u.name}</b>\n\n📱 <b>ስልክ</b>\n${u.phone}\n\n🆔 <b>መለያ</b>\n${u.refCode || "—"}\n\n👜 <b>ቦርሳ</b>\n🟢 የመጫወቻ ቦርሳ · <b>${Number(u.playBalance || 0).toFixed(2)} ETB</b>\n🟡 ዋና ቦርሳ · <b>${Number(u.mainBalance || 0).toFixed(2)} ETB</b>\n\nቢንጎ ለመጫወት ከታች <b>ቢንጎ ተጫወት</b> የሚለውን ይጫኑ።`,
+        profile_text: (u) => `👤 <b>የእርስዎ ፕሮፋይል</b>\n\nሰላም <b>${u.name}</b>\n\n📱 <b>ስልክ</b>\n${u.phone}\n\n👜 <b>ቦርሳ</b>\n🟢 የመጫወቻ ቦርሳ · <b>${Number(u.playBalance || 0).toFixed(2)} ETB</b>\n🟡 ዋና ቦርሳ · <b>${Number(u.mainBalance || 0).toFixed(2)} ETB</b>\n\nቢንጎ ለመጫወት ከታች <b>ቢንጎ ተጫወት</b> የሚለውን ይጫኑ።`,
         balance_text: (u) => `👜 <b>ቦርሳ</b>\n\n🟢 <b>የመጫወቻ ቦርሳ</b>\n${Number(u.playBalance || 0).toFixed(2)} ETB\nካርድ ለመግዛት ብቻ። ወጪ አይደረግም።\n\n🟡 <b>ዋና ቦርሳ</b>\n${Number(u.mainBalance || 0).toFixed(2)} ETB\nያሸነፉት እዚህ ይገባል። ከዚህ መውጣት ይችላሉ።`,
         dep_msg: "📥 <b>ገቢ</b>\n\nባንክ ይምረጡ። ገቢ የሚሆነው ከተመሳሳይ አገልግሎት ብቻ ነው።\n\n• Telebirr ወደ Telebirr\n• CBE Birr ወደ CBE Birr", wit_msg: "📤 <b>ወጪ</b>\n\nያሸነፉት ከዋና ቦርሳ ይወጣል። ባንክ ይምረጡ።\n\n• Telebirr\n• CBE Birr\n• M-Pesa",
         invite_msg: (l) => `🔗 <b>ጋብዝ እና አግኝ</b>\n\nይህንን የራስዎ የሆነ መጋበዣ ሊንክ ለጓደኞችዎ ይላኩ። ጓደኛዎ በእርስዎ ሊንክ ገብቶ ሲመዘገብ <b>እርስዎም ሆነ ጓደኛዎ ልዩ የመጫወቻ ቦነስ ያገኛላችሁ!</b>\n\n👇 የጋብዝ ሊንክዎ:\n${l}`,
@@ -6565,10 +6565,9 @@ bot.onText(/\/start(?:\s+(.*))?/, async (msg, match) => {
         catch(e) { bot.sendMessage(chatId, ln.welcome, { parse_mode: "HTML", ...getMainMenu(user) }); }
     } else {
         botState[chatId] = { step: 'idle', refCode: match[1] };
-        const cap = `🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n👋 <b>እንኳን ወደ ANBESAW BINGO መጡ!</b>\n\nጌሙን ለመጀመር ከታች ያለውን <b>'📱 ለመመዝገብ ስልክ ቁጥር ያጋሩ'</b> ይጫኑ።`;
         const shareKeyboard = { reply_markup: { keyboard: [ [{ text: "📱 ለመመዝገብ ስልክ ቁጥር ያጋሩ", request_contact: true }] ], resize_keyboard: true, is_persistent: true, one_time_keyboard: true } };
-        try { await bot.sendPhoto(chatId, WELCOME_PHOTO_URL, { caption: cap, parse_mode: "HTML", ...shareKeyboard }); }
-        catch(e) { bot.sendMessage(chatId, cap, { parse_mode: "HTML", ...shareKeyboard }); }
+        try { await bot.sendPhoto(chatId, WELCOME_PHOTO_URL, { caption: ln.welcome, parse_mode: "HTML", ...shareKeyboard }); }
+        catch(e) { bot.sendMessage(chatId, ln.welcome, { parse_mode: "HTML", ...shareKeyboard }); }
     }
 });
 

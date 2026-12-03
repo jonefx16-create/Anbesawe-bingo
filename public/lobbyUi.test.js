@@ -78,12 +78,17 @@ try {
 }
 
 const server = fs.readFileSync(path.join(__dirname, '../server.js'), 'utf8');
-const botWelcome = '🦁 በአንበሳው ቢንጎ ይጫወቱ፣ የንጉሱን ድል ያጣጥሙ! ፈጣን ክፍያ እና ታማኝ ጨዋታ ከልዩ ሽልማቶች ጋር 👑🎁';
-assert.ok(server.includes(botWelcome), 'the bot welcome is the short Amharic line');
-assert.ok(!server.includes('እንኳን ወደ ANBESAW BINGO በደህና መጡ'), 'the old welcome is gone');
+const botWelcome = '🦁 አንበሳው 👑 ቢንጎ\\n\\n🎉 እንኳን ወደ ANBESAW BINGO በደህና መጡ! 🎉\\n\\nበኢትዮጵያ እጅግ አስተማማኝ፣ ፈጣን እና ግልጽ የሆነው የቢንጎ መድረክ! ይጫወቱ፣ የንጉሱን ድል ያጣጥሙ፣ ያሸነፉትንም ያለምንም መዘግየት ወዲያውኑ ወደ ሂሳብዎ ያስገቡ።\\n\\n👇 ለመጀመር ከታች ካሉት አማራጮች አንዱን ይምረጡ';
+assert.ok(server.includes(botWelcome), 'start sends the long Amharic welcome');
+const startAt = server.indexOf("bot.onText(/\\/start");
+const startBody = server.slice(startAt, startAt + 1200);
+assert.ok(startBody.includes('sendPhoto(chatId, WELCOME_PHOTO_URL, { caption: ln.welcome'), 'start sends the welcome photo with that caption');
+const playAt = server.indexOf("text.includes('ቢንጎ ተጫወት')");
+const playBody = server.slice(playAt, playAt + 400);
+assert.ok(playBody.includes('ln.play_msg') && !playBody.includes('ln.welcome') && !playBody.includes('sendPhoto'), 'play bingo opens the game and does not resend the welcome');
 const profileAt = server.indexOf('የእርስዎ ፕሮፋይል');
 const profileText = server.slice(profileAt, profileAt + 500);
-assert.ok(profileAt !== -1 && profileText.includes('<b>መለያ</b>'), 'the profile reply labels the id መለያ');
+assert.ok(profileAt !== -1 && !profileText.includes('መለያ') && !profileText.includes('refCode'), 'the profile reply omits the id label and the id');
 const witKeyboard = server.slice(server.indexOf("text.includes('ወጪ')"), server.indexOf("text.includes('ወጪ')") + 900);
 assert.ok(witKeyboard.includes('wit_TeleBirr') && witKeyboard.includes('wit_CBEBirr') && witKeyboard.includes('wit_MPesa'), 'bot withdraw offers Telebirr, CBE, and M-Pesa');
 const depKeyboard = server.slice(server.indexOf("text.includes('ገቢ')"), server.indexOf("text.includes('ገቢ')") + 500);
