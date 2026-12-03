@@ -19,6 +19,31 @@ function parseAdminHistoryLimit(raw) {
     return Math.min(ADMIN_MAX_LIMIT, n);
 }
 
+/**
+ * A round is player history when someone other than a bot sat in it.
+ * Bot-only rounds are lobby traffic and are not game history.
+ */
+function humanPlayedHistoryClause() {
+    return { playersData: { $elemMatch: { isBot: { $ne: true } } } };
+}
+
+function botOnlyHistoryClause() {
+    return {
+        'playersData.0': { $exists: true },
+        playersData: { $not: { $elemMatch: { isBot: { $ne: true } } } }
+    };
+}
+
+function rosterHasHuman(roster) {
+    const list = Array.isArray(roster) ? roster : Object.values(roster || {});
+    for (let i = 0; i < list.length; i++) {
+        const seat = list[i];
+        const player = seat && seat.player ? seat.player : seat;
+        if (player && player.isBot !== true) return true;
+    }
+    return false;
+}
+
 function playerHistoryFilter(phone, before) {
     const want = String(phone || '');
     const q = {
@@ -473,6 +498,9 @@ module.exports = {
     ADMIN_MAX_LIMIT,
     parseHistoryLimit,
     parseAdminHistoryLimit,
+    humanPlayedHistoryClause,
+    botOnlyHistoryClause,
+    rosterHasHuman,
     playerHistoryFilter,
     playerHistoryProjection,
     adminHistoryListProjection,

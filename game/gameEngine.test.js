@@ -2166,7 +2166,10 @@ test('admin history list uses a slim projection and a 15-row first page', () => 
     const path = require('path');
     const src = fs.readFileSync(path.join(__dirname, '../server.js'), 'utf8');
     assert.ok(src.indexOf('adminHistoryListProjection') !== -1);
-    assert.ok(src.indexOf('estimatedDocumentCount') !== -1);
+    assert.ok(src.indexOf('humanPlayedHistoryClause') !== -1);
+    const historyRoute = src.slice(src.indexOf("app.post('/api/admin/history'"), src.indexOf("app.post('/api/admin/history-detail'"));
+    assert.ok(historyRoute.indexOf('estimatedDocumentCount') === -1, 'history total must count real games, not the whole collection');
+    assert.ok(historyRoute.indexOf('countDocuments') !== -1);
     const html = fs.readFileSync(path.join(__dirname, '../public/admin.html'), 'utf8');
     assert.ok(/historyLimitPerPage = 15/.test(html));
     assert.ok(/\/api\/admin\/history-detail/.test(html));
@@ -2205,10 +2208,18 @@ test('user winner history keeps real winners and drops bot-only rows', () => {
 
     const clause = engine.userWinnerHistoryClause();
     assert.ok(clause.$expr);
+    assert.deepStrictEqual(engine.humanPlayedHistoryClause(), { playersData: { $elemMatch: { isBot: { $ne: true } } } });
+    assert.strictEqual(engine.rosterHasHuman({
+        human: { phone: '0911000001', isBot: false },
+        bot: { phone: '0900000001', isBot: true }
+    }), true);
+    assert.strictEqual(engine.rosterHasHuman({ bot: { phone: '0900000001', isBot: true } }), false);
+    assert.strictEqual(engine.rosterHasHuman(null), false);
     const src = require('fs').readFileSync(require('path').join(__dirname, '../server.js'), 'utf8');
-    assert.ok(src.indexOf("String(req.body.winners || '') === 'user'") !== -1);
+    const createAt = src.indexOf('GameHistory.create');
+    assert.ok(src.slice(Math.max(0, createAt - 400), createAt).indexOf('rosterHasHuman') !== -1);
     const mobile = require('fs').readFileSync(require('path').join(__dirname, '../public/mobile-ops.html'), 'utf8');
-    assert.ok(mobile.indexOf("winners: 'user'") !== -1);
+    assert.ok(mobile.indexOf("winners: 'user'") === -1);
 });
 
 test('custom botRampMinutes lands in the next slot band exactly at the window end', () => {
