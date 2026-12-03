@@ -52,8 +52,8 @@ assert.ok(html.includes('class="identity"') && html.includes('Abel') && html.inc
 assert.ok(!html.includes('grid-template-columns: 1fr 1fr'), 'the old two-column stat grid is gone');
 assert.ok(!html.includes('#0f172a'), 'the old slate background is gone');
 assert.ok(!html.includes('Win Top Up') && !html.includes('win-topup'), 'the added win top up tab is gone');
-assert.ok(html.includes('id="promoter-help-btn"') && html.includes('data-kind="text_change"') && html.includes('data-kind="manual_help"'));
-assert.ok(html.includes('id="notice-list"') && html.includes('/api/promoter/notices'));
+assert.ok(!html.includes('id="promoter-help-btn"') && !html.includes('እርዳታ') && !html.includes('data-kind="manual_help"'), 'the promoter help note is gone');
+assert.ok(!html.includes('id="notice-list"') && !html.includes('መልዕክቶች') && !html.includes('>Messages<') && !html.includes('data-tab="mail"'), 'the messages section is gone');
 assert.ok(html.includes('/api/promoter/withdraw'));
 assert.ok(!html.includes('Promo Code') && !html.includes('/promo_app'));
 

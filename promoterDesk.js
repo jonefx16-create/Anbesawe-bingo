@@ -241,7 +241,6 @@ function renderPromoterDashboard(view) {
         <div class="phone">${phone}</div>
       </div>
     </div>
-    <button class="help-btn" id="promoter-help-btn" type="button">🔴 ${escapeHtml(t.help)}</button>
   </header>
   <section class="balance-banner">
     <div class="k">${escapeHtml(t.bal)}</div>
@@ -260,10 +259,6 @@ function renderPromoterDashboard(view) {
     </div>
     <button class="copy-btn" id="copy-link" type="button">${escapeHtml(t.copy)}</button>
   </section>
-  <div class="tabs">
-    <button class="tab on" type="button" data-tab="overview">${escapeHtml(t.tabHome)}</button>
-    <button class="tab" type="button" data-tab="mail">${escapeHtml(t.tabMail)}</button>
-  </div>
   <section class="panel on" id="panel-overview">
     <div class="block">
       <h2>${escapeHtml(t.history)}</h2>
@@ -278,37 +273,10 @@ function renderPromoterDashboard(view) {
       <div class="hint" id="loader" style="display:none;">${escapeHtml(t.wait)}</div>
     </div>
   </section>
-  <section class="panel" id="panel-mail">
-    <p class="hint">${escapeHtml(t.mailHint)}</p>
-    <div id="notice-list"><p class="empty">${escapeHtml(t.mailEmpty)}</p></div>
-  </section>
-</div>
-<div class="mask" id="help-mask">
-  <div class="sheet">
-    <h2 style="margin:0 0 6px; color:var(--gold); font-size:16px;">${escapeHtml(t.helpTitle)}</h2>
-    <p class="hint">${escapeHtml(t.helpHint)}</p>
-    <div class="choices">
-      <button type="button" class="on" id="kind-text" data-kind="text_change">${escapeHtml(t.helpText)}</button>
-      <button type="button" id="kind-manual" data-kind="manual_help">${escapeHtml(t.helpManual)}</button>
-    </div>
-    <textarea id="help-text" rows="4" placeholder="${escapeHtml(t.helpPh)}"></textarea>
-    <button class="go" id="help-send" type="button">${escapeHtml(t.helpSend)}</button>
-  </div>
 </div>
 <script>
   const auth = { phone: ${jsLiteral(view.phone || '')}, pass: ${jsLiteral(view.pass || '')} };
-  const copy = ${jsLiteral({ copied: t.copied, fill: t.fill, err: t.err, mailEmpty: t.mailEmpty })};
-  let helpKind = 'text_change';
-  function esc(value) {
-    return String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-  }
-  document.querySelectorAll('.tab').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.tab').forEach((item) => item.classList.toggle('on', item === btn));
-      document.querySelectorAll('.panel').forEach((panel) => panel.classList.toggle('on', panel.id === 'panel-' + btn.getAttribute('data-tab')));
-      if (btn.getAttribute('data-tab') === 'mail') loadNotices();
-    });
-  });
+  const copy = ${jsLiteral({ copied: t.copied, fill: t.fill, err: t.err })};
   function copyPromoLink() {
     const link = document.getElementById('promo-link').getAttribute('data-link') || '';
     if (navigator.clipboard) navigator.clipboard.writeText(link);
@@ -330,40 +298,6 @@ function renderPromoterDashboard(view) {
     } catch (e) { alert(copy.err); }
     document.getElementById('wBtn').style.display = 'block';
     document.getElementById('loader').style.display = 'none';
-  });
-  function paintNotices(rows) {
-    const root = document.getElementById('notice-list');
-    if (!rows.length) { root.innerHTML = '<p class="empty">' + esc(copy.mailEmpty) + '</p>'; return; }
-    root.innerHTML = rows.map((row) => {
-      return '<article class="note"><div class="badge kind-' + esc(row.kind) + '">' + esc(row.code || row.kind) + '</div><div><b>' + esc(row.label || row.title) + '</b></div><div class="hint">' + esc(row.body || '') + '</div></article>';
-    }).join('');
-  }
-  async function loadNotices() {
-    const root = document.getElementById('notice-list');
-    root.innerHTML = '<p class="empty">...</p>';
-    try {
-      const res = await fetch('/api/promoter/notices?phone=' + encodeURIComponent(auth.phone) + '&pass=' + encodeURIComponent(auth.pass));
-      const data = await res.json();
-      paintNotices((data && data.notices) || []);
-    } catch (e) { root.innerHTML = '<p class="empty">' + esc(copy.err) + '</p>'; }
-  }
-  document.getElementById('promoter-help-btn').addEventListener('click', () => document.getElementById('help-mask').classList.add('show'));
-  document.getElementById('help-mask').addEventListener('click', (event) => { if (event.target.id === 'help-mask') event.currentTarget.classList.remove('show'); });
-  document.querySelectorAll('.choices button').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      helpKind = btn.getAttribute('data-kind');
-      document.querySelectorAll('.choices button').forEach((item) => item.classList.toggle('on', item === btn));
-    });
-  });
-  document.getElementById('help-send').addEventListener('click', async () => {
-    const text = document.getElementById('help-text').value.trim();
-    if (!text) return alert(copy.fill);
-    try {
-      const res = await fetch('/api/promoter/support', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ phone: auth.phone, pass: auth.pass, kind: helpKind, text: text }) });
-      const data = await res.json();
-      alert(data.message || '');
-      if (data.success) { document.getElementById('help-text').value = ''; document.getElementById('help-mask').classList.remove('show'); }
-    } catch (e) { alert(copy.err); }
   });
 </script>
 </body>
