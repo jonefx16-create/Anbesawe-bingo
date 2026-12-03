@@ -1969,17 +1969,18 @@ app.post('/api/admin/finance-stats', financeAuth, async (req, res) => {
         });
         let netCash = tDep - (tWit + tPromoterPaid);
 
-        let gameAgg = await GameHistory.aggregate([
-            { $match: gameQuery },
-            { $group: {
-                _id: null,
-                totalWinnings: { $sum: "$prize" },
-                totalAdminProfit: { $sum: "$adminProfit" }
-            }}
-        ]);
-        
-        let tWinnings = gameAgg.length > 0 ? gameAgg[0].totalWinnings : 0;
-        let tProf = gameAgg.length > 0 ? gameAgg[0].totalAdminProfit : 0;
+        let gameRows = await GameHistory.find(gameQuery)
+            .select('prize adminProfit winnerPayout winnerPhone winnerPhoneList playersData.phone playersData.isBot')
+            .lean();
+        let tWinnings = 0;
+        let tProf = 0;
+        gameRows.forEach((game) => {
+            const figures = gameEngine.roundFinanceFigures(game);
+            tWinnings += figures.payout;
+            tProf += figures.profit;
+        });
+        tWinnings = Number(tWinnings.toFixed(2));
+        tProf = Number(tProf.toFixed(2));
         let tTurnover = tWinnings + tProf;
 
         let bonusAgg = await ActiveBonus.aggregate([
