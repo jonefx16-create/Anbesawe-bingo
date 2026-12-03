@@ -42,6 +42,11 @@ assert.ok(withdrawBanks.includes('data-bankname="telebirr"') && withdrawBanks.in
 assert.ok(!/mpesa|m-pesa/i.test(depositBanks), 'deposit does not offer M-Pesa');
 assert.ok(html.includes('በጋራ ያሸነፉ ተጫዋቾች'), 'a shared win names the players who won together');
 assert.ok(!html.includes('በጋራ አሸንፈዋል'), 'a shared win does not use the old together line');
+assert.ok(html.includes('class="win-shared-count"'), 'a shared win shows the winner count beside the header');
+assert.ok(html.includes('class="win-card-no">#${w.ticket}'), 'each shared winner shows a cartela chip');
+assert.ok(html.includes('id="win-ticket">#${data.ticketId}'), 'a solo win prefixes the cartela with #');
+assert.ok(html.includes('.prof-actions { display: flex; flex-direction: column; gap: 8px;'), 'profile actions from history through logout are separate rows');
+assert.ok(html.includes('.prof-list-btn.logout { color: #f0c2c2; margin-top: 6px;'), 'logout sits apart from the profile actions');
 
 const wallet = between(html, 'id="wallet-page"', 'id="rank-page"');
 assert.strictEqual((wallet.match(/class="wallet-card"/g) || []).length, 2, 'wallet splits play and main into two cards');
@@ -86,6 +91,7 @@ assert.ok(startBody.includes('sendPhoto(chatId, WELCOME_PHOTO_URL, { caption: ln
 const playAt = server.indexOf("text.includes('ቢንጎ ተጫወት')");
 const playBody = server.slice(playAt, playAt + 400);
 assert.ok(playBody.includes('ln.play_msg') && !playBody.includes('ln.welcome') && !playBody.includes('sendPhoto'), 'play bingo opens the game and does not resend the welcome');
+assert.ok(server.includes('play_msg: "🦁 በአንበሳው ቢንጎ ይጫወቱ፣ የንጉሱን ድል ያጣጥሙ! ፈጣን ክፍያ እና ታማኝ ጨዋታ ከልዩ ሽልማቶች ጋር 👑🎁"'), 'play bingo shows the short Amharic line');
 const profileAt = server.indexOf('የእርስዎ ፕሮፋይል');
 const profileText = server.slice(profileAt, profileAt + 500);
 assert.ok(profileAt !== -1 && !profileText.includes('መለያ') && !profileText.includes('refCode'), 'the profile reply omits the id label and the id');

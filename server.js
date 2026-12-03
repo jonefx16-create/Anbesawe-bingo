@@ -6496,7 +6496,7 @@ const t = {
         dep_success: "✅ <b>የገቢ ጥያቄዎ በተሳካ ሁኔታ ተልኳል!</b>\n\nሲረጋገጥ በሰከንዶች ውስጥ ይሞላል።",
         enter_wit_amt: (acc, min) => `✅ አካውንት: <b>${acc}</b>\n\nማውጣት የሚፈልጉትን መጠን ያስገቡ (ቢያንስ ${min} ብር):`, insufficient: "❌ በዋና ሂሳብዎ ላይ በቂ ብር የለም!", wit_success: (amt, acc) => `✅ <b>የወጪ ጥያቄዎ ተልኳል!</b>\n\nመጠን: ${amt} ETB\nወደ: ${acc}\n\nበቅርቡ ይላካል!`,
         support_msg: `🛟 <b>ድጋፍ</b>\n\n<a href="https://t.me/anbesawbingo">@anbesawbingo</a> ይጻፉ።\nስም፣ ስልክ እና አጭር መግለጫ ያክሉ።`,
-        play_msg: "በአንበሳው ቢንጎ ቤት ይጫወቱ ይዝናኑ በሺዎች ያሸንፉ\nመልካም እድል ይሁንሎት"
+        play_msg: "🦁 በአንበሳው ቢንጎ ይጫወቱ፣ የንጉሱን ድል ያጣጥሙ! ፈጣን ክፍያ እና ታማኝ ጨዋታ ከልዩ ሽልማቶች ጋር 👑🎁"
     },
     en: {
         welcome: "🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 <b>Welcome to ANBESAW BINGO!</b> 🎉\n\nEthiopia's #1 BINGO platform.\n\n👇 <b>Choose an option:</b>",
