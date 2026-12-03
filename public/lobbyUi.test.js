@@ -57,7 +57,8 @@ assert.ok(wallet.includes('id="wallet-history-list"'), 'transaction history rema
 const profile = between(html, 'id="profile-page"', 'id="navbar"');
 const actions = between(profile, 'class="prof-actions"', 'id="prof-history-panel"');
 assert.ok(actions.indexOf('id="prof-history-btn"') < actions.indexOf('id="prof-help-lbl"'), 'game history leads the profile actions');
-for (const id of ['prof-help-lbl', 'prof-guide-lbl', 'prof-pw-lbl', 'prof-out-lbl', 'prof-history-back']) {
+assert.ok(!actions.includes('prof-guide-lbl') && !actions.includes('የጨዋታው መመሪያ') && !actions.includes('openGuideModal'), 'the profile guide is gone');
+for (const id of ['prof-help-lbl', 'prof-pw-lbl', 'prof-out-lbl', 'prof-history-back']) {
     assert.ok(profile.includes('id="' + id + '"'), 'profile still has ' + id);
 }
 assert.ok(!profile.includes('prof-promo-lbl') && !profile.includes('Promo Code') && !profile.includes('/promo_app'), 'promo code box is off the profile');
@@ -66,6 +67,7 @@ assert.ok(!gamePage.includes('/promo_app') && !gamePage.includes('Promo Code'), 
 assert.ok(!profile.includes('id="prof-tab-history"'), 'duplicate game history tab is gone');
 
 const nav = between(html, 'id="navbar"', '</nav>');
+assert.ok(nav.indexOf('id="nav-home"') < nav.indexOf('id="nav-wallet"') && nav.indexOf('id="nav-wallet"') < nav.indexOf('id="nav-ticket"'), 'wallet sits before ticket');
 for (const id of ['nav-home', 'nav-ticket', 'nav-wallet', 'nav-rank', 'nav-profile']) {
     assert.ok(nav.includes('id="' + id + '"'), 'bottom nav still has ' + id);
     const item = nav.slice(nav.indexOf('id="' + id + '"'), nav.indexOf('id="' + id + '"') + 700);
