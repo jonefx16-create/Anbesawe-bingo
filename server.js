@@ -810,7 +810,7 @@ function notifyCommission(promoter, player, commission) {
 }
 // The webhook must use the host that is actually serving this process.
 // anbesaw-bingo.onrender.com answers 404, so updates never arrived and the menu was never sent.
-const WEB_URL = String(process.env.PUBLIC_WEB_URL || process.env.RENDER_EXTERNAL_URL || "https://amar-bingo.onrender.com").replace(/\/$/, "");
+const WEB_URL = String(process.env.PUBLIC_WEB_URL || process.env.RENDER_EXTERNAL_URL || "https://anbesawe-bingo-1.onrender.com").replace(/\/$/, "");
 const SMS_WEBHOOK_PATH = "/api/webhook/android-sms-AMAR04";
 const SMS_WEBHOOK_SECRET = "AMAR123123";
 function smsForwarderWebhookUrl() {
