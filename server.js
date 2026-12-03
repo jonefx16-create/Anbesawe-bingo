@@ -7462,31 +7462,21 @@ app.get('*', (req, res) => {
                                     nameEl.style.color = "#fbbf24";
                                 }
 
-                                let alertBox = document.createElement('div');
-                                alertBox.id = 'shared-alert-msg';
-                                alertBox.className = 'shared-alert-box';
-
-                                if (data.isShared) {
-                                    alertBox.innerHTML = "✨ ከሌሎች <b>" + (data.winnerCount - 1) + "</b> ሰዎች ጋር አሸንፈዋል! ✨<br><span style='font-size:12px; color:#ffffff; font-weight:normal; display:block; margin-top:5px;'>የእርስዎ ድርሻ: " + Number(data.prize).toLocaleString('en-US', {maximumFractionDigits: 0}) + " ETB ሂሳብዎ ላይ ገቢ ተደርጓል!</span>";
-                                } else {
+                                if (!data.isShared) {
+                                    let alertBox = document.createElement('div');
+                                    alertBox.id = 'shared-alert-msg';
+                                    alertBox.className = 'shared-alert-box';
                                     alertBox.style.background = "linear-gradient(135deg, rgba(234,88,12,0.3), rgba(217,119,6,0.3))";
                                     alertBox.style.borderColor = "#fbbf24";
                                     alertBox.style.boxShadow = "0 0 15px rgba(251,191,36,0.5)";
                                     alertBox.innerHTML = "✨ ጠቅላ কমলা የደራሽ ሽልማትዎን ወስደዋል! ✨<br><span style='font-size:13px; color:#fbbf24; font-weight:bold; display:block; margin-top:5px;'>" + Number(data.prize).toLocaleString('en-US', {maximumFractionDigits: 0}) + " ETB ሂሳብዎ ላይ ገቢ ተደርጓል!</span>";
+                                    if(winnerCard) winnerCard.appendChild(alertBox);
                                 }
-                                if(winnerCard) winnerCard.appendChild(alertBox);
 
                             } else {
                                 if (titleEl) {
                                     titleEl.innerHTML = "አሸናፊ (WINNER)";
                                     titleEl.style.color = "white";
-                                }
-                                if (data.isShared) {
-                                    let alertBox = document.createElement('div');
-                                    alertBox.id = 'shared-alert-msg';
-                                    alertBox.className = 'shared-alert-box';
-                                    alertBox.innerHTML = "✨ ሽልማቱ በእነዚህ <b>" + data.winnerCount + "</b> ሰዎች መካከል እኩል ተካፋይ ሆኗል! ✨<br><span style='font-size:12px; color:#4ade80; font-weight:normal; display:block; margin-top:5px;'>እያንዳንዳቸው: " + Number(data.prize).toLocaleString('en-US', {maximumFractionDigits: 0}) + " ETB</span>";
-                                    if(winnerCard) winnerCard.appendChild(alertBox);
                                 }
                             }
                         }, 150); 

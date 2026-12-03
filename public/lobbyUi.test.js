@@ -85,5 +85,6 @@ assert.ok(profileAt !== -1 && !profileText.includes('መለያ'), 'the profile r
 const witKeyboard = server.slice(server.indexOf("text.includes('ወጪ')"), server.indexOf("text.includes('ወጪ')") + 700);
 assert.ok(witKeyboard.includes('wit_TeleBirr') && witKeyboard.includes('wit_CBEBirr'), 'bot withdraw still offers Telebirr and CBE');
 assert.ok(!server.includes('wit_MPesa') && !/M-Pesa/i.test(server), 'bot withdraw has no M-Pesa button');
+assert.ok(!server.includes('ጋር አሸንፈዋል') && !server.includes('ተካፋይ ሆኗል'), 'the live win overlay does not say players won together');
 
 console.log('lobby ui checks passed');
