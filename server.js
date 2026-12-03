@@ -4168,6 +4168,7 @@ let botWinTargetTurn = null;
 let mixWinTargetTurn = null; 
 let dynamicWinTurn = null; // winning call, rotated through 14–23
 let roundForceWinner = null;
+let roundKazenaShape = null;
 let roundSoloRecorded = false;
 let roundMixBotCount = null;
 let roundTargetPhone = null;
@@ -5150,55 +5151,6 @@ async function lockBotPaymentCardsAfterPayout(list) {
     }
 }
 
-function kazenaSeatsFromRoster(roster) {
-    return Object.keys(roster || {}).map((phone) => {
-        const player = roster[phone] || {};
-        const ids = (player.ticketsData || [])
-            .map((ticket) => Number(ticket && ticket.id))
-            .filter((id) => Number.isFinite(id));
-        return {
-            phone: String(player.phone || phone),
-            name: player.name || '',
-            isBot: !!player.isBot,
-            seat: ids.length ? Math.min.apply(null, ids) : Number.MAX_SAFE_INTEGER
-        };
-    });
-}
-
-async function creditKazenaSpread(shares, roundId) {
-    for (const share of shares || []) {
-        if (!share || share.isBot || !(share.amount > 0) || !share.phone) continue;
-        try {
-            const user = await User.findOne({ phone: share.phone });
-            if (!user) continue;
-            user.mainBalance += share.amount;
-            user.won += share.amount;
-            await applyRecordedWin(user, share.amount);
-            ensureEatDayCounters(user);
-            user.dailyWins = Number(((Number(user.dailyWins) || 0) + share.amount).toFixed(2));
-            await user.save();
-            io.emit('balance_updated', user.phone);
-            await new Transaction({
-                phone: user.phone,
-                type: 'win',
-                amount: share.amount,
-                method: 'Kazena 1 #' + roundId,
-                status: 'Approved',
-                smsText: 'Kazena 1 seat ' + share.seat
-            }).save();
-            if (user.telegramId) {
-                bot.sendMessage(
-                    user.telegramId,
-                    '🏦 <b>ካዝና 1</b> (Round #' + roundId + ') <b>' + share.amount + ' ETB</b> ወደ ዋና ሂሳብዎ ገብቷል።',
-                    { parse_mode: 'HTML' }
-                ).catch(() => {});
-            }
-        } catch (err) {
-            console.error('kazena spread credit failed', err && err.message);
-        }
-    }
-}
-
 async function declareWinners(winners, winCtx) {
     winCtx = winCtx || {};
     const lockedGameId = gameId;
@@ -5295,6 +5247,16 @@ async function declareWinners(winners, winCtx) {
         botWinController.recordCompletedGame(winners);
     }
 
+    const kazenaFunding = GLOBAL_SETTINGS.vaultOneSpreadEnabled === true && (Number(GLOBAL_SETTINGS.virtualPrizePool) || 0) > 0;
+    if (kazenaFunding && roundKazenaShape && roundKazenaShape.active) {
+        const roster = Object.values(lockedRoster || activePlayers);
+        winners = gameEngine.applyKazenaWinnerShape(winners, roster, roundKazenaShape);
+        winners.forEach((winner) => {
+            if (!winner || !winner.kazenaSeat || !winner.ticket) return;
+            try { gameEngine.closeWinningTicket(winner.ticket, lockedCalled); } catch (err) {}
+        });
+    }
+
     let finalTotalPrize = totalPrizePool + jackpotBoostAmount; 
     let splitPrize = Number((finalTotalPrize / winners.length).toFixed(2));
     
@@ -5313,18 +5275,32 @@ async function declareWinners(winners, winCtx) {
     let winnerDetails = []; 
     
     let realMoneyOut = 0;
+    let kazenaCredited = 0;
     let botWinnersPrize = 0;
+    const realSeatCount = winners.filter((w) => w && w.player && !w.player.isBot).length;
+    const kazenaPlan = gameEngine.planKazenaRealDeduction({
+        enabled: kazenaFunding,
+        balance: GLOBAL_SETTINGS.virtualPrizePool,
+        winners: winners.length,
+        realSeats: realSeatCount,
+        derash: finalTotalPrize
+    });
+    let realCreditCursor = 0;
 
     for (let w of winners) {
+        const kazenaPrize = kazenaPlan.active && !w.player.isBot
+            ? (kazenaPlan.realCredits[realCreditCursor++] || 0)
+            : null;
+        const prize = kazenaPrize == null ? splitPrize : kazenaPrize;
         if (!w.player.isBot) {
             const user = await User.findOne({phone: w.player.phone});
-            if(user) { 
-                user.mainBalance += splitPrize; 
-                user.won += splitPrize;
-                await applyRecordedWin(user, splitPrize);
+            if(user && (kazenaPrize == null || prize > 0)) { 
+                user.mainBalance += prize; 
+                user.won += prize;
+                await applyRecordedWin(user, prize);
                 ensureEatDayCounters(user);
                 user.winsToday = (Number(user.winsToday) || 0) + 1;
-                user.dailyWins = Number(((Number(user.dailyWins) || 0) + splitPrize).toFixed(2));
+                user.dailyWins = Number(((Number(user.dailyWins) || 0) + prize).toFixed(2));
                 user.roundsTodayWithoutWin = 0;
                 await user.save(); 
                 io.emit('balance_updated', user.phone); 
@@ -5332,7 +5308,7 @@ async function declareWinners(winners, winCtx) {
                 await new Transaction({
                     phone: user.phone,
                     type: 'win',
-                    amount: splitPrize,
+                    amount: prize,
                     method: `Game #${gameId}`,
                     status: 'Approved',
                     smsText: `Bingo Win - Ticket #${w.ticket.id}`
@@ -5340,12 +5316,13 @@ async function declareWinners(winners, winCtx) {
 
                 if (user.telegramId) {
                     try {
-                        let msg = `🎉 <b>እንኳን ደስ አሎት!</b> (Round #${gameId}) ላይ <b>${splitPrize} ETB</b> አሸንፈዋል! ብሩ ዋና ሂሳብዎ (Main Balance) ላይ ገቢ ተደርጓል።`;
+                        let msg = `🎉 <b>እንኳን ደስ አሎት!</b> (Round #${gameId}) ላይ <b>${prize} ETB</b> አሸንፈዋል! ብሩ ዋና ሂሳብዎ (Main Balance) ላይ ገቢ ተደርጓል።`;
                         bot.sendMessage(user.telegramId, msg, { parse_mode: 'HTML' });
                     } catch (e) { }
                 }
+                if (kazenaPlan.active) kazenaCredited += prize;
             }
-         realMoneyOut += splitPrize; 
+         realMoneyOut += prize; 
         } else {
             botWinnersPrize += splitPrize;
         }
@@ -5357,7 +5334,7 @@ async function declareWinners(winners, winCtx) {
             name: w.player.name,
             phone: w.player.phone,
             ticket: w.ticket.id,
-            prize: splitPrize
+            prize: prize
         });
     }
 
@@ -5368,26 +5345,18 @@ async function declareWinners(winners, winCtx) {
     // ማረጋገጫ፡ ያሸነፈው እውነተኛ ሰው ዲፖዚተር መሆኑን ማጣራት
     let isWinnerDepositor = winners.some(w => !w.player.isBot && w.player.hasDeposited);
 
-    const kazenaSpread = gameEngine.planKazenaOneSpread({
-        enabled: GLOBAL_SETTINGS.vaultOneSpreadEnabled === true,
-        balance: GLOBAL_SETTINGS.virtualPrizePool,
-        seats: kazenaSeatsFromRoster(lockedRoster || activePlayers)
-    });
-    if (kazenaSpread.active) {
-        const previousPool = Number(GLOBAL_SETTINGS.virtualPrizePool || 0);
-        const nextPool = Number((previousPool - kazenaSpread.claimed).toFixed(2));
-        try {
-            await SystemSettings.updateOne({}, { $set: { virtualPrizePool: nextPool } });
+    if (kazenaPlan.active) {
+        const deducted = Math.min(Number(GLOBAL_SETTINGS.virtualPrizePool) || 0, kazenaCredited);
+        if (deducted > 0) {
+            const nextPool = Number((Number(GLOBAL_SETTINGS.virtualPrizePool || 0) - deducted).toFixed(2));
             GLOBAL_SETTINGS.virtualPrizePool = nextPool;
-            await creditKazenaSpread(kazenaSpread.shares, gameId);
-        } catch (err) {
-            GLOBAL_SETTINGS.virtualPrizePool = previousPool;
-            kazenaSpread.active = false;
-            console.error('kazena spread vault update failed', err && err.message);
+            try {
+                await SystemSettings.updateOne({}, { $set: { virtualPrizePool: nextPool } });
+            } catch (err) {
+                console.error('kazena payout vault update failed', err && err.message);
+            }
         }
-    }
-
-    if (realMoneyOut > 0) {
+    } else if (realMoneyOut > 0) {
         const humanPayout = winners.some((w) => w && w.player && !w.player.isBot);
         const settled = gameEngine.settleWinnerVault({
             virtualPrizePool: GLOBAL_SETTINGS.virtualPrizePool,
@@ -5399,8 +5368,7 @@ async function declareWinners(winners, winCtx) {
             realWinnersCount,
             botWinnersCount,
             totalWinners,
-            allowNegative: humanPayout || !!winCtx.allowNegativeVault,
-            vaultOneClaimed: kazenaSpread.active
+            allowNegative: humanPayout || !!winCtx.allowNegativeVault
         });
         GLOBAL_SETTINGS.virtualPrizePool = settled.balances.virtualPrizePool;
         GLOBAL_SETTINGS.vaultTwoBalance = settled.balances.vaultTwoBalance;
@@ -5583,6 +5551,7 @@ function resetToWaiting() {
     mixWinTargetTurn = null; 
     dynamicWinTurn = null;
     roundForceWinner = null;
+    roundKazenaShape = null;
     roundSoloRecorded = false;
     roundMixBotCount = null;
     roundTargetPhone = null;
@@ -5686,6 +5655,7 @@ setInterval(() => {
                 botWinTargetTurn = dynamicWinTurn;
                 mixWinTargetTurn = dynamicWinTurn;
                 roundForceWinner = null;
+                roundKazenaShape = null;
                 roundSoloRecorded = false;
                 roundMixBotCount = null;
                 roundTargetPhone = null;
@@ -5868,12 +5838,35 @@ setInterval(() => {
                 rng: Math.random
             }, botWinController);
             let forceWinner = quotaPlan.forceWinner;
+            let soloBotChance = quotaPlan.soloBotChance;
+            const kazenaFunding = GLOBAL_SETTINGS.vaultOneSpreadEnabled === true && (Number(GLOBAL_SETTINGS.virtualPrizePool) || 0) > 0;
             if (!roundAlreadyPlanned) {
                 roundForceWinner = forceWinner;
                 roundMixBotCount = quotaPlan.mixBotCount;
                 GLOBAL_SETTINGS.mixBotCount = quotaPlan.mixBotCount;
+                roundKazenaShape = null;
+                if (kazenaFunding) {
+                    roundKazenaShape = gameEngine.planKazenaWinnerShape({
+                        enabled: true,
+                        balance: GLOBAL_SETTINGS.virtualPrizePool,
+                        realCount: realPlayers.length,
+                        botCount: botPlayers.length,
+                        rng: Math.random
+                    });
+                    if (roundKazenaShape.active) {
+                        if (roundKazenaShape.realSeats <= 0) forceWinner = 'bots';
+                        else if (roundKazenaShape.botSeats <= 0) forceWinner = 'real';
+                        else forceWinner = 'mix';
+                        roundForceWinner = forceWinner;
+                        roundMixBotCount = roundKazenaShape.botSeats;
+                        GLOBAL_SETTINGS.mixBotCount = roundKazenaShape.botSeats;
+                    }
+                }
             } else if (roundMixBotCount != null && (forceWinner === 'mix' || forceWinner === 'mix_dep')) {
                 GLOBAL_SETTINGS.mixBotCount = roundMixBotCount;
+            }
+            if (roundKazenaShape && roundKazenaShape.active && roundKazenaShape.winners === 1 && roundKazenaShape.botSeats === 1) {
+                soloBotChance = 1;
             }
 
             if (!ballAlreadyCalled) {
@@ -5938,7 +5931,7 @@ setInterval(() => {
                     userCompleting: userCompletingAvoid,
                     lineIndex: roundLineIndex,
                     useEarlyMap: currentTurn <= gameEngine.SCATTER_CALL_END && !!roundLineIndex,
-                    soloBotChance: quotaPlan.soloBotChance
+                    soloBotChance: soloBotChance
                 });
                 if (choice && choice.useMixedPicker) {
                     const mixed = gameEngine.chooseMixedCall(choice.mixedCtx);
@@ -6008,8 +6001,9 @@ setInterval(() => {
                     });
                 }
 
+                const winnerCap = (roundKazenaShape && roundKazenaShape.active) ? gameEngine.KAZENA_MAX_WINNERS : 5;
                 if (!humanWinners.length) {
-                    winnersThisRound = gameEngine.capWinnerList(winnersThisRound, 5);
+                    winnersThisRound = gameEngine.capWinnerList(winnersThisRound, winnerCap);
                 } else if (unexpectedHuman) {
                     const soleHuman = humanWinners.length === 1 && winnersThisRound.length === 1;
                     const panicBots = botPlayers.slice().sort(() => Math.random() - 0.5);
@@ -6051,7 +6045,7 @@ setInterval(() => {
                         let mixCount = GLOBAL_SETTINGS.mixBotCount === 0 ? 0 : (GLOBAL_SETTINGS.mixBotCount || 1);
                         let haveBots = winnersThisRound.filter((w) => w.player && w.player.isBot).length;
                         let need = Math.max(0, mixCount - haveBots);
-                        if (winnersThisRound.length + need > 5) need = Math.max(0, 5 - winnersThisRound.length);
+                        if (winnersThisRound.length + need > winnerCap) need = Math.max(0, winnerCap - winnersThisRound.length);
                         let availableBots = botPlayers.sort(() => Math.random() - 0.5);
                         for (let i = 0; i < need; i++) {
                             if (!claimSyntheticBot(availableBots, seenWinCards, winnersThisRound)) break;
@@ -6064,13 +6058,13 @@ setInterval(() => {
                             noteMixDepWinners(actualReals);
                             let mixCount = GLOBAL_SETTINGS.mixBotCount === 0 ? 0 : (GLOBAL_SETTINGS.mixBotCount || 1);
                             let availableBots = botPlayers.sort(() => Math.random() - 0.5);
-                            let toAdd = Math.min(mixCount, availableBots.length, Math.max(0, 5 - winnersThisRound.length));
+                            let toAdd = Math.min(mixCount, availableBots.length, Math.max(0, winnerCap - winnersThisRound.length));
                             for (let i = 0; i < toAdd; i++) {
                                 if (!claimSyntheticBot(availableBots, seenWinCards, winnersThisRound)) break;
                             }
                         }
                     }
-                    winnersThisRound = gameEngine.capWinnerList(winnersThisRound, 5);
+                    winnersThisRound = gameEngine.capWinnerList(winnersThisRound, winnerCap);
                 }
 
                 const soloHumans = winnersThisRound.filter((w) => w && w.player && !w.player.isBot);
