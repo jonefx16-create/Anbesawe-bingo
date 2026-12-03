@@ -373,6 +373,7 @@
         <div class="bank-grid" id="wit-bank-grid">
             <div class="bank-btn active" data-bankname="telebirr" onclick="selectBank('telebirr', this, 'wit')"><div class="bank-logo logo-tb">t</div> TeleBirr</div>
             <div class="bank-btn" data-bankname="cbe" onclick="selectBank('cbe', this, 'wit')"><div class="bank-logo logo-cbe">CBE</div> CBE Birr</div>
+            <div class="bank-btn" data-bankname="mpesa" onclick="selectBank('mpesa', this, 'wit')"><div class="bank-logo" style="background:#00A651;">M</div> M-Pesa</div>
         </div>
         
         <span class="trx-label">ወጪ የሚደረግበት ስልክ ቁጥር (የተመዘገቡበት)</span>
@@ -1887,13 +1888,9 @@
         let nameHtml = "";
 
         if (amIWinner) {
-            nameHtml = data.isShared 
-                ? "እርስዎ ከሌሎች ጋር በጋራ አሸንፈዋል!" 
-                : "እርስዎ አሸንፈዋል! 👏";
+            nameHtml = data.isShared ? "" : "እርስዎ አሸንፈዋል! 👏";
         } else {
-            nameHtml = data.isShared 
-                ? "እነዚህ ተጫዋቾች በጋራ አሸንፈዋል" 
-                : data.winnerName;
+            nameHtml = data.isShared ? "" : data.winnerName;
         }
 
         let sharedListHtml = "";
@@ -1912,7 +1909,6 @@
                 </li>`;
             });
             sharedListHtml += `</ul></div>`;
-            nameHtml = "በጋራ አሸንፈዋል!";
         }
 
         let winnerCard = document.querySelector('.winner-card');
@@ -1960,8 +1956,7 @@
             winnerCard.innerHTML = `
                 <h3 style="margin:0; color:${amIWinner ? '#4ade80' : 'white'}; font-size:${amIWinner ? '20px' : '16px'}; letter-spacing: 2px; text-transform: uppercase;">${titleHtml}</h3>
                 <h1 class="bingo-text" style="margin: 5px 0;">B I N G O !</h1>
-                
-                <h2 style="margin:5px 0 10px 0; color:#fbbf24; font-size:22px; font-weight: 900; text-shadow: 0 0 15px rgba(251,191,36,0.5);">${nameHtml}</h2>
+                <div style="margin: 0 auto 8px; padding: 4px 12px; border-radius: 999px; background: #fbbf24; color: #1a1408; font-size: 13px; font-weight: 900; width: fit-content;">በጋራ ያሸነፉ ተጫዋቾች</div>
                 
                 <div style="background: rgba(0, 0, 0, 0.4); padding: 8px 15px; border-radius: 12px; border: 1px solid #fbbf24; width: fit-content; margin: 0 auto;">
                     <p style="margin:0; font-size:11px; color:#fff; font-weight:bold; letter-spacing:1px; text-transform:uppercase;">ጠቅላላ የደራሽ ሽልማት</p>

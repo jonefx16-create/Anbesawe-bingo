@@ -36,6 +36,13 @@ assert.ok(tickets.includes('kColors[i]'), 'player kartelas use the theme palette
 assert.ok(!tickets.includes('bColors[i]'), 'player kartelas no longer use the rainbow headers');
 assert.ok(html.includes('.t-cell.marked { background: #d4bc78'), 'marked kartela cells are gold');
 
+const withdrawBanks = between(html, 'id="wit-bank-grid"', 'id="dynamic-wit-banner"');
+const depositBanks = between(html, 'id="dep-bank-grid"', 'id="dep-copy-box"');
+assert.ok(withdrawBanks.includes('data-bankname="telebirr"') && withdrawBanks.includes('data-bankname="cbe"') && withdrawBanks.includes('data-bankname="mpesa"'), 'withdraw offers Telebirr, CBE Birr, and M-Pesa');
+assert.ok(!/mpesa|m-pesa/i.test(depositBanks), 'deposit does not offer M-Pesa');
+assert.ok(html.includes('በጋራ ያሸነፉ ተጫዋቾች'), 'a shared win names the players who won together');
+assert.ok(!html.includes('በጋራ አሸንፈዋል'), 'a shared win does not use the old together line');
+
 const wallet = between(html, 'id="wallet-page"', 'id="rank-page"');
 assert.strictEqual((wallet.match(/class="wallet-card"/g) || []).length, 2, 'wallet splits play and main into two cards');
 assert.ok(wallet.indexOf('id="wal-btn-dep"') < wallet.indexOf('id="wal-btn-wit"'), 'deposit stays with play wallet and withdraw with main wallet');
@@ -69,5 +76,17 @@ try {
 } finally {
     fs.unlinkSync(scriptPath);
 }
+
+const server = fs.readFileSync(path.join(__dirname, '../server.js'), 'utf8');
+const botWelcome = '🦁 በአንበሳው ቢንጎ ይጫወቱ፣ የንጉሱን ድል ያጣጥሙ! ፈጣን ክፍያ እና ታማኝ ጨዋታ ከልዩ ሽልማቶች ጋር 👑🎁';
+assert.ok(server.includes(botWelcome), 'the bot welcome is the short Amharic line');
+assert.ok(!server.includes('እንኳን ወደ ANBESAW BINGO በደህና መጡ'), 'the old welcome is gone');
+const profileAt = server.indexOf('የእርስዎ ፕሮፋይል');
+const profileText = server.slice(profileAt, profileAt + 500);
+assert.ok(profileAt !== -1 && profileText.includes('<b>መለያ</b>'), 'the profile reply labels the id መለያ');
+const witKeyboard = server.slice(server.indexOf("text.includes('ወጪ')"), server.indexOf("text.includes('ወጪ')") + 900);
+assert.ok(witKeyboard.includes('wit_TeleBirr') && witKeyboard.includes('wit_CBEBirr') && witKeyboard.includes('wit_MPesa'), 'bot withdraw offers Telebirr, CBE, and M-Pesa');
+const depKeyboard = server.slice(server.indexOf("text.includes('ገቢ')"), server.indexOf("text.includes('ገቢ')") + 500);
+assert.ok(!depKeyboard.includes('wit_MPesa') && !depKeyboard.includes('M-Pesa'), 'deposit does not offer M-Pesa');
 
 console.log('lobby ui checks passed');
