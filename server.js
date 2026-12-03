@@ -6479,10 +6479,10 @@ function releaseBannedBotState(user) {
 
 const t = {
     am: {
-        welcome: "🟢 <b>አንበሳው</b> ⚪️ <b>ቢንጎ</b>\n\n🎉 <b>እንኳን ወደ ANBESAW BINGO በደህና መጡ!</b> 🎉\n\nየኢትዮጵያ #1 እና በጣም ታማኝ የሆነው የቢንጎ መጫወቻ ፕላትፎርም። አሁኑኑ ይጫወቱ፣ ያሸንፉ፣ እና ወዲያውኑ ወደ ሂሳብዎ ገቢ ያድርጉ!\n\n👇 <b>ከታች ካሉት አማራጮች የሚፈልጉትን ይምረጡ፡</b>",
+        welcome: "🦁 በአንበሳው ቢንጎ ይጫወቱ፣ የንጉሱን ድል ያጣጥሙ! ፈጣን ክፍያ እና ታማኝ ጨዋታ ከልዩ ሽልማቶች ጋር 👑🎁",
         btn_play: "🎮 ቢንጎ ተጫወት", btn_profile: "👤 ፕሮፋይል", btn_balance: "👜 ቦርሳ", btn_deposit: "📥 ገቢ (Deposit)", btn_withdraw: "📤 ወጪ (Withdraw)", btn_invite: "🔗 ጋብዝ & አግኝ", btn_promo: "📣 ልዩ አስተዋዋቂ", btn_guide: "📖 መመሪያ እና ደንቦች", btn_help: "🔴 ድጋፍ", btn_rules: "📜 ደንቦች", btn_lang: "🌐 ቋንቋ (Language)", btn_bonus: "🎁 ቦነስ (Claim Promo)", btn_back: "🔙 ወደ ኋላ ተመለስ", btn_promocode: "🎟️ ፕሮሞ ኮድ",
         share_contact: "📱 ለመመዝገብ ስልክ ቁጥር ያጋሩ", err_reg_first: "እባክዎ መጀመሪያ /start ብለው ይመዝገቡ።", err_cancel: "❌ ትዕዛዙ ተቋርጧል።",
-        profile_text: (u) => `👤 <b>የእርስዎ ፕሮፋይል</b>\n\nሰላም <b>${u.name}</b>\n\n📱 <b>ስልክ</b>\n${u.phone}\n\n🆔 <b>መለያ</b>\n${u.refCode || "—"}\n\n👜 <b>ቦርሳ</b>\n🟢 የመጫወቻ ቦርሳ · <b>${Number(u.playBalance || 0).toFixed(2)} ETB</b>\n🟡 ዋና ቦርሳ · <b>${Number(u.mainBalance || 0).toFixed(2)} ETB</b>\n\nቢንጎ ለመጫወት ከታች <b>ቢንጎ ተጫወት</b> የሚለውን ይጫኑ።`,
+        profile_text: (u) => `👤 <b>የእርስዎ ፕሮፋይል</b>\n\nሰላም <b>${u.name}</b>\n\n📱 <b>ስልክ</b>\n${u.phone}\n\n🆔 ${u.refCode || "—"}\n\n👜 <b>ቦርሳ</b>\n🟢 የመጫወቻ ቦርሳ · <b>${Number(u.playBalance || 0).toFixed(2)} ETB</b>\n🟡 ዋና ቦርሳ · <b>${Number(u.mainBalance || 0).toFixed(2)} ETB</b>\n\nቢንጎ ለመጫወት ከታች <b>ቢንጎ ተጫወት</b> የሚለውን ይጫኑ።`,
         balance_text: (u) => `👜 <b>ቦርሳ</b>\n\n🟢 <b>የመጫወቻ ቦርሳ</b>\n${Number(u.playBalance || 0).toFixed(2)} ETB\nካርድ ለመግዛት ብቻ። ወጪ አይደረግም።\n\n🟡 <b>ዋና ቦርሳ</b>\n${Number(u.mainBalance || 0).toFixed(2)} ETB\nያሸነፉት እዚህ ይገባል። ከዚህ መውጣት ይችላሉ።`,
         dep_msg: "📥 <b>ገቢ</b>\n\nባንክ ይምረጡ። ገቢ የሚሆነው ከተመሳሳይ አገልግሎት ብቻ ነው።\n\n• Telebirr ወደ Telebirr\n• CBE Birr ወደ CBE Birr", wit_msg: "📤 <b>ወጪ</b>\n\nያሸነፉት ከዋና ቦርሳ ይወጣል። ባንክ ይምረጡ።\n\n• Telebirr\n• CBE Birr",
         invite_msg: (l) => `🔗 <b>ጋብዝ እና አግኝ</b>\n\nይህንን የራስዎ የሆነ መጋበዣ ሊንክ ለጓደኞችዎ ይላኩ። ጓደኛዎ በእርስዎ ሊንክ ገብቶ ሲመዘገብ <b>እርስዎም ሆነ ጓደኛዎ ልዩ የመጫወቻ ቦነስ ያገኛላችሁ!</b>\n\n👇 የጋብዝ ሊንክዎ:\n${l}`,

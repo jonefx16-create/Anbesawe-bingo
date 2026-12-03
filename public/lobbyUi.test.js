@@ -36,6 +36,11 @@ assert.ok(tickets.includes('kColors[i]'), 'player kartelas use the theme palette
 assert.ok(!tickets.includes('bColors[i]'), 'player kartelas no longer use the rainbow headers');
 assert.ok(html.includes('.t-cell.marked { background: #d4bc78'), 'marked kartela cells are gold');
 
+const withdrawBanks = between(html, 'id="wit-bank-grid"', 'id="dynamic-wit-banner"');
+assert.ok(withdrawBanks.includes('data-bankname="telebirr"') && withdrawBanks.includes('data-bankname="cbe"'), 'withdraw keeps Telebirr and CBE Birr');
+assert.ok(!/mpesa|m-pesa/i.test(withdrawBanks), 'withdraw has no M-Pesa button');
+assert.ok(!html.includes('በጋራ አሸንፈዋል') && !html.includes('በጋራ ያሸነፉ'), 'shared win does not say players won together');
+
 const wallet = between(html, 'id="wallet-page"', 'id="rank-page"');
 assert.strictEqual((wallet.match(/class="wallet-card"/g) || []).length, 2, 'wallet splits play and main into two cards');
 assert.ok(wallet.indexOf('id="wal-btn-dep"') < wallet.indexOf('id="wal-btn-wit"'), 'deposit stays with play wallet and withdraw with main wallet');
@@ -69,5 +74,16 @@ try {
 } finally {
     fs.unlinkSync(scriptPath);
 }
+
+const server = fs.readFileSync(path.join(__dirname, '../server.js'), 'utf8');
+const botWelcome = '🦁 በአንበሳው ቢንጎ ይጫወቱ፣ የንጉሱን ድል ያጣጥሙ! ፈጣን ክፍያ እና ታማኝ ጨዋታ ከልዩ ሽልማቶች ጋር 👑🎁';
+assert.ok(server.includes(botWelcome), 'the bot welcome is the short Amharic line');
+assert.ok(!server.includes('እንኳን ወደ ANBESAW BINGO በደህና መጡ'), 'the old welcome is gone');
+const profileAt = server.indexOf('የእርስዎ ፕሮፋይል');
+const profileText = server.slice(profileAt, profileAt + 500);
+assert.ok(profileAt !== -1 && !profileText.includes('መለያ'), 'the profile reply does not label the id መለያ');
+const witKeyboard = server.slice(server.indexOf("text.includes('ወጪ')"), server.indexOf("text.includes('ወጪ')") + 700);
+assert.ok(witKeyboard.includes('wit_TeleBirr') && witKeyboard.includes('wit_CBEBirr'), 'bot withdraw still offers Telebirr and CBE');
+assert.ok(!server.includes('wit_MPesa') && !/M-Pesa/i.test(server), 'bot withdraw has no M-Pesa button');
 
 console.log('lobby ui checks passed');
