@@ -51,7 +51,7 @@ for (const id of ['prof-help-lbl', 'prof-pw-lbl', 'prof-out-lbl', 'prof-history-
     assert.ok(profile.includes('id="' + id + '"'), 'profile still has ' + id);
 }
 assert.ok(html.includes('#161226') && html.includes('#wallet-page .wallet-card'), 'profile and wallet use a separate color scheme');
-assert.ok(html.includes('data-bankname="mpesa"') && html.includes('M-PESA'), 'withdraw offers M-Pesa with its logo');
+assert.ok(html.includes('data-bankname="telebirr"') && html.includes('data-bankname="cbe"') && !/mpesa|m-pesa/i.test(html), 'withdraw keeps Telebirr and CBE and has no M-Pesa button');
 assert.ok(html.includes('#7c3aed 0%, #db2777') && html.includes('class="claim-mark"'), 'the claim button has a new color and shape');
 assert.ok(!profile.includes('prof-promo-lbl') && !profile.includes('Promo Code') && !profile.includes('/promo_app'), 'promo code box is off the profile');
 const gamePage = between(html, 'id="game-page"', 'id="ticket-page"');
