@@ -958,7 +958,7 @@ async function claimInviteLink(cleanRefCode, phone, isPromoLink) {
     };
 }
 
-const WELCOME_PHOTO_URL = "https://i.postimg.cc/fyRC4Vsq/IMG-20260510-002811-640.jpg";
+const WELCOME_PHOTO_URL = path.join(__dirname, 'public', 'anbasaw-bingo-house.jpg');
 
 function getTxRef(text) {
     if (!text || typeof text !== 'string') return null;
@@ -6761,7 +6761,9 @@ bot.on('message', async (msg) => {
     }
     else if (text === t.am.btn_profile || text === t.en.btn_profile || text === t.or.btn_profile || text === t.ti.btn_profile || text.includes('ፕሮፋይል') || text.includes('Profile') || text.includes('Pirofaayilii') || text === '/profile' || text === '/account') { 
         if(!user) return bot.sendMessage(chatId, ln.err_reg_first);
-        bot.sendMessage(chatId, ln.profile_text(user), { parse_mode: "HTML", ...getMainMenu(user) });
+        const profileCaption = ln.profile_text(user);
+        bot.sendPhoto(chatId, WELCOME_PHOTO_URL, { caption: profileCaption, parse_mode: "HTML", ...getMainMenu(user) })
+            .catch(() => bot.sendMessage(chatId, profileCaption, { parse_mode: "HTML", ...getMainMenu(user) }));
     }
     else if (text === t.am.btn_balance || text === t.en.btn_balance || text === t.or.btn_balance || text === t.ti.btn_balance || text.includes('ቦርሳ') || text.includes('Borsaa') || text.includes('Wallet') || text.includes('ሂሳብ') || text.includes('Balance') || text.includes('Herrega') || text.includes('ሕሳብ')) { 
         if(!user) return bot.sendMessage(chatId, ln.err_reg_first); 
