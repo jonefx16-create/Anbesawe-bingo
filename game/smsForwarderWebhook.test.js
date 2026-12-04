@@ -1,6 +1,7 @@
 'use strict';
 
 const assert = require('assert');
+const crypto = require('crypto');
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -42,6 +43,7 @@ assert.ok(serverSrc.includes("express.text({ type: ['text/plain', 'text/*'], lim
 assert.ok(!/app\.all\('\/api\/webhook\/android-sms-Tside04'/.test(serverSrc));
 assert.ok(admin.includes('/api/webhook/android-sms-AMAR04'));
 assert.ok(admin.includes('<b>content</b>'));
+assert.ok(admin.includes('Unauthorized'));
 assert.ok(!admin.includes('android-sms-Tside04'));
 
 function listen(app) {
@@ -127,6 +129,56 @@ async function main() {
             path: sms.SMS_WEBHOOK_PATH + '?content=' + encodeURIComponent(SAMPLE)
         });
         assert.strictEqual(missing.status, 401);
+        assert.strictEqual(missing.json.error, 'Unauthorized');
+        assert.ok(missing.json.msg.indexOf('?secret=') !== -1);
+
+        const slackSms = 'Dear Tadele You have received ETB 20.00 from Tsehay. FT20TADE1 credited into your account.';
+        const slackBody = JSON.stringify({ text: slackSms });
+        const slackHeaders = { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(slackBody) };
+        const slackDenied = await request(server, {
+            path: sms.SMS_WEBHOOK_PATH,
+            headers: slackHeaders,
+            body: slackBody
+        });
+        assert.strictEqual(slackDenied.status, 401);
+        assert.strictEqual(slackDenied.json.error, 'Unauthorized');
+
+        const slackOk = await request(server, {
+            path: sms.SMS_WEBHOOK_PATH + '?secret=' + encodeURIComponent(SECRET),
+            headers: slackHeaders,
+            body: slackBody
+        });
+        assert.strictEqual(slackOk.status, 200);
+        assert.strictEqual(slackOk.json.success, true);
+        assert.strictEqual(slackOk.json.amount, 20);
+        assert.strictEqual(slackOk.json.txRef, 'FT20TADE1');
+
+        const slackPath = await request(server, {
+            path: sms.SMS_WEBHOOK_PATH + '/' + encodeURIComponent(SECRET),
+            headers: slackHeaders,
+            body: slackBody
+        });
+        assert.strictEqual(slackPath.status, 200);
+        assert.strictEqual(slackPath.json.success, true);
+
+        const timestamp = String(Date.now());
+        const sign = crypto.createHmac('sha256', SECRET).update(timestamp + '\n' + SECRET).digest('base64');
+        const signed = await request(server, {
+            path: sms.SMS_WEBHOOK_PATH + '?timestamp=' + timestamp + '&sign=' + encodeURIComponent(sign),
+            headers: slackHeaders,
+            body: slackBody
+        });
+        assert.strictEqual(signed.status, 200);
+        assert.strictEqual(signed.json.success, true);
+
+        const stale = String(Date.now() - (3 * 60 * 60 * 1000));
+        const staleSign = crypto.createHmac('sha256', SECRET).update(stale + '\n' + SECRET).digest('base64');
+        const expired = await request(server, {
+            path: sms.SMS_WEBHOOK_PATH + '?timestamp=' + stale + '&sign=' + encodeURIComponent(staleSign),
+            headers: slackHeaders,
+            body: slackBody
+        });
+        assert.strictEqual(expired.status, 401);
 
         const emptyBody = 'from=127';
         const empty = await request(server, {
