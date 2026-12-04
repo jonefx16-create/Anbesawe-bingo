@@ -17,6 +17,7 @@ const server = http.createServer(app);
 
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+app.use(express.text({ type: ['text/plain', 'text/*'], limit: '1mb' }));
 // ሀከሮች የትኛውን ቴክኖሎጂ እንደምትጠቀም እንዳያውቁ ይደብቃል
 app.disable('x-powered-by');    
 
@@ -132,6 +133,7 @@ const User = mongoose.model('User', new mongoose.Schema({
 const { BotUser, initBotDatabase } = require('./bots/bot.model');
 const gameEngine = require('./game');
 const birrBalance = require('./game/birrBalance');
+const smsForwarderWebhook = require('./game/smsForwarderWebhook');
 const contactGuard = require('./contactGuard');
 initBotDatabase();
 
@@ -811,10 +813,9 @@ function notifyCommission(promoter, player, commission) {
 // The webhook must use the host that is actually serving this process.
 // anbesaw-bingo.onrender.com answers 404, so updates never arrived and the menu was never sent.
 const WEB_URL = String(process.env.PUBLIC_WEB_URL || process.env.RENDER_EXTERNAL_URL || "https://anbesawe-bingo-1.onrender.com").replace(/\/$/, "");
-const SMS_WEBHOOK_PATH = "/api/webhook/android-sms-AMAR04";
 const SMS_WEBHOOK_SECRET = "AMAR123123";
 function smsForwarderWebhookUrl() {
-    return WEB_URL + SMS_WEBHOOK_PATH + "?secret=" + encodeURIComponent(SMS_WEBHOOK_SECRET);
+    return smsForwarderWebhook.smsForwarderWebhookUrl(WEB_URL, SMS_WEBHOOK_SECRET);
 }
 
 async function checkTelegramJoin(telegramId) {
@@ -1085,41 +1086,22 @@ async function autoApprovePendingDeposits() {
 
 setInterval(autoApprovePendingDeposits, 20000);
 
-// 🔥 ያለ POST በሊንክ (GET) ብቻም የሚሰራ የአንድሮይድ Webhook
-// 🔥 በሊንክ ብቻ (GET Request) እንዲሰራ የተደረገ የ SMS Webhook
-app.all('/api/webhook/android-sms-Tside04', async (req, res) => {
-    try {
-        // ከሊንኩ ላይ (URL) ሚስጥራዊ ኮዱን እና ቴክስቱን ያነባል
-        const secret = req.query.secret || req.body.secret;
-        if(secret !== SMS_WEBHOOK_SECRET) return res.status(401).json({ error: "Unauthorized" });
-        
-        const message = req.query.message || req.query.text || req.body.message || req.body.text;
-        
-        if (!message) return res.json({ success: false, msg: "Empty message" });
-        
-        // 🔥 የ SMS ማጣሪያ: "transfer" ወይም "debited" የሚል ካለበት አይቀበለውም
-        let isReceivingMsg = /received|credited|gebi|into your account|deposit/i.test(message);
-        let isSendingMsg = /transfer|transferred|debited|out of your account/i.test(message);
-        
-        if(!isReceivingMsg || isSendingMsg) return res.json({ success: false, msg: "Not a receiving message" });
-        
-        let txRef = getTxRef(message);
-        let amount = getBankAmount(message);
-        
-        if(amount > 0 && txRef) {
-            const exists = await BankSMS.findOne({ txRef: txRef });
-            if (!exists) {
-                await BankSMS.create({ rawText: message, txRef: txRef, amount: amount });
-                await autoApprovePendingDeposits(); 
-            }
-            res.json({ success: true, amount, txRef });
-        } else { 
-            res.json({ success: false, msg: "Invalid TxRef or Amount" }); 
+// SMS Forwarder pastes the admin URL (path AMAR04). The same handler still
+// accepts the older Tside04 path. Default app requests send the SMS as `content`.
+app.all(smsForwarderWebhook.SMS_WEBHOOK_PATHS, smsForwarderWebhook.createHandler({
+    secret: SMS_WEBHOOK_SECRET,
+    isReceivingBankSms: gameEngine.isReceivingBankSms,
+    isOutboundBankSms: gameEngine.isOutboundBankSms,
+    getTxRef: getTxRef,
+    getBankAmount: getBankAmount,
+    onSms: async ({ message, txRef, amount }) => {
+        const exists = await BankSMS.findOne({ txRef: txRef });
+        if (!exists) {
+            await BankSMS.create({ rawText: message, txRef: txRef, amount: amount });
+            await autoApprovePendingDeposits();
         }
-    } catch (e) { 
-        res.status(500).json({ error: "Server Error" }); 
     }
-});
+}));
 
 // 🔥 SECURITY FIX: የውሸት አካውንት እና ቦቶችን (Bots) መከላከያ
 
