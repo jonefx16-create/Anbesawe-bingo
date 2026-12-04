@@ -1310,8 +1310,11 @@
         document.getElementById('prof-won').innerText = Number(currentUser.won || 0).toLocaleString('en-US', {minimumFractionDigits: 2}) + " ETB";
         
         let myCode = currentUser.refCode ? currentUser.refCode : currentUser.phone;
-        let myRefLink = "https://t.me/anbesawbingo_bot?start=" + myCode;
-        document.getElementById('prof-ref-text').innerText = "t.me/anbesawbingo_bot?start=" + myCode;
+        let myRefLink = "https://t.me/anbesawbingo_bot?start=" + encodeURIComponent(myCode);
+        const refText = document.getElementById('prof-ref-text');
+        refText.innerText = "t.me/anbesawbingo_bot?start=" + encodeURIComponent(myCode);
+        refText.style.cursor = 'pointer';
+        refText.onclick = () => { window.location.href = myRefLink; };
         document.getElementById('prof-btn-copy').onclick = () => { navigator.clipboard.writeText(myRefLink); alert('ሊንኩ ኮፒ ተደርጓል!'); };
         
         updateUIBalance(); document.getElementById('auth-page').classList.remove('active-page'); document.getElementById('navbar').style.display = 'flex'; document.getElementById('global-header').style.display = 'flex'; handleHomeNav();

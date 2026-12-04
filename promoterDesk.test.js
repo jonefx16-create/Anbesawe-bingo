@@ -80,6 +80,10 @@ assert.ok(server.includes('url: SUPPORT_URL'), 'the Support button opens Telegra
 assert.ok(!server.includes('https://t.me/anbesawbingo"') && !server.includes('@anbesawbingo') && !server.includes('Demo Support'), 'support does not open the old account');
 assert.ok(server.includes('const BOT_USERNAME = "anbesawbingo_bot"'), 'invite links use @anbesawbingo_bot');
 assert.ok(server.includes('telegramStartLink(user.refCode)') && server.includes('telegramStartLink(`promo_${user.refCode}`)') && server.includes('telegramStartLink(`promo_${myCode}`)'), 'bot invite and promoter links use the real bot');
+assert.ok(server.includes('telegramLinkHtml(normalLink)') && server.includes('telegramLinkHtml(promoLink)'), 'normal and promoter invite urls are tappable links');
+assert.ok(server.includes('text: "🔗 Normal invite", url: normalLink') && server.includes('text: "📣 Promoter invite", url: promoLink'), 'both invite links open from buttons');
+assert.ok(server.includes('text: "🔗 Invite link", url: normalLink'), 'the normal invite opens from a button');
+assert.ok(html.includes('href="https://t.me/anbesawbingo_bot?start=promo_ABC"'), 'the promoter dashboard invite link opens Telegram');
 assert.ok(!server.includes('anbesaw_bingo_bot'), 'the old bot username is gone');
 assert.ok(server.includes('ልዩ አስተዋዋቂ ለመሆን አድሚን ያናግሩ፦ <a href="${SUPPORT_URL}">@anbesawebingosupport</a>'), 'special promoter links to @anbesawebingosupport');
 assert.ok(server.includes('text: "@anbesawebingosupport", url: SUPPORT_URL'), 'special promoter has a Telegram button');
