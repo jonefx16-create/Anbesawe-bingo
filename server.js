@@ -6814,7 +6814,7 @@ bot.on('message', async (msg) => {
                 }
             });
         } else {
-            bot.sendMessage(chatId, "📣 <b>ልዩ አስተዋዋቂ</b>\n\nአዲስ ማስታወቂያ ሲወጣ እዚህ ይታያል።\n\nልዩ አስተዋዋቂ ለመሆን አድሚን ያናግሩ፦ <b>@anbesawbingo</b>", { parse_mode: "HTML", ...getMainMenu(user) });
+            bot.sendMessage(chatId, `📣 <b>ልዩ አስተዋዋቂ</b>\n\nአዲስ ማስታወቂያ ሲወጣ እዚህ ይታያል።\n\nልዩ አስተዋዋቂ ለመሆን አድሚን ያናግሩ፦ <a href="${SUPPORT_URL}">@anbesawebingosupport</a>`, { parse_mode: "HTML", disable_web_page_preview: true, reply_markup: { inline_keyboard: [[{ text: "@anbesawebingosupport", url: SUPPORT_URL }]] } });
         }
     } 
     else if (text === t.am.btn_guide || text === t.en.btn_guide || text === t.or.btn_guide || text === t.ti.btn_guide || text.includes('መመሪያ') || text.includes('Guide') || text.includes('Qajeelfama') || text.includes('መምርሒ')) { 

@@ -77,7 +77,9 @@ assert.ok(server.includes('ln.support_msg'), 'the support button sends the short
 assert.ok(server.includes('const SUPPORT_URL = "https://t.me/anbesawebingosupport"'), 'support opens @anbesawebingosupport');
 assert.ok(server.includes('text: "Support"'), 'support shows a Support button');
 assert.ok(server.includes('url: SUPPORT_URL'), 'the Support button opens Telegram directly');
-assert.ok(!server.includes('https://t.me/anbesawbingo') && !server.includes('Demo Support'), 'support does not open the old account');
+assert.ok(!server.includes('https://t.me/anbesawbingo') && !server.includes('@anbesawbingo') && !server.includes('Demo Support'), 'support does not open the old account');
+assert.ok(server.includes('ልዩ አስተዋዋቂ ለመሆን አድሚን ያናግሩ፦ <a href="${SUPPORT_URL}">@anbesawebingosupport</a>'), 'special promoter links to @anbesawebingosupport');
+assert.ok(server.includes('text: "@anbesawebingosupport", url: SUPPORT_URL'), 'special promoter has a Telegram button');
 assert.ok(!server.includes('መልሱ በዚሁ ቦት') && !server.includes('The reply comes back in this bot'), 'the bot-reply line is gone');
 assert.ok(server.includes('🔴 ድጋፍ') && server.includes('🔴 Support'), 'support has a red mark');
 assert.ok(server.includes('📣 ልዩ አስተዋዋቂ') && server.includes('📣 Special Announcements'), 'announcements is renamed');
