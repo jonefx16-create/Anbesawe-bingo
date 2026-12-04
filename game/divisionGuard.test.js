@@ -963,6 +963,22 @@ test('casino 1 toggle mixes reals with bots and spaces bot solos only while on',
     assert.strictEqual(mixC.botSeats, 4);
     assert.strictEqual(mixC.winners, 6);
     assert.deepStrictEqual(mixC.realPhones, ['e', 'f']);
+    function seatedCards(count) {
+        const tickets = [];
+        for (let id = 1; id <= count; id++) tickets.push({ id: id, netToPool: 8 });
+        return tickets;
+    }
+    const pot550 = engine.prizePoolFromTickets(seatedCards(550));
+    const pot600 = engine.prizePoolFromTickets(seatedCards(600));
+    assert.strictEqual(pot550, 4400);
+    assert.strictEqual(pot600, 4800);
+    const pay550 = engine.planKazenaRealDeduction({ enabled: true, balance: 100000, winners: 8, realSeats: 1, derash: pot550 });
+    const pay600 = engine.planKazenaRealDeduction({ enabled: true, balance: 100000, winners: 8, realSeats: 1, derash: pot600 });
+    assert.strictEqual(pay550.share, 550);
+    assert.strictEqual(pay600.share, 600);
+    assert.notStrictEqual(pay600.share, 660);
+    assert.strictEqual(pay600.realCredits[0], 600);
+
     const mixPay = engine.planKazenaRealDeduction({
         enabled: true, balance: 10000, winners: mixC.winners, realSeats: mixC.realSeats, derash: 1800
     });

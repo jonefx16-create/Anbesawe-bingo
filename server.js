@@ -1786,9 +1786,9 @@ app.post('/api/admin/manual-receipt-deposit', auth, async (req, res) => {
 app.post('/api/admin/inject-jackpot-bonus', auth, (req, res) => {
     let amount = Number(req.body.amount);
     if(amount && amount > 0) {
-        jackpotBoostAmount += amount; 
-        totalPrizePool += amount;     
-        
+        jackpotBoostAmount += amount;
+        syncPrizePoolFromSeats();
+
         io.emit('game_status', { 
             state: GLOBAL_SETTINGS.isGamePaused ? "MAINTENANCE" : gameState, timer: gameClock, totalPrizePool, jackpotBoost: jackpotBoostAmount,
             totalTickets, ticketPrice: GLOBAL_SETTINGS.ticketPrice, vaultTransferEnabled: GLOBAL_SETTINGS.vaultTransferEnabled !== false, calledNumbers, playersCount: Object.keys(activePlayers).length, gameId, 
@@ -2402,7 +2402,8 @@ app.post('/api/admin/live-stats', auth, async (req, res) => {
             cachedLiveStats.livePlayers = Object.keys(activePlayers).length;
             cachedLiveStats.gameState = GLOBAL_SETTINGS.isGamePaused ? "MAINTENANCE" : gameState;
             cachedLiveStats.gameId = gameId;
-            cachedLiveStats.currentJackpot = totalPrizePool;
+            syncPrizePoolFromSeats();
+            cachedLiveStats.currentJackpot = Number((totalPrizePool + (Number(jackpotBoostAmount) || 0)).toFixed(2));
             cachedLiveStats.settings = GLOBAL_SETTINGS;
             return res.json(cachedLiveStats);
         }
@@ -2488,7 +2489,7 @@ app.post('/api/admin/live-stats', auth, async (req, res) => {
             gameState: GLOBAL_SETTINGS.isGamePaused ? "MAINTENANCE" : gameState, 
             gameId, 
             totalProfit: dailyHouseProfit, 
-            currentJackpot: totalPrizePool, 
+            currentJackpot: Number((syncPrizePoolFromSeats() + (Number(jackpotBoostAmount) || 0)).toFixed(2)), 
             realMoney: realMoney,
             botMoney: botMoney,
             settings: GLOBAL_SETTINGS, 
@@ -3600,7 +3601,6 @@ async function unseatDeletedUser(phone) {
             const refund = gameEngine.refundCancelledCard(ticket);
             totalTickets = Math.max(0, totalTickets - 1);
             totalCollectedMoney = Math.max(0, Number((totalCollectedMoney - refund.refundTotal).toFixed(2)));
-            totalPrizePool = Math.max(0, Number((totalPrizePool - refund.poolReversal).toFixed(2)));
             vaultMain += refund.refundMain;
         });
         if (vaultMain > 0) {
@@ -3623,6 +3623,7 @@ async function unseatDeletedUser(phone) {
         }
     }
     delete activePlayers[phone];
+    if (gameState !== 'PLAYING') syncPrizePoolFromSeats();
     io.emit('update_taken_tickets', getPublicTakenTickets());
     io.emit('balance_updated', phone);
 }
@@ -4058,7 +4059,22 @@ let gameState = "WAITING";
 let gameClock = 40; 
 let activePlayers = {}; 
 let totalPrizePool = 0; 
-let jackpotBoostAmount = 0; 
+let jackpotBoostAmount = 0;
+
+// The on-screen derash and the paid win follow seated cards only.
+// Each purchased card keeps the net stored at buy time (8 ETB on a 10 ETB card).
+// A repeated booking of the same card does not raise the pot, and the jackpot
+// bonus is added once later, not mixed into this figure.
+function syncPrizePoolFromSeats() {
+    const tickets = [];
+    Object.keys(activePlayers).forEach((phone) => {
+        const rows = activePlayers[phone] && activePlayers[phone].ticketsData;
+        if (!rows) return;
+        for (let i = 0; i < rows.length; i++) tickets.push(rows[i]);
+    });
+    totalPrizePool = gameEngine.prizePoolFromTickets(tickets);
+    return totalPrizePool;
+} 
 let totalCollectedMoney = 0; 
 let totalTickets = 0;
 let calledNumbers = []; 
@@ -4907,6 +4923,7 @@ function seatQueuedBots(maxToSeat) {
             netToPool: purchase.netPerTicket
         }));
         activePlayers[botDb.phone] = { name: botDb.name, phone: botDb.phone, tickets: buyNow, ticketsData: ticketsData, isBot: true, hasDeposited: false };
+        syncPrizePoolFromSeats();
         rememberAssignedCards(botDb.phone, botDb.name, ticketsData, true);
         botDb.lastPlayed = Date.now();
         if (botDb._id) queueBotTouch(botDb._id);
@@ -4970,6 +4987,7 @@ function seatOneBotCard(item) {
     const player = activePlayers[botDb.phone];
     player.tickets += 1;
     player.ticketsData.push(ticket);
+    syncPrizePoolFromSeats();
     scheduledBotPhones.delete(String(botDb.phone));
     rememberAssignedCards(botDb.phone, botDb.name, [ticket], true);
     if (player.tickets === 1) {
@@ -5244,7 +5262,8 @@ async function declareWinners(winners, winCtx) {
         });
     }
 
-    let finalTotalPrize = totalPrizePool + jackpotBoostAmount; 
+    syncPrizePoolFromSeats();
+    let finalTotalPrize = Number((totalPrizePool + (Number(jackpotBoostAmount) || 0)).toFixed(2));
     let splitPrize = Number((finalTotalPrize / winners.length).toFixed(2));
     
     let realMoneyInThisRound = 0;
@@ -5585,6 +5604,7 @@ setInterval(() => {
     lastTickTime = currentTick;
 
     if(GLOBAL_SETTINGS.isGamePaused) { 
+        syncPrizePoolFromSeats();
         io.emit('game_status', { 
             state: "MAINTENANCE", timer: 0, totalPrizePool: 0, jackpotBoost: jackpotBoostAmount,
             totalTickets: 0, ticketPrice: GLOBAL_SETTINGS.ticketPrice, vaultTransferEnabled: GLOBAL_SETTINGS.vaultTransferEnabled !== false, calledNumbers: [], playersCount: Object.keys(activePlayers).length, gameId, 
@@ -5617,6 +5637,7 @@ setInterval(() => {
             gameClock = 1;
         }
 
+        syncPrizePoolFromSeats();
         io.emit('game_status', { 
             state: gameState, timer: gameClock, totalPrizePool, jackpotBoost: jackpotBoostAmount,
             totalTickets, ticketPrice: GLOBAL_SETTINGS.ticketPrice, vaultTransferEnabled: GLOBAL_SETTINGS.vaultTransferEnabled !== false, calledNumbers, playersCount: Object.keys(activePlayers).length, gameId, 
@@ -5653,6 +5674,7 @@ setInterval(() => {
                 lockRoundAllowBonusWin();
                 warmRoundLineIndex();
 
+                syncPrizePoolFromSeats();
                 io.emit('game_status', { 
                     state: gameState, timer: gameClock, totalPrizePool, jackpotBoost: jackpotBoostAmount,
                     totalTickets, ticketPrice: GLOBAL_SETTINGS.ticketPrice, vaultTransferEnabled: GLOBAL_SETTINGS.vaultTransferEnabled !== false, calledNumbers, playersCount: Object.keys(activePlayers).length, gameId, 
@@ -6082,6 +6104,7 @@ setInterval(() => {
 let buyingLocks = {}; 
 io.on('connection', (socket) => {
     let stateToSend = GLOBAL_SETTINGS.isGamePaused ? "MAINTENANCE" : gameState;
+    syncPrizePoolFromSeats();
     socket.emit('game_status', { 
             state: stateToSend, 
             timer: gameClock, 
@@ -6345,6 +6368,7 @@ io.on('connection', (socket) => {
                 totalCollectedMoney += betAmount;
 
                 totalPrizePool += purchase.totalNet;
+                syncPrizePoolFromSeats();
 
                 const seatedTickets = cacheCommittedTickets(phone, data.name, data.ticketsData, false);
                 let dupRetried = false;
@@ -6492,7 +6516,7 @@ io.on('connection', (socket) => {
                     totalTickets -= 1;
                     totalCollectedMoney -= refund.refundTotal;
 
-                    totalPrizePool = Math.max(0, Number((totalPrizePool - refund.poolReversal).toFixed(2))); 
+                    if (refund.poolReversal > 0) syncPrizePoolFromSeats(); 
 
                     roundCards.release(gameId, ticketId, phone);
                     forgetTakenIds([ticketId]);
@@ -7508,7 +7532,7 @@ app.get('*', (req, res) => {
                         if(stateHeader && jackpotHeader) {
                             stateHeader.innerText = data.state;
                             stateHeader.style.color = data.state === 'PLAYING' ? '#4ade80' : 'var(--orange)';
-                            jackpotHeader.innerText = Number(data.totalPrizePool || 0).toLocaleString('en-US', {minimumFractionDigits: 2}) + " ETB";
+                            jackpotHeader.innerText = (Number(data.totalPrizePool || 0) + Number(data.jackpotBoost || 0)).toLocaleString('en-US', {minimumFractionDigits: 2}) + " ETB";
                         }
                     });
 
