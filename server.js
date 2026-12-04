@@ -6542,7 +6542,7 @@ function telegramStartLink(start) {
 }
 function telegramLinkHtml(url) {
     const safe = String(url).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-    return `<a href="${safe}">@${BOT_USERNAME}</a>`;
+    return `<a href="${safe}">${safe}</a>`;
 }
 
 const t = {
@@ -6809,11 +6809,11 @@ bot.on('message', async (msg) => {
             msg += `1️⃣ <b>የመጫወቻ ቦነስ ማግኛ ሊንክ (Normal Link):</b>\nይህንን ለሰው ሲልኩ፣ ሰውየው ሲገባ እርስዎ ወዲያውኑ የመጫወቻ ቦነስ ያገኛሉ። (ሰውየው ብር ቢያስገባ ግን ፐርሰንት የለዎትም)\n👇\n${telegramLinkHtml(normalLink)}\n\n`;
             msg += `2️⃣ <b>የኮሚሽን ማግኛ ሊንክ (Promoter Link):</b>\nይህንን ለሰው ሲልኩ ወዲያውኑ የመጫወቻ ቦነስ አያገኙም፣ ነገር ግን ሰውየው ብር ሲያስገባ እርስዎ የገንዘብ ፐርሰንት (ኮሚሽን) ያገኛሉ።\n👇\n${telegramLinkHtml(promoLink)}`;
 
-            bot.sendMessage(chatId, msg, { parse_mode: "HTML", disable_web_page_preview: true, reply_markup: { inline_keyboard: [[{ text: "🔗 @anbasawbingo_bot", url: normalLink }], [{ text: "📣 @anbasawbingo_bot", url: promoLink }]] } });
+            bot.sendMessage(chatId, msg, { parse_mode: "HTML", disable_web_page_preview: true, reply_markup: { inline_keyboard: [[{ text: "🔗 Normal invite", url: normalLink }], [{ text: "📣 Promoter invite", url: promoLink }]] } });
         } else {
             let normalLink = telegramStartLink(user.refCode);
             let statsText = `\n\n📊 <b>የእርስዎ መረጃ (Your Stats):</b>\n👥 <b>የጋበዙት ሰው (Invited):</b> ${actualInvites} ሰው\n💰 <b>አሁን ያለው መጫወቻ ሂሳብዎ:</b> ${user.playBalance.toFixed(2)} ETB`;
-            bot.sendMessage(chatId, ln.invite_msg(telegramLinkHtml(normalLink)) + statsText, { parse_mode: "HTML", disable_web_page_preview: true, reply_markup: { inline_keyboard: [[{ text: "🔗 @anbasawbingo_bot", url: normalLink }]] } });
+            bot.sendMessage(chatId, ln.invite_msg(telegramLinkHtml(normalLink)) + statsText, { parse_mode: "HTML", disable_web_page_preview: true, reply_markup: { inline_keyboard: [[{ text: "🔗 Invite link", url: normalLink }]] } });
         }
     } 
     else if (text === t.am.btn_promo || text === t.en.btn_promo || text === t.or.btn_promo || text === t.ti.btn_promo || text.includes('ልዩ ማስታወቂያ') || text.includes('ልዩ አስተዋዋቂ') || text.includes('ድርጅቱን አስተዋውቅ') || text.includes('አስተዋውቅ') || text.includes('Special Announcements') || text.includes('Promote') || text.includes('Promoter')) { 

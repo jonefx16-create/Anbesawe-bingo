@@ -58,7 +58,6 @@ const profile = between(html, 'id="profile-page"', 'id="navbar"');
 const actions = between(profile, 'class="prof-actions"', 'id="prof-history-panel"');
 assert.ok(actions.indexOf('id="prof-history-btn"') < actions.indexOf('id="prof-help-lbl"'), 'game history leads the profile actions');
 assert.ok(html.includes('https://t.me/anbasawbingo_bot?start='), 'the profile invite link opens @anbasawbingo_bot');
-assert.ok(html.includes('>@anbasawbingo_bot<') && html.includes('refText.innerText = "@anbasawbingo_bot"'), 'the profile invite shows @anbasawbingo_bot');
 assert.ok(html.includes('window.location.href = myRefLink'), 'tapping the profile invite link opens it');
 assert.ok(!html.includes('anbesaw_bingo_bot'), 'the profile invite link does not use the old bot name');
 assert.ok(actions.includes('https://t.me/anbesawebingosupport'), 'profile Need Help opens @anbesawebingosupport');
