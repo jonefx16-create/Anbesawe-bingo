@@ -196,7 +196,7 @@ function renderPromoterDashboard(view) {
   .metric-rail span { display:block; color:var(--text-gray); font-size:11px; font-weight:700; }
   .metric-rail b { display:block; margin-top:3px; font-size:18px; }
   .share-row { margin-top:10px; display:flex; justify-content:space-between; align-items:center; gap:8px; background:rgba(10,48,36,.92); border:1px solid #c6a85a; border-radius:14px; padding:10px 12px; }
-  .link-text { color:#f6e7c1; font-size:12px; word-break:break-all; cursor:pointer; }
+  a.link-text { color:#f6e7c1; font-size:12px; word-break:break-all; cursor:pointer; text-decoration:underline; }
   .copy-btn { background:#d4bc78; color:#1a1408; border:none; border-radius:8px; padding:8px 12px; font-weight:800; cursor:pointer; white-space:nowrap; }
   .tabs { display:flex; gap:16px; margin:14px 2px 8px; border-bottom:1px solid rgba(198,168,90,.35); }
   .tab { background:none; border:none; border-bottom:3px solid transparent; color:var(--text-gray); padding:8px 0; font-weight:800; cursor:pointer; }
@@ -255,7 +255,7 @@ function renderPromoterDashboard(view) {
   <section class="share-row">
     <div style="min-width:0;">
       <div class="k">${escapeHtml(t.link)}</div>
-      <div class="link-text" id="promo-link" data-link="${link}">${link}</div>
+      <a class="link-text" id="promo-link" href="${link}" target="_blank" rel="noopener" data-link="${link}">${link}</a>
     </div>
     <button class="copy-btn" id="copy-link" type="button">${escapeHtml(t.copy)}</button>
   </section>
@@ -282,7 +282,6 @@ function renderPromoterDashboard(view) {
     if (navigator.clipboard) navigator.clipboard.writeText(link);
     alert(copy.copied);
   }
-  document.getElementById('promo-link').addEventListener('click', copyPromoLink);
   document.getElementById('copy-link').addEventListener('click', copyPromoLink);
   document.getElementById('wBtn').addEventListener('click', async () => {
     const amt = document.getElementById('wAmt').value;
