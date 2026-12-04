@@ -907,7 +907,7 @@
     <div style="background: rgba(10, 48, 36, 0.92); border: 1px solid #c6a85a; border-radius: 12px; padding: 12px 15px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; box-shadow: inset 0 0 0 1px rgba(212, 188, 120, 0.12);">
         <div style="overflow: hidden;">
             <div id="prof-bot-lbl" style="font-size: 11px; color: #e6c878; font-weight: bold; margin-bottom: 4px;">🤖 የራስዎ መጋበዣ ሊንክ (Share)</div>
-            <div id="prof-ref-text" style="font-size: 11px; color: white; font-family: monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px;">t.me/anbasawbingo_bot</div>
+            <div id="prof-ref-text" style="font-size: 11px; color: white; font-family: monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px;">@anbasawbingo_bot</div>
         </div>
         <div style="display: flex; gap: 8px;">
             <button id="prof-btn-copy" style="background: #d4bc78; color: #1a1408; border: none; padding: 6px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 11px;">Copy</button>
@@ -1508,7 +1508,7 @@
         let myCode = currentUser.refCode ? currentUser.refCode : currentUser.phone;
         let myRefLink = "https://t.me/anbasawbingo_bot?start=" + encodeURIComponent(myCode);
         const refText = document.getElementById('prof-ref-text');
-        refText.innerText = "t.me/anbasawbingo_bot?start=" + encodeURIComponent(myCode);
+        refText.innerText = "@anbasawbingo_bot";
         refText.style.cursor = 'pointer';
         refText.onclick = () => { window.location.href = myRefLink; };
         document.getElementById('prof-btn-copy').onclick = () => { navigator.clipboard.writeText(myRefLink); alert('ሊንኩ ኮፒ ተደርጓል!'); };
