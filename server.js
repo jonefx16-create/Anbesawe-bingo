@@ -4155,6 +4155,7 @@ let mixWinTargetTurn = null;
 let dynamicWinTurn = null; // winning call, rotated through 14–23
 let roundForceWinner = null;
 let roundKazenaShape = null;
+let kazenaRotationState = null;
 let roundSoloRecorded = false;
 let roundMixBotCount = null;
 let roundTargetPhone = null;
@@ -5832,13 +5833,19 @@ setInterval(() => {
                 GLOBAL_SETTINGS.mixBotCount = quotaPlan.mixBotCount;
                 roundKazenaShape = null;
                 if (kazenaFunding) {
+                    const kazenaRealPhones = realPlayers.map((p) => String(p && p.phone || '')).filter((phone) => phone).sort();
                     roundKazenaShape = gameEngine.planKazenaWinnerShape({
-                        enabled: true,
+                        enabled: kazenaFunding,
                         balance: GLOBAL_SETTINGS.virtualPrizePool,
-                        realCount: realPlayers.length,
+                        realCount: kazenaRealPhones.length,
                         botCount: botPlayers.length,
+                        realPhones: kazenaRealPhones,
+                        rotate: true,
+                        botSolo: quotaPlan.quotaForced === true && botPlayers.length > 0,
+                        state: kazenaRotationState,
                         rng: Math.random
                     });
+                    if (roundKazenaShape && roundKazenaShape.state) kazenaRotationState = roundKazenaShape.state;
                     if (roundKazenaShape.active) {
                         if (roundKazenaShape.realSeats <= 0) forceWinner = 'bots';
                         else if (roundKazenaShape.botSeats <= 0) forceWinner = 'real';

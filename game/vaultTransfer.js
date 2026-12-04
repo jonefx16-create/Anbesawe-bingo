@@ -84,25 +84,172 @@ function cardStakeFromWallets(playBalance, mainBalance, betAmount, transferEnabl
     };
 }
 
-const KAZENA_MAX_WINNERS = 7;
+const KAZENA_MAX_WINNERS = 8;
 const KAZENA_SOLO_CHANCE = 0.30;
+const KAZENA_REAL_FAVOR_SEATS = 4;
+const KAZENA_ROTATION_INTERVALS = [2, 5, 7];
+const KAZENA_PATTERNS = [
+    { id: 'real', realSeats: KAZENA_REAL_FAVOR_SEATS, botSeats: 0 },
+    { id: 'mix-2-4', realSeats: 2, botSeats: 4 },
+    { id: 'mix-1-7', realSeats: 1, botSeats: 7 }
+];
 
 function roundKazena(amount) {
     return Math.round((Number(amount) || 0) * 100) / 100;
 }
 
-// While Kazena 1 is on and still has money, a round is sometimes one winner
-// and otherwise a split of 2 to 7. Each seat follows the room: a real player
-// and a bot are both eligible, in proportion to who is seated.
+function idleKazena(state) {
+    return {
+        active: false,
+        winners: 0,
+        realSeats: 0,
+        botSeats: 0,
+        realPhones: [],
+        pattern: null,
+        state: state == null ? null : state
+    };
+}
+
+function uniquePhones(list) {
+    const out = [];
+    const seen = new Set();
+    (list || []).forEach((phone) => {
+        const key = String(phone || '').trim();
+        if (!key || seen.has(key)) return;
+        seen.add(key);
+        out.push(key);
+    });
+    return out;
+}
+
+function pickKazenaInterval(rng) {
+    const roll = rng();
+    const index = Math.floor(roll * KAZENA_ROTATION_INTERVALS.length);
+    const safe = Math.min(KAZENA_ROTATION_INTERVALS.length - 1, Math.max(0, index));
+    return KAZENA_ROTATION_INTERVALS[safe];
+}
+
+function normalizeKazenaRotation(state, rng) {
+    if (!state || typeof state !== 'object') {
+        return { patternIndex: 0, interval: pickKazenaInterval(rng), used: 0, cursor: 0 };
+    }
+    const patternIndex = Math.abs(Math.floor(Number(state.patternIndex) || 0)) % KAZENA_PATTERNS.length;
+    let interval = Math.floor(Number(state.interval) || 0);
+    if (KAZENA_ROTATION_INTERVALS.indexOf(interval) === -1) interval = pickKazenaInterval(rng);
+    return {
+        patternIndex: patternIndex,
+        interval: interval,
+        used: Math.max(0, Math.floor(Number(state.used) || 0)),
+        cursor: Math.max(0, Math.floor(Number(state.cursor) || 0))
+    };
+}
+
+function clampKazenaSeats(realWant, botWant, realCount, botCount) {
+    let realSeats = Math.min(Math.max(0, realWant), realCount);
+    let botSeats = Math.min(Math.max(0, botWant), botCount);
+    if (realSeats + botSeats > KAZENA_MAX_WINNERS) {
+        let overflow = realSeats + botSeats - KAZENA_MAX_WINNERS;
+        const fromBots = Math.min(botSeats, overflow);
+        botSeats -= fromBots;
+        overflow -= fromBots;
+        realSeats = Math.max(0, realSeats - overflow);
+    }
+    if (realSeats + botSeats <= 0) {
+        if (realCount > 0) realSeats = 1;
+        else if (botCount > 0) botSeats = 1;
+    }
+    return { realSeats: realSeats, botSeats: botSeats };
+}
+
+function takeRealPhones(phones, cursor, count) {
+    const out = [];
+    if (!phones.length || !(count > 0)) return out;
+    const start = ((cursor % phones.length) + phones.length) % phones.length;
+    for (let i = 0; i < phones.length && out.length < count; i++) {
+        const phone = phones[(start + i) % phones.length];
+        if (out.indexOf(phone) === -1) out.push(phone);
+    }
+    return out;
+}
+
+function stepKazenaRotation(state, realAdvance, rng) {
+    const used = state.used + 1;
+    if (used < state.interval) {
+        return {
+            patternIndex: state.patternIndex,
+            interval: state.interval,
+            used: used,
+            cursor: state.cursor
+        };
+    }
+    return {
+        patternIndex: (state.patternIndex + 1) % KAZENA_PATTERNS.length,
+        interval: pickKazenaInterval(rng),
+        used: 0,
+        cursor: state.cursor + Math.max(0, realAdvance)
+    };
+}
+
+// Casino 1 on: favor a small group of real users, or hold a mixed group
+// (2 real + 4 bots, or 1 real + 7 bots) for 2, 5, or 7 rounds, then move
+// the window to the next users. A solo still pays one real when one is
+// seated, or one bot when the room has only bots or a bot solo is due.
+// Casino 1 off: the caller passes enabled false and this returns idle
+// without moving the rotation.
+function planKazenaRotation(opts, realPhones, realCount, botCount) {
+    const rng = typeof opts.rng === 'function' ? opts.rng : Math.random;
+    const state = normalizeKazenaRotation(opts.state, rng);
+    const pattern = KAZENA_PATTERNS[state.patternIndex];
+    const planned = clampKazenaSeats(pattern.realSeats, pattern.botSeats, realCount, botCount);
+    let realSeats = planned.realSeats;
+    let botSeats = planned.botSeats;
+    let patternId = pattern.id;
+    const forcedBotSolo = opts.botSolo === true && botCount > 0;
+    if (forcedBotSolo) {
+        realSeats = 0;
+        botSeats = 1;
+        patternId = 'solo-bot';
+    } else if (rng() < KAZENA_SOLO_CHANCE) {
+        if (realCount > 0) {
+            realSeats = 1;
+            botSeats = 0;
+            patternId = 'solo-real';
+        } else if (botCount > 0) {
+            realSeats = 0;
+            botSeats = 1;
+            patternId = 'solo-bot';
+        }
+    }
+    if (realSeats + botSeats <= 0) return idleKazena(opts.state);
+    return {
+        active: true,
+        winners: realSeats + botSeats,
+        realSeats: realSeats,
+        botSeats: botSeats,
+        realPhones: takeRealPhones(realPhones, state.cursor, realSeats),
+        pattern: patternId,
+        interval: state.interval,
+        state: stepKazenaRotation(state, planned.realSeats, rng)
+    };
+}
+
+// While Kazena 1 is on and still has money, payouts favor real users or a
+// rotating mixed group. Passing rotate:true selects that schedule. Without
+// it, each seat still follows the room in proportion to who is seated.
+// Kazena 1 off (enabled not strictly true) leaves the original payout and
+// does not advance a rotation that was passed in.
 function planKazenaWinnerShape(options) {
     const opts = options || {};
-    const idle = { active: false, winners: 0, realSeats: 0, botSeats: 0 };
-    if (opts.enabled !== true) return idle;
-    if (!(Number(opts.balance) > 0)) return idle;
-    const rng = typeof opts.rng === 'function' ? opts.rng : Math.random;
-    const realCount = Math.max(0, Math.floor(Number(opts.realCount) || 0));
+    if (opts.enabled !== true) return idleKazena(opts.state);
+    if (!(Number(opts.balance) > 0)) return idleKazena(opts.state);
+    const realPhones = uniquePhones(opts.realPhones);
+    const realCount = realPhones.length
+        ? realPhones.length
+        : Math.max(0, Math.floor(Number(opts.realCount) || 0));
     const botCount = Math.max(0, Math.floor(Number(opts.botCount) || 0));
-    if (realCount + botCount <= 0) return idle;
+    if (realCount + botCount <= 0) return idleKazena(opts.state);
+    if (opts.rotate === true) return planKazenaRotation(opts, realPhones, realCount, botCount);
+    const rng = typeof opts.rng === 'function' ? opts.rng : Math.random;
     const solo = rng() < KAZENA_SOLO_CHANCE;
     let count = solo ? 1 : (2 + Math.floor(rng() * (KAZENA_MAX_WINNERS - 1)));
     count = Math.min(count, realCount + botCount, KAZENA_MAX_WINNERS);
@@ -116,7 +263,7 @@ function planKazenaWinnerShape(options) {
         else if (rng() < realsLeft / (realsLeft + botsLeft)) realSeats += 1;
         else botSeats += 1;
     }
-    return { active: true, winners: realSeats + botSeats, realSeats: realSeats, botSeats: botSeats };
+    return { active: true, winners: realSeats + botSeats, realSeats: realSeats, botSeats: botSeats, realPhones: [], pattern: null, state: null };
 }
 
 // Derash is split across the winners. Kazena 1 pays only the real credits,
@@ -157,10 +304,28 @@ function planKazenaRealDeduction(options) {
     };
 }
 
-// Keep winners already on the list. Fill toward the planned mix, up to 7.
+function orderedKazenaRoster(roster, realPhones) {
+    const list = roster || [];
+    const rank = new Map();
+    (realPhones || []).forEach((phone, index) => {
+        const key = String(phone || '');
+        if (key && !rank.has(key)) rank.set(key, index);
+    });
+    if (!rank.size) return list.slice();
+    return list.map((player, index) => ({ player: player, index: index })).sort((a, b) => {
+        const ar = rank.has(String(a.player && a.player.phone)) ? rank.get(String(a.player.phone)) : 100000;
+        const br = rank.has(String(b.player && b.player.phone)) ? rank.get(String(b.player.phone)) : 100000;
+        if (ar !== br) return ar - br;
+        return a.index - b.index;
+    }).map((row) => row.player);
+}
+
+// Keep winners already on the list. Fill toward the planned mix. Named real
+// phones, when the rotation supplied them, are seated before the rest.
 function applyKazenaWinnerShape(winners, roster, shape) {
     if (!shape || shape.active !== true) return (winners || []).slice();
     const list = (winners || []).slice();
+    const pool = orderedKazenaRoster(roster, shape.realPhones);
     const usedPhones = new Set();
     const usedTickets = new Set();
     list.forEach((winner) => {
@@ -175,7 +340,6 @@ function applyKazenaWinnerShape(winners, roster, shape) {
     }
     function addKind(wantBot, need) {
         if (!(need > 0)) return;
-        const pool = roster || [];
         for (let i = 0; i < pool.length && need > 0 && list.length < KAZENA_MAX_WINNERS; i++) {
             const player = pool[i];
             if (!player || !!player.isBot !== wantBot) continue;
@@ -211,5 +375,8 @@ module.exports = {
     planKazenaRealDeduction: planKazenaRealDeduction,
     applyKazenaWinnerShape: applyKazenaWinnerShape,
     KAZENA_MAX_WINNERS: KAZENA_MAX_WINNERS,
-    KAZENA_SOLO_CHANCE: KAZENA_SOLO_CHANCE
+    KAZENA_SOLO_CHANCE: KAZENA_SOLO_CHANCE,
+    KAZENA_REAL_FAVOR_SEATS: KAZENA_REAL_FAVOR_SEATS,
+    KAZENA_ROTATION_INTERVALS: KAZENA_ROTATION_INTERVALS,
+    KAZENA_PATTERNS: KAZENA_PATTERNS
 };
