@@ -1,10 +1,18 @@
 'use strict';
 
+const crypto = require('crypto');
+
 // URL shown in admin and pasted into the SMS Forwarder app (WebServer).
 const SMS_WEBHOOK_PATH = '/api/webhook/android-sms-AMAR04';
 // Older copies of the admin help text told people to use this path.
 const SMS_WEBHOOK_LEGACY_PATH = '/api/webhook/android-sms-Tside04';
-const SMS_WEBHOOK_PATHS = [SMS_WEBHOOK_PATH, SMS_WEBHOOK_LEGACY_PATH];
+const SMS_WEBHOOK_PATHS = [
+    SMS_WEBHOOK_PATH,
+    SMS_WEBHOOK_PATH + '/:webhookSecret',
+    SMS_WEBHOOK_LEGACY_PATH,
+    SMS_WEBHOOK_LEGACY_PATH + '/:webhookSecret'
+];
+const SIGN_MAX_AGE_MS = 60 * 60 * 1000;
 
 // SmsForwarder (pppscn) default form/query field is `content`.
 // `message` and `text` are the fields this server already documented.
@@ -61,16 +69,70 @@ function extractForwardedSms(query, body) {
     return firstFilled(parseLooseBody(body));
 }
 
+function firstString(value) {
+    if (typeof value === 'string' && value.trim()) return value.trim();
+    if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+    if (Array.isArray(value)) {
+        for (let i = 0; i < value.length; i++) {
+            const found = firstString(value[i]);
+            if (found) return found;
+        }
+    }
+    return '';
+}
+
+function safeEqual(left, right) {
+    const a = Buffer.from(String(left));
+    const b = Buffer.from(String(right));
+    if (a.length !== b.length) return false;
+    return crypto.timingSafeEqual(a, b);
+}
+
 function extractWebhookSecret(query, body, headers) {
     const q = asRecord(query);
-    if (typeof q.secret === 'string' && q.secret) return q.secret;
+    const fromQuery = firstString(q.secret);
+    if (fromQuery) return fromQuery;
     const parsed = parseLooseBody(body);
-    if (typeof parsed.secret === 'string' && parsed.secret) return parsed.secret;
+    const fromBody = firstString(parsed.secret);
+    if (fromBody) return fromBody;
     const h = headers && typeof headers === 'object' ? headers : {};
-    const header = h['x-webhook-secret'] || h['x-secret'];
-    if (typeof header === 'string' && header) return header;
-    if (Array.isArray(header) && typeof header[0] === 'string') return header[0];
-    return '';
+    return firstString(h['x-webhook-secret'] || h['x-secret']);
+}
+
+// SMS Forwarder's Secret field does not send the secret. It sends timestamp + sign.
+// sign = Base64(HmacSHA256(secret, timestamp + "\n" + secret)), then URL-encoded.
+function smsForwarderSign(secret, timestamp) {
+    return crypto.createHmac('sha256', String(secret))
+        .update(String(timestamp) + '\n' + String(secret))
+        .digest('base64');
+}
+
+function signIsValid(secret, query, body) {
+    const q = asRecord(query);
+    const b = parseLooseBody(body);
+    const timestamp = firstString(q.timestamp) || firstString(b.timestamp);
+    let sign = firstString(q.sign) || firstString(b.sign);
+    if (!timestamp || !sign) return false;
+    const ms = Number(timestamp);
+    if (!Number.isFinite(ms)) return false;
+    const when = ms < 1e12 ? ms * 1000 : ms;
+    if (Math.abs(Date.now() - when) > SIGN_MAX_AGE_MS) return false;
+    sign = sign.replace(/ /g, '+');
+    try {
+        const decoded = decodeURIComponent(sign);
+        if (decoded) sign = decoded;
+    } catch (e) { /* sign is already decoded */ }
+    return safeEqual(smsForwarderSign(secret, timestamp), sign);
+}
+
+function isAuthorized(expected, req) {
+    if (!expected) return false;
+    const params = req && req.params ? req.params : {};
+    const fromPath = firstString(params.webhookSecret);
+    if (fromPath && safeEqual(fromPath, expected)) return true;
+    const provided = extractWebhookSecret(req && req.query, req && req.body, req && req.headers);
+    if (provided && safeEqual(provided, expected)) return true;
+    return signIsValid(expected, req && req.query, req && req.body);
 }
 
 function createHandler(options) {
@@ -83,8 +145,12 @@ function createHandler(options) {
 
     return async function smsWebhook(req, res) {
         try {
-            const secret = extractWebhookSecret(req.query, req.body, req.headers);
-            if (secret !== expected) return res.status(401).json({ error: 'Unauthorized' });
+            if (!isAuthorized(expected, req)) {
+                return res.status(401).json({
+                    error: 'Unauthorized',
+                    msg: 'Add ?secret= to the Slack Webhook URL. Paste the full admin URL, including the secret.'
+                });
+            }
 
             const message = extractForwardedSms(req.query, req.body);
             if (!message) return res.json({ success: false, msg: 'Empty message' });
@@ -112,5 +178,7 @@ module.exports = {
     smsForwarderWebhookUrl,
     extractForwardedSms,
     extractWebhookSecret,
+    smsForwarderSign,
+    isAuthorized,
     createHandler
 };
