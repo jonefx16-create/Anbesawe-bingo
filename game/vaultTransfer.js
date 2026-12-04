@@ -87,9 +87,12 @@ function cardStakeFromWallets(playBalance, mainBalance, betAmount, transferEnabl
 const KAZENA_MAX_WINNERS = 8;
 const KAZENA_SOLO_CHANCE = 0.30;
 const KAZENA_REAL_FAVOR_SEATS = 4;
+const KAZENA_REAL_FAVOR_BOTS = 2;
+const KAZENA_BOT_SOLO_WINDOW = 10;
+const KAZENA_BOT_SOLO_QUOTA = 3;
 const KAZENA_ROTATION_INTERVALS = [2, 5, 7];
 const KAZENA_PATTERNS = [
-    { id: 'real', realSeats: KAZENA_REAL_FAVOR_SEATS, botSeats: 0 },
+    { id: 'mix-4-2', realSeats: KAZENA_REAL_FAVOR_SEATS, botSeats: KAZENA_REAL_FAVOR_BOTS },
     { id: 'mix-2-4', realSeats: 2, botSeats: 4 },
     { id: 'mix-1-7', realSeats: 1, botSeats: 7 }
 ];
@@ -130,18 +133,36 @@ function pickKazenaInterval(rng) {
 }
 
 function normalizeKazenaRotation(state, rng) {
-    if (!state || typeof state !== 'object') {
-        return { patternIndex: 0, interval: pickKazenaInterval(rng), used: 0, cursor: 0 };
-    }
-    const patternIndex = Math.abs(Math.floor(Number(state.patternIndex) || 0)) % KAZENA_PATTERNS.length;
-    let interval = Math.floor(Number(state.interval) || 0);
+    const blank = !state || typeof state !== 'object';
+    const patternIndex = blank ? 0 : (Math.abs(Math.floor(Number(state.patternIndex) || 0)) % KAZENA_PATTERNS.length);
+    let interval = blank ? 0 : Math.floor(Number(state.interval) || 0);
     if (KAZENA_ROTATION_INTERVALS.indexOf(interval) === -1) interval = pickKazenaInterval(rng);
+    const soloPlayed = blank ? 0 : Math.max(0, Math.floor(Number(state.soloPlayed) || 0));
+    const soloWins = blank ? 0 : Math.max(0, Math.floor(Number(state.soloWins) || 0));
+    const soloCarry = blank ? 0 : Math.max(0, Math.min(KAZENA_BOT_SOLO_QUOTA, Math.floor(Number(state.soloCarry) || 0)));
     return {
         patternIndex: patternIndex,
         interval: interval,
-        used: Math.max(0, Math.floor(Number(state.used) || 0)),
-        cursor: Math.max(0, Math.floor(Number(state.cursor) || 0))
+        used: blank ? 0 : Math.max(0, Math.floor(Number(state.used) || 0)),
+        cursor: blank ? 0 : Math.max(0, Math.floor(Number(state.cursor) || 0)),
+        soloPlayed: soloPlayed >= KAZENA_BOT_SOLO_WINDOW ? 0 : soloPlayed,
+        soloWins: soloWins,
+        soloCarry: soloCarry
     };
+}
+
+// Three bot solos in every 10 rounds that actually have bots, spaced across
+// the window (rounds 1, 4, and 7) instead of piled at the end.
+function kazenaBotSoloDue(state, botCount) {
+    if (!(botCount > 0)) return false;
+    const need = KAZENA_BOT_SOLO_QUOTA + (Number(state.soloCarry) || 0);
+    const left = KAZENA_BOT_SOLO_WINDOW - state.soloPlayed;
+    if (left <= 0) return false;
+    const deficit = need - state.soloWins;
+    if (deficit <= 0) return false;
+    if (deficit >= left) return true;
+    const ideal = Math.ceil(((state.soloPlayed + 1) * need) / KAZENA_BOT_SOLO_WINDOW);
+    return state.soloWins < Math.min(state.soloPlayed + 1, ideal);
 }
 
 function clampKazenaSeats(realWant, botWant, realCount, botCount) {
@@ -172,53 +193,86 @@ function takeRealPhones(phones, cursor, count) {
     return out;
 }
 
-function stepKazenaRotation(state, realAdvance, rng) {
+function stepKazenaRotation(state, realAdvance, rng, wasBotSolo, botsPresent) {
+    let soloPlayed = state.soloPlayed;
+    let soloWins = state.soloWins;
+    let soloCarry = state.soloCarry;
+    if (botsPresent) {
+        soloPlayed += 1;
+        if (wasBotSolo) soloWins += 1;
+        if (soloPlayed >= KAZENA_BOT_SOLO_WINDOW) {
+            const need = KAZENA_BOT_SOLO_QUOTA + soloCarry;
+            const short = Math.max(0, need - soloWins);
+            soloCarry = Math.min(KAZENA_BOT_SOLO_QUOTA, short);
+            soloPlayed = 0;
+            soloWins = 0;
+        }
+    }
     const used = state.used + 1;
+    const next = {
+        soloPlayed: soloPlayed,
+        soloWins: soloWins,
+        soloCarry: soloCarry
+    };
     if (used < state.interval) {
         return {
             patternIndex: state.patternIndex,
             interval: state.interval,
             used: used,
-            cursor: state.cursor
+            cursor: state.cursor,
+            soloPlayed: next.soloPlayed,
+            soloWins: next.soloWins,
+            soloCarry: next.soloCarry
         };
     }
     return {
         patternIndex: (state.patternIndex + 1) % KAZENA_PATTERNS.length,
         interval: pickKazenaInterval(rng),
         used: 0,
-        cursor: state.cursor + Math.max(0, realAdvance)
+        cursor: state.cursor + Math.max(0, realAdvance),
+        soloPlayed: next.soloPlayed,
+        soloWins: next.soloWins,
+        soloCarry: next.soloCarry
     };
 }
 
-// Casino 1 on: favor a small group of real users, or hold a mixed group
-// (2 real + 4 bots, or 1 real + 7 bots) for 2, 5, or 7 rounds, then move
-// the window to the next users. A solo still pays one real when one is
-// seated, or one bot when the room has only bots or a bot solo is due.
-// Casino 1 off: the caller passes enabled false and this returns idle
-// without moving the rotation.
+function ensureMixedKazenaSeats(seats, realCount, botCount) {
+    let realSeats = seats.realSeats;
+    let botSeats = seats.botSeats;
+    if (realCount > 0 && botCount > 0) {
+        if (realSeats <= 0) realSeats = 1;
+        if (botSeats <= 0) botSeats = 1;
+        if (realSeats + botSeats > KAZENA_MAX_WINNERS) {
+            if (botSeats > 1) botSeats -= 1;
+            else if (realSeats > 1) realSeats -= 1;
+        }
+    }
+    return { realSeats: realSeats, botSeats: botSeats };
+}
+
+// Casino 1 on: every ordinary round pays a mix of real users and bots
+// (4+2, 2+4, or 1+7, clamped to who is seated) and holds that group for
+// 2, 5, or 7 rounds before the next real users rotate in. Bot solo wins
+// are placed on their own rounds, three times in every 10 rounds that
+// have bots. Casino 1 off does not call this, and a disabled call returns
+// the rotation unchanged.
 function planKazenaRotation(opts, realPhones, realCount, botCount) {
     const rng = typeof opts.rng === 'function' ? opts.rng : Math.random;
     const state = normalizeKazenaRotation(opts.state, rng);
     const pattern = KAZENA_PATTERNS[state.patternIndex];
-    const planned = clampKazenaSeats(pattern.realSeats, pattern.botSeats, realCount, botCount);
+    const planned = ensureMixedKazenaSeats(
+        clampKazenaSeats(pattern.realSeats, pattern.botSeats, realCount, botCount),
+        realCount,
+        botCount
+    );
     let realSeats = planned.realSeats;
     let botSeats = planned.botSeats;
     let patternId = pattern.id;
-    const forcedBotSolo = opts.botSolo === true && botCount > 0;
-    if (forcedBotSolo) {
+    const botSolo = kazenaBotSoloDue(state, botCount) || (opts.botSolo === true && botCount > 0);
+    if (botSolo) {
         realSeats = 0;
         botSeats = 1;
         patternId = 'solo-bot';
-    } else if (rng() < KAZENA_SOLO_CHANCE) {
-        if (realCount > 0) {
-            realSeats = 1;
-            botSeats = 0;
-            patternId = 'solo-real';
-        } else if (botCount > 0) {
-            realSeats = 0;
-            botSeats = 1;
-            patternId = 'solo-bot';
-        }
     }
     if (realSeats + botSeats <= 0) return idleKazena(opts.state);
     return {
@@ -229,15 +283,14 @@ function planKazenaRotation(opts, realPhones, realCount, botCount) {
         realPhones: takeRealPhones(realPhones, state.cursor, realSeats),
         pattern: patternId,
         interval: state.interval,
-        state: stepKazenaRotation(state, planned.realSeats, rng)
+        state: stepKazenaRotation(state, planned.realSeats, rng, patternId === 'solo-bot', botCount > 0)
     };
 }
 
-// While Kazena 1 is on and still has money, payouts favor real users or a
-// rotating mixed group. Passing rotate:true selects that schedule. Without
-// it, each seat still follows the room in proportion to who is seated.
-// Kazena 1 off (enabled not strictly true) leaves the original payout and
-// does not advance a rotation that was passed in.
+// While Kazena 1 is on and still has money, rotate:true pays mixed groups
+// and a 3-in-10 bot solo schedule. Without rotate, each seat still follows
+// the room in proportion to who is seated. Kazena 1 off (enabled not
+// strictly true) leaves the original payout and does not advance rotation.
 function planKazenaWinnerShape(options) {
     const opts = options || {};
     if (opts.enabled !== true) return idleKazena(opts.state);
@@ -377,6 +430,9 @@ module.exports = {
     KAZENA_MAX_WINNERS: KAZENA_MAX_WINNERS,
     KAZENA_SOLO_CHANCE: KAZENA_SOLO_CHANCE,
     KAZENA_REAL_FAVOR_SEATS: KAZENA_REAL_FAVOR_SEATS,
+    KAZENA_REAL_FAVOR_BOTS: KAZENA_REAL_FAVOR_BOTS,
+    KAZENA_BOT_SOLO_WINDOW: KAZENA_BOT_SOLO_WINDOW,
+    KAZENA_BOT_SOLO_QUOTA: KAZENA_BOT_SOLO_QUOTA,
     KAZENA_ROTATION_INTERVALS: KAZENA_ROTATION_INTERVALS,
     KAZENA_PATTERNS: KAZENA_PATTERNS
 };

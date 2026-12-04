@@ -5841,7 +5841,6 @@ setInterval(() => {
                         botCount: botPlayers.length,
                         realPhones: kazenaRealPhones,
                         rotate: true,
-                        botSolo: quotaPlan.quotaForced === true && botPlayers.length > 0,
                         state: kazenaRotationState,
                         rng: Math.random
                     });
@@ -5858,8 +5857,8 @@ setInterval(() => {
             } else if (roundMixBotCount != null && (forceWinner === 'mix' || forceWinner === 'mix_dep')) {
                 GLOBAL_SETTINGS.mixBotCount = roundMixBotCount;
             }
-            if (roundKazenaShape && roundKazenaShape.active && roundKazenaShape.winners === 1 && roundKazenaShape.botSeats === 1) {
-                soloBotChance = 1;
+            if (roundKazenaShape && roundKazenaShape.active) {
+                soloBotChance = (roundKazenaShape.winners === 1 && roundKazenaShape.botSeats === 1) ? 1 : 0;
             }
 
             if (!ballAlreadyCalled) {
