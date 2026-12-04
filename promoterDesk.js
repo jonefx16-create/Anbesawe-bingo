@@ -255,7 +255,7 @@ function renderPromoterDashboard(view) {
   <section class="share-row">
     <div style="min-width:0;">
       <div class="k">${escapeHtml(t.link)}</div>
-      <a class="link-text" id="promo-link" href="${link}" target="_blank" rel="noopener" data-link="${link}">@anbasawbingo_bot</a>
+      <a class="link-text" id="promo-link" href="${link}" target="_blank" rel="noopener" data-link="${link}">${link}</a>
     </div>
     <button class="copy-btn" id="copy-link" type="button">${escapeHtml(t.copy)}</button>
   </section>

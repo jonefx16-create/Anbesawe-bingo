@@ -83,9 +83,9 @@ assert.ok(server.includes('referredBy: user.phone, referredViaPromo: true'), 'th
 assert.ok(server.includes('const countInvite = !promo'), 'a special-link signup is not added to the regular referral count');
 assert.ok(server.includes('telegramStartLink(user.refCode)') && server.includes('telegramStartLink(`promo_${user.refCode}`)') && server.includes('telegramStartLink(`promo_${myCode}`)'), 'bot invite and promoter links use the real bot');
 assert.ok(server.includes('telegramLinkHtml(normalLink)') && server.includes('telegramLinkHtml(promoLink)'), 'normal and promoter invite urls are tappable links');
-assert.ok(server.includes('>@${BOT_USERNAME}</a>'), 'invite links show @anbasawbingo_bot');
-assert.ok(server.includes('text: "🔗 @anbasawbingo_bot", url: normalLink') && server.includes('text: "📣 @anbasawbingo_bot", url: promoLink'), 'both invite buttons show @anbasawbingo_bot');
-assert.ok(html.includes('href="https://t.me/anbasawbingo_bot?start=promo_ABC"') && html.includes('>@anbasawbingo_bot</a>'), 'the promoter dashboard invite shows @anbasawbingo_bot');
+assert.ok(server.includes('text: "🔗 Normal invite", url: normalLink') && server.includes('text: "📣 Promoter invite", url: promoLink'), 'both invite links open from buttons');
+assert.ok(server.includes('text: "🔗 Invite link", url: normalLink'), 'the normal invite opens from a button');
+assert.ok(html.includes('href="https://t.me/anbasawbingo_bot?start=promo_ABC"'), 'the promoter dashboard invite link opens Telegram');
 assert.ok(!server.includes('anbesaw_bingo_bot'), 'the old bot username is gone');
 assert.ok(server.includes('ልዩ አስተዋዋቂ ለመሆን አድሚን ያናግሩ፦ <a href="${SUPPORT_URL}">@anbesawebingosupport</a>'), 'special promoter links to @anbesawebingosupport');
 assert.ok(server.includes('text: "@anbesawebingosupport", url: SUPPORT_URL'), 'special promoter has a Telegram button');
