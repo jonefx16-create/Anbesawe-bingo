@@ -1,0 +1,166 @@
+'use strict';
+
+const assert = require('assert');
+const fs = require('fs');
+const http = require('http');
+const path = require('path');
+const express = require('express');
+const sms = require('./smsForwarderWebhook');
+const receipts = require('./depositReceipt');
+
+const SECRET = 'AMAR123123';
+const SAMPLE = 'Dear customer you have received 1,500.00 ETB. FTABC12345 credited into your account.';
+
+const built = sms.smsForwarderWebhookUrl('https://amar-bingo.onrender.com/', SECRET);
+assert.strictEqual(
+    built,
+    'https://amar-bingo.onrender.com/api/webhook/android-sms-AMAR04?secret=' + encodeURIComponent(SECRET)
+);
+assert.strictEqual(sms.SMS_WEBHOOK_PATH, '/api/webhook/android-sms-AMAR04');
+assert.ok(sms.SMS_WEBHOOK_PATHS.indexOf(sms.SMS_WEBHOOK_PATH) !== -1);
+assert.ok(sms.SMS_WEBHOOK_PATHS.indexOf('/api/webhook/android-sms-Tside04') !== -1);
+
+assert.strictEqual(sms.extractForwardedSms({}, { content: SAMPLE }), SAMPLE);
+assert.strictEqual(sms.extractForwardedSms({ content: SAMPLE }, undefined), SAMPLE);
+assert.strictEqual(sms.extractForwardedSms({}, { message: ' via message ' }), ' via message ');
+assert.strictEqual(sms.extractForwardedSms({}, { text: 'via text' }), 'via text');
+assert.strictEqual(sms.extractForwardedSms({}, { msg: 'via msg' }), 'via msg');
+assert.strictEqual(sms.extractForwardedSms({}, undefined), '');
+assert.strictEqual(sms.extractForwardedSms({}, 'from=251900000000&content=' + encodeURIComponent(SAMPLE)), SAMPLE);
+assert.strictEqual(sms.extractForwardedSms({}, JSON.stringify({ content: SAMPLE, from: '127' })), SAMPLE);
+assert.strictEqual(sms.extractWebhookSecret({ secret: SECRET }, undefined, {}), SECRET);
+assert.strictEqual(sms.extractWebhookSecret({}, { secret: SECRET }, {}), SECRET);
+assert.strictEqual(sms.extractWebhookSecret({}, undefined, { 'x-webhook-secret': SECRET }), SECRET);
+assert.strictEqual(sms.extractWebhookSecret({}, undefined, {}), '');
+
+const root = path.join(__dirname, '..');
+const serverSrc = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
+const admin = fs.readFileSync(path.join(root, 'public', 'admin.html'), 'utf8');
+assert.ok(serverSrc.includes('smsForwarderWebhook.SMS_WEBHOOK_PATHS'));
+assert.ok(serverSrc.includes('smsForwarderWebhook.createHandler'));
+assert.ok(serverSrc.includes("express.text({ type: ['text/plain', 'text/*'], limit: '1mb' })"));
+assert.ok(!/app\.all\('\/api\/webhook\/android-sms-Tside04'/.test(serverSrc));
+assert.ok(admin.includes('/api/webhook/android-sms-AMAR04'));
+assert.ok(admin.includes('<b>content</b>'));
+assert.ok(!admin.includes('android-sms-Tside04'));
+
+function listen(app) {
+    return new Promise((resolve) => {
+        const server = app.listen(0, '127.0.0.1', () => resolve(server));
+    });
+}
+
+function request(server, options) {
+    const address = server.address();
+    return new Promise((resolve, reject) => {
+        const req = http.request({
+            hostname: '127.0.0.1',
+            port: address.port,
+            path: options.path,
+            method: options.method || 'POST',
+            headers: options.headers || {}
+        }, (res) => {
+            const chunks = [];
+            res.on('data', (chunk) => chunks.push(chunk));
+            res.on('end', () => {
+                const text = Buffer.concat(chunks).toString('utf8');
+                let json = null;
+                try { json = JSON.parse(text); } catch (e) { json = null; }
+                resolve({ status: res.statusCode, json: json, text: text });
+            });
+        });
+        req.on('error', reject);
+        if (options.body) req.write(options.body);
+        req.end();
+    });
+}
+
+async function main() {
+    const saved = [];
+    const app = express();
+    app.use(express.json({ limit: '1mb' }));
+    app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+    app.use(express.text({ type: ['text/plain', 'text/*'], limit: '1mb' }));
+    app.all(sms.SMS_WEBHOOK_PATHS, sms.createHandler({
+        secret: SECRET,
+        isReceivingBankSms: receipts.isReceivingBankSms,
+        isOutboundBankSms: receipts.isOutboundBankSms,
+        getTxRef: receipts.getTxRef,
+        getBankAmount: receipts.getBankAmount,
+        onSms: async (row) => { saved.push(row); }
+    }));
+
+    const server = await listen(app);
+    try {
+        const form = 'from=127&content=' + encodeURIComponent(SAMPLE) + '&timestamp=1';
+        const posted = await request(server, {
+            path: sms.SMS_WEBHOOK_PATH + '?secret=' + encodeURIComponent(SECRET),
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': Buffer.byteLength(form) },
+            body: form
+        });
+        assert.strictEqual(posted.status, 200);
+        assert.strictEqual(posted.json.success, true);
+        assert.strictEqual(posted.json.txRef, 'FTABC12345');
+        assert.strictEqual(posted.json.amount, 1500);
+        assert.strictEqual(saved.length, 1);
+        assert.strictEqual(saved[0].message, SAMPLE);
+
+        const legacy = await request(server, {
+            method: 'GET',
+            path: sms.SMS_WEBHOOK_LEGACY_PATH + '?secret=' + encodeURIComponent(SECRET) + '&content=' + encodeURIComponent(SAMPLE)
+        });
+        assert.strictEqual(legacy.status, 200);
+        assert.strictEqual(legacy.json.success, true);
+        assert.strictEqual(saved.length, 2);
+
+        const jsonBody = JSON.stringify({ from: 'CBE', content: SAMPLE });
+        const asJson = await request(server, {
+            path: sms.SMS_WEBHOOK_PATH + '?secret=' + encodeURIComponent(SECRET),
+            headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(jsonBody) },
+            body: jsonBody
+        });
+        assert.strictEqual(asJson.status, 200);
+        assert.strictEqual(asJson.json.success, true);
+
+        const missing = await request(server, {
+            method: 'GET',
+            path: sms.SMS_WEBHOOK_PATH + '?content=' + encodeURIComponent(SAMPLE)
+        });
+        assert.strictEqual(missing.status, 401);
+
+        const emptyBody = 'from=127';
+        const empty = await request(server, {
+            path: sms.SMS_WEBHOOK_PATH + '?secret=' + encodeURIComponent(SECRET),
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': Buffer.byteLength(emptyBody) },
+            body: emptyBody
+        });
+        assert.strictEqual(empty.status, 200);
+        assert.strictEqual(empty.json.success, false);
+        assert.strictEqual(empty.json.msg, 'Empty message');
+
+        const outbound = 'You transferred 200 ETB FTXYZ99999 out of your account';
+        const sent = await request(server, {
+            method: 'GET',
+            path: sms.SMS_WEBHOOK_PATH + '?secret=' + encodeURIComponent(SECRET) + '&content=' + encodeURIComponent(outbound)
+        });
+        assert.strictEqual(sent.status, 200);
+        assert.strictEqual(sent.json.msg, 'Not a receiving message');
+
+        const plain = await request(server, {
+            path: sms.SMS_WEBHOOK_PATH + '?secret=' + encodeURIComponent(SECRET),
+            headers: { 'Content-Type': 'text/plain', 'Content-Length': Buffer.byteLength(SAMPLE) },
+            body: SAMPLE
+        });
+        assert.strictEqual(plain.status, 200);
+        assert.strictEqual(plain.json.success, true);
+    } finally {
+        await new Promise((resolve) => server.close(resolve));
+    }
+
+    console.log('sms forwarder webhook ok');
+}
+
+main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+});

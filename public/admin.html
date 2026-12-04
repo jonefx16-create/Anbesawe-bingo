@@ -962,7 +962,7 @@
         <div id="tab-settings" class="tab-content">
             <div class="card" style="border-left: 4px solid var(--gold); margin-bottom: 20px;">
                 <h3 style="margin-top:0; color:var(--gold);">📱 SMS Forwarder Webhook</h3>
-                <p style="font-size:12px; color:gray; margin-top:0;">Paste this URL into the SMS forwarder. The host is <b>PUBLIC_WEB_URL</b>, otherwise <b>RENDER_EXTERNAL_URL</b>, otherwise <b>https://amar-bingo.onrender.com</b>. The path is <b>/api/webhook/android-sms-Tside04</b>. Send the SMS as <b>message</b> or <b>text</b> (GET query or POST body).</p>
+                <p style="font-size:12px; color:gray; margin-top:0;">Paste this URL into the SMS Forwarder app (WebServer). It uses the host that is serving this process and the path <b>/api/webhook/android-sms-AMAR04</b>. The app sends the SMS as <b>content</b> by default (GET query or POST form). <b>message</b> and <b>text</b> are also accepted.</p>
                 <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
                     <input type="text" id="sms-webhook-url" readonly value="" style="flex:1; margin-bottom:0;">
                     <button class="action-btn" style="background:var(--gold); color:black; width:auto;" onclick="copySmsWebhook()">Copy</button>
