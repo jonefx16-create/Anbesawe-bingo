@@ -6532,7 +6532,7 @@ function releaseBannedBotState(user) {
 }
 
 const SUPPORT_URL = "https://t.me/anbesawebingosupport";
-const BOT_USERNAME = "anbesawbingo_bot";
+const BOT_USERNAME = "anbasawbingo_bot";
 function telegramStartLink(start) {
     return `https://t.me/${BOT_USERNAME}?start=${encodeURIComponent(start)}`;
 }
