@@ -57,8 +57,8 @@ assert.ok(wallet.includes('id="wallet-history-list"'), 'transaction history rema
 const profile = between(html, 'id="profile-page"', 'id="navbar"');
 const actions = between(profile, 'class="prof-actions"', 'id="prof-history-panel"');
 assert.ok(actions.indexOf('id="prof-history-btn"') < actions.indexOf('id="prof-help-lbl"'), 'game history leads the profile actions');
-assert.ok(actions.includes('https://t.me/anbesawbingo'), 'profile support opens the real Telegram support');
-assert.ok(!actions.includes('anbesawebingosupport'), 'profile support does not open the demo account');
+assert.ok(actions.includes('https://t.me/anbesawebingosupport'), 'profile Need Help opens @anbesawebingosupport');
+assert.ok(!actions.includes('https://t.me/anbesawbingo'), 'profile Need Help does not open the old account');
 assert.ok(!actions.includes('prof-guide-lbl') && !actions.includes('የጨዋታው መመሪያ') && !actions.includes('openGuideModal'), 'the profile guide is gone');
 for (const id of ['prof-help-lbl', 'prof-pw-lbl', 'prof-out-lbl', 'prof-history-back']) {
     assert.ok(profile.includes('id="' + id + '"'), 'profile still has ' + id);
