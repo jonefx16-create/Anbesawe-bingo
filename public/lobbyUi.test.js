@@ -57,6 +57,8 @@ assert.ok(wallet.includes('id="wallet-history-list"'), 'transaction history rema
 const profile = between(html, 'id="profile-page"', 'id="navbar"');
 const actions = between(profile, 'class="prof-actions"', 'id="prof-history-panel"');
 assert.ok(actions.indexOf('id="prof-history-btn"') < actions.indexOf('id="prof-help-lbl"'), 'game history leads the profile actions');
+assert.ok(html.includes('https://t.me/anbesawbingo_bot?start='), 'the profile invite link opens @anbesawbingo_bot');
+assert.ok(!html.includes('anbesaw_bingo_bot'), 'the profile invite link does not use the old bot name');
 assert.ok(actions.includes('https://t.me/anbesawebingosupport'), 'profile Need Help opens @anbesawebingosupport');
 assert.ok(!actions.includes('https://t.me/anbesawbingo'), 'profile Need Help does not open the old account');
 assert.ok(!actions.includes('prof-guide-lbl') && !actions.includes('የጨዋታው መመሪያ') && !actions.includes('openGuideModal'), 'the profile guide is gone');

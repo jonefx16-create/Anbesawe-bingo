@@ -43,7 +43,7 @@ const html = desk.renderPromoterDashboard({
     unpaid: '500 ETB',
     earned: '900 ETB',
     percent: 10,
-    link: 'https://t.me/anbesaw_bingo_bot?start=promo_ABC',
+    link: 'https://t.me/anbesawbingo_bot?start=promo_ABC',
     history: [{ date: '5/1/2026', amount: 500, status: 'Pending' }]
 });
 assert.ok(html.includes('#07261c'), 'the dashboard uses the game page background');
@@ -77,7 +77,10 @@ assert.ok(server.includes('ln.support_msg'), 'the support button sends the short
 assert.ok(server.includes('const SUPPORT_URL = "https://t.me/anbesawebingosupport"'), 'support opens @anbesawebingosupport');
 assert.ok(server.includes('text: "Support"'), 'support shows a Support button');
 assert.ok(server.includes('url: SUPPORT_URL'), 'the Support button opens Telegram directly');
-assert.ok(!server.includes('https://t.me/anbesawbingo') && !server.includes('@anbesawbingo') && !server.includes('Demo Support'), 'support does not open the old account');
+assert.ok(!server.includes('https://t.me/anbesawbingo"') && !server.includes('@anbesawbingo') && !server.includes('Demo Support'), 'support does not open the old account');
+assert.ok(server.includes('const BOT_USERNAME = "anbesawbingo_bot"'), 'invite links use @anbesawbingo_bot');
+assert.ok(server.includes('telegramStartLink(user.refCode)') && server.includes('telegramStartLink(`promo_${user.refCode}`)') && server.includes('telegramStartLink(`promo_${myCode}`)'), 'bot invite and promoter links use the real bot');
+assert.ok(!server.includes('anbesaw_bingo_bot'), 'the old bot username is gone');
 assert.ok(server.includes('ልዩ አስተዋዋቂ ለመሆን አድሚን ያናግሩ፦ <a href="${SUPPORT_URL}">@anbesawebingosupport</a>'), 'special promoter links to @anbesawebingosupport');
 assert.ok(server.includes('text: "@anbesawebingosupport", url: SUPPORT_URL'), 'special promoter has a Telegram button');
 assert.ok(!server.includes('መልሱ በዚሁ ቦት') && !server.includes('The reply comes back in this bot'), 'the bot-reply line is gone');

@@ -6532,6 +6532,10 @@ function releaseBannedBotState(user) {
 }
 
 const SUPPORT_URL = "https://t.me/anbesawebingosupport";
+const BOT_USERNAME = "anbesawbingo_bot";
+function telegramStartLink(start) {
+    return `https://t.me/${BOT_USERNAME}?start=${start}`;
+}
 
 const t = {
     am: {
@@ -6789,8 +6793,8 @@ bot.on('message', async (msg) => {
         let displayEarned = actualInvites * GLOBAL_SETTINGS.inviteBonus;
 
         if (user.isPromoter) {
-            let normalLink = `https://t.me/anbesaw_bingo_bot?start=${user.refCode}`;
-            let promoLink = `https://t.me/anbesaw_bingo_bot?start=promo_${user.refCode}`;
+            let normalLink = telegramStartLink(user.refCode);
+            let promoLink = telegramStartLink(`promo_${user.refCode}`);
 
             let msg = `📊 <b>የእርስዎ መረጃ (Your Stats):</b>\n👥 <b>ያመጡት ሰው (Invited):</b> ${actualInvites} ሰው\n🎁 <b>በጋባዥነት ያገኙት (Invite Bonus):</b> ${displayEarned} ETB\n💸 <b>የኮሚሽን ገቢ (Commission):</b> ${(user.promoterEarned || 0).toLocaleString()} ETB\n💰 <b>አሁን ያለው ሂሳብዎ:</b> ${user.playBalance.toFixed(2)} ETB\n\n`;
             msg += `🌟 <b>እርስዎ ልዩ አስተዋዋቂ ነዎት! ከታች 2 አይነት ሊንክ አለዎት፡</b>\n\n`;
@@ -6799,7 +6803,7 @@ bot.on('message', async (msg) => {
 
             bot.sendMessage(chatId, msg, { parse_mode: "HTML", disable_web_page_preview: true, ...getMainMenu(user) });
         } else {
-            let normalLink = `https://t.me/anbesaw_bingo_bot?start=${user.refCode}`;
+            let normalLink = telegramStartLink(user.refCode);
             let statsText = `\n\n📊 <b>የእርስዎ መረጃ (Your Stats):</b>\n👥 <b>የጋበዙት ሰው (Invited):</b> ${actualInvites} ሰው\n💰 <b>አሁን ያለው መጫወቻ ሂሳብዎ:</b> ${user.playBalance.toFixed(2)} ETB`;
             bot.sendMessage(chatId, ln.invite_msg(normalLink) + statsText, { parse_mode: "HTML", disable_web_page_preview: true, ...getMainMenu(user) });
         }
@@ -7185,7 +7189,7 @@ app.get('/promoter', async (req, res) => {
     let activeDepositedUsers = referredUsers.filter(u => u.totalDeposited > 0).length;
     let txHistory = await Transaction.find({ phone: user.phone, method: "Promoter Comm" }).sort({ date: -1 }).limit(15).lean();
     let myCode = user.refCode ? user.refCode : user.phone;
-    let link = `https://t.me/anbesaw_bingo_bot?start=promo_${myCode}`;
+    let link = telegramStartLink(`promo_${myCode}`);
     const html = promoterDesk.renderPromoterDashboard({
         lang: user.language || 'am',
         phone: user.phone,
