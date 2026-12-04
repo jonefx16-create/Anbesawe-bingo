@@ -838,7 +838,7 @@ function referralObjectIdFromTime(date) {
 async function countReferralSignupsToday(referrerPhone, now) {
     const dayStart = gameEngine.currentEatDayStart(now);
     const minId = referralObjectIdFromTime(dayStart);
-    return User.countDocuments({ referredBy: String(referrerPhone || ''), _id: { $gte: minId } });
+    return User.countDocuments({ referredBy: String(referrerPhone || ''), referredViaPromo: { $ne: true }, _id: { $gte: minId } });
 }
 
 /**
@@ -898,27 +898,30 @@ async function releaseReferralSignup(referrerId, now) {
     );
 }
 
-async function applyReferrerReward(referrerId, bonusApplied) {
-    const inc = { totalInvites: 1 };
+async function applyReferrerReward(referrerId, bonusApplied, countInvite) {
+    const inc = {};
+    if (countInvite) inc.totalInvites = 1;
     if (bonusApplied) {
         const bonus = Number(GLOBAL_SETTINGS.inviteBonus) || 0;
         inc.playBalance = bonus;
         inc.inviteBonusEarned = bonus;
     }
+    if (!Object.keys(inc).length) return;
     await User.updateOne({ _id: referrerId }, { $inc: inc });
 }
 
-async function rollbackReferrerReward(referrerId, bonusApplied, now) {
-    // 🔥 ማስተካከያ: ኖርማል ሊንክ ከሆነ ብቻ ነው የቀን ቆጣሪውን ወደ ኋላ የምንመልሰው
+async function rollbackReferrerReward(referrerId, bonusApplied, now, countInvite) {
     if (bonusApplied) {
         await releaseReferralSignup(referrerId, now);
     }
-    const inc = { totalInvites: -1 };
+    const inc = {};
+    if (countInvite) inc.totalInvites = -1;
     if (bonusApplied) {
         const bonus = Number(GLOBAL_SETTINGS.inviteBonus) || 0;
         inc.playBalance = -bonus;
         inc.inviteBonusEarned = -bonus;
     }
+    if (!Object.keys(inc).length) return;
     await User.updateOne({ _id: referrerId }, { $inc: inc });
 }
 
@@ -947,14 +950,16 @@ async function claimInviteLink(cleanRefCode, phone, isPromoLink) {
         }
     }
 
-    await applyReferrerReward(refUser._id, bonusApplied);
+    const countInvite = !promo;
+    await applyReferrerReward(refUser._id, bonusApplied, countInvite);
     
     return {
         ok: true,
         actualRef: refUser.phone,
         isPromoLink: promo,
         referrerId: refUser._id,
-        bonusApplied
+        bonusApplied,
+        countInvite
     };
 }
 
@@ -1190,7 +1195,7 @@ app.post('/api/register', strictRateLimiter, async (req, res) => {
         try {
             await new User({ phone, name, password, refCode: myRefCode, referredBy: invite.actualRef, referredViaPromo: invite.isPromoLink, playBalance: GLOBAL_SETTINGS.registerBonus }).save();
         } catch (saveErr) {
-            if (invite.referrerId) await rollbackReferrerReward(invite.referrerId, invite.bonusApplied);
+            if (invite.referrerId) await rollbackReferrerReward(invite.referrerId, invite.bonusApplied, undefined, invite.countInvite);
             throw saveErr;
         }
         if (invite.bonusApplied && invite.actualRef) io.emit('balance_updated', invite.actualRef);
@@ -1692,7 +1697,7 @@ app.post('/api/admin/delete-fake-referrals', auth, async (req, res) => {
 
         for (let scammer of scammers) {
             // 2. ሌባው የጋበዛቸውን እና "ምንም ብር ያላስገቡትን የውሸት አካውንቶች" እንፈልጋለን
-            let fakeAccounts = await User.find({ referredBy: scammer.phone, totalDeposited: 0 });
+            let fakeAccounts = await User.find({ referredBy: scammer.phone, totalDeposited: 0, referredViaPromo: { $ne: true } });
 
             for (let fake of fakeAccounts) {
                 // 3. የውሸት አካውንቱን ከዳታቤዝ እናጠፋዋለን
@@ -2029,7 +2034,7 @@ app.post('/api/admin/users', auth, async (req, res) => {
 
         let phoneList = users.map(u => u.phone);
         let actualInviteCounts = await User.aggregate([
-            { $match: { referredBy: { $in: phoneList } } },
+            { $match: { referredBy: { $in: phoneList }, referredViaPromo: { $ne: true } } },
             { $group: { _id: "$referredBy", count: { $sum: 1 } } }
         ]);
         let inviteMap = {};
@@ -2608,7 +2613,7 @@ app.post('/api/admin/referrals', auth, async (req, res) => {
 
 app.post('/api/admin/referral-details', auth, async (req, res) => {
     try {
-        let users = await User.find({ referredBy: String(req.body.phone) }).select('name phone _id').sort({ _id: -1 });
+        let users = await User.find({ referredBy: String(req.body.phone), referredViaPromo: { $ne: true } }).select('name phone _id').sort({ _id: -1 });
         let mappedUsers = users.map(u => ({
             name: u.name,
             phone: u.phone,
@@ -2622,7 +2627,7 @@ app.post('/api/admin/referral-details', auth, async (req, res) => {
 
 app.post('/api/admin/fix-missing-invites', auth, async (req, res) => {
     try {
-        let users = await User.find({ referredBy: { $ne: "" } });
+        let users = await User.find({ referredBy: { $ne: "" }, referredViaPromo: { $ne: true } });
         let inviteCounts = {};
         
         users.forEach(u => {
@@ -3624,14 +3629,13 @@ async function unseatDeletedUser(phone) {
 
 async function releaseDeletedUserInviteSlot(user) {
     const referrerPhone = String(user && user.referredBy || '').trim();
-    if (!referrerPhone) return;
+    if (!referrerPhone || (user && user.referredViaPromo)) return;
     const referrer = await User.findOne({ phone: referrerPhone }).select('_id');
     if (!referrer) return;
     await User.updateOne(
         { _id: referrer._id, totalInvites: { $gt: 0 } },
         { $inc: { totalInvites: -1 } }
     );
-    if (user.referredViaPromo) return;
     const created = user._id && typeof user._id.getTimestamp === 'function' ? user._id.getTimestamp() : null;
     if (!created) return;
     if (gameEngine.eatDayKey(created) !== gameEngine.eatDayKey(new Date())) return;
@@ -6687,7 +6691,7 @@ bot.on('contact', async (msg) => {
                 const welcomeBonus = share.bonus === 'register' ? GLOBAL_SETTINGS.registerBonus : 0;
                 user = await User.create({ phone, name: msg.contact.first_name || "User", firstName: (msg.contact && msg.contact.first_name) || (msg.from && msg.from.first_name) || "", telegramUsername: (msg.from && msg.from.username) ? String(msg.from.username).replace(/^@+/, '') : "", password: Math.random().toString(36).slice(-6), refCode: myRefCode, telegramId: senderId, referredBy: actualRef, referredViaPromo: isPromoLink, playBalance: welcomeBonus, language: 'am', contactVerified: verified.contactVerified, verificationStatus: verified.verificationStatus });
             } catch (saveErr) {
-                if (invite.referrerId) await rollbackReferrerReward(invite.referrerId, invite.bonusApplied);
+                if (invite.referrerId) await rollbackReferrerReward(invite.referrerId, invite.bonusApplied, undefined, invite.countInvite);
                 throw saveErr;
             }
             if (invite.bonusApplied && invite.actualRef) io.emit('balance_updated', invite.actualRef);
@@ -7189,7 +7193,7 @@ app.get('/promoter', async (req, res) => {
     let user = await User.findOne({ phone, password: pass });
     if(!user || !user.isPromoter) return res.send("<h1 style='color:#e6c878; text-align:center; margin-top:50px;'>Unauthorized</h1>");
 
-    let referredUsers = await User.find({ referredBy: user.phone }).select('totalDeposited').lean();
+    let referredUsers = await User.find({ referredBy: user.phone, referredViaPromo: true }).select('totalDeposited').lean();
     let activeDepositedUsers = referredUsers.filter(u => u.totalDeposited > 0).length;
     let txHistory = await Transaction.find({ phone: user.phone, method: "Promoter Comm" }).sort({ date: -1 }).limit(15).lean();
     let myCode = user.refCode ? user.refCode : user.phone;

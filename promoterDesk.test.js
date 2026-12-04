@@ -79,6 +79,8 @@ assert.ok(server.includes('text: "Support"'), 'support shows a Support button');
 assert.ok(server.includes('url: SUPPORT_URL'), 'the Support button opens Telegram directly');
 assert.ok(!server.includes('https://t.me/anbesawbingo"') && !server.includes('@anbesawbingo') && !server.includes('Demo Support'), 'support does not open the old account');
 assert.ok(server.includes('const BOT_USERNAME = "anbasawbingo_bot"'), 'invite links use @anbasawbingo_bot');
+assert.ok(server.includes('referredBy: user.phone, referredViaPromo: true'), 'the promoter dashboard counts only special-link signups');
+assert.ok(server.includes('const countInvite = !promo'), 'a special-link signup is not added to the regular referral count');
 assert.ok(server.includes('telegramStartLink(user.refCode)') && server.includes('telegramStartLink(`promo_${user.refCode}`)') && server.includes('telegramStartLink(`promo_${myCode}`)'), 'bot invite and promoter links use the real bot');
 assert.ok(server.includes('telegramLinkHtml(normalLink)') && server.includes('telegramLinkHtml(promoLink)'), 'normal and promoter invite urls are tappable links');
 assert.ok(server.includes('>@${BOT_USERNAME}</a>'), 'invite links show @anbasawbingo_bot');
