@@ -13,6 +13,7 @@ const {
 const { isPunishedPlayer, classifyPlayer, bonusWinDenied, stakeUsesBonusFunds } = require('./eligibility');
 const { buildRoundLineIndex, mapEarlyDrawTrajectories } = require('./lineIndex');
 const { MAX_SPLIT_WINNERS, splitRank, callableEmergencyNumber } = require('./botController');
+const { isPlayableCartela, firstPlayableBotTicket } = require('./playableCards');
 
 const MAX_VIRTUAL_VALIDATORS = 4;
 const MAX_TOTAL_WINNERS = MAX_SPLIT_WINNERS;
@@ -977,6 +978,7 @@ function collectBingoClaims(activePlayers, calledNumbers) {
         for (let t = 0; t < tickets.length; t++) {
             const ticket = tickets[t];
             if (!ticket || !ticket.grid) continue;
+            if (player.isBot && !isPlayableCartela(ticket.id)) continue;
             if (!checkBingo(ticket.grid, calledNumbers)) continue;
             const id = claimId(player, ticket);
             if (seen.has(id)) continue;
@@ -1015,6 +1017,7 @@ function findTicket(player, ticketId) {
 
 function pushClaim(claims, seen, player, ticket, calledNumbers) {
     if (!player || !ticket || !ticket.grid) return;
+    if (player.isBot && !isPlayableCartela(ticket.id)) return;
     if (!checkBingo(ticket.grid, calledNumbers)) return;
     const id = claimId(player, ticket);
     if (seen.has(id)) return;
@@ -1253,15 +1256,22 @@ function createVirtualValidator(helpers, calledNumbers, numToCall, ticketPrice, 
     }
 
     let stealthBot = helpers.pickBot && helpers.pickBot();
+    let stealthTix = null;
     while (stealthBot) {
-        const ticket = stealthBot.ticketsData && stealthBot.ticketsData[0] ? stealthBot.ticketsData[0] : { id: '' };
-        const existingId = claimId(stealthBot, ticket);
-        if ((!seen || !seen.has(existingId)) && !cardTaken(ticket)) break;
+        const ticket = firstPlayableBotTicket(stealthBot);
+        if (ticket) {
+            const existingId = claimId(stealthBot, ticket);
+            if ((!seen || !seen.has(existingId)) && !cardTaken(ticket)) {
+                stealthTix = ticket;
+                break;
+            }
+        }
         stealthBot = helpers.pickBot && helpers.pickBot();
+        stealthTix = null;
     }
-    if (!stealthBot) {
+    if (!stealthBot || !stealthTix) {
         const tixId = getUnusedFakeTicketId && getUnusedFakeTicketId();
-        if (!tixId || (seenCards && seenCards.has(Number(tixId)))) return null;
+        if (!isPlayableCartela(tixId) || (seenCards && seenCards.has(Number(tixId)))) return null;
         const fakePhone = '09' + Math.floor(10000000 + Math.random() * 90000000);
         stealthBot = {
             name: 'User',
@@ -1269,10 +1279,10 @@ function createVirtualValidator(helpers, calledNumbers, numToCall, ticketPrice, 
             isBot: true,
             ticketsData: [{ id: tixId, grid: generateFixedCard(tixId) }]
         };
+        stealthTix = stealthBot.ticketsData[0];
     }
 
-    const stealthTix = stealthBot.ticketsData[0];
-    if (!stealthTix || cardTaken(stealthTix)) return null;
+    if (!stealthTix || !isPlayableCartela(stealthTix.id) || cardTaken(stealthTix)) return null;
     const closedGrid = sealBotTicket(stealthTix, calledNumbers, numToCall, makeNaturalBotTicket);
     if (!closedGrid) return null;
     return {
@@ -1351,10 +1361,11 @@ function resolveConcurrentClaims(claims, ctx) {
     if ((forceWinner === 'mix' || forceWinner === 'mix_dep') && actualReals.length > 0 && !hasBlockedWinner) {
         const mixCount = mixBotCount === 0 ? 0 : (mixBotCount || 1);
         const toAdd = Math.min(mixCount, botPlayers.length, maxVirtual);
-        for (let i = 0; i < toAdd; i++) {
+        let addedBots = 0;
+        while (addedBots < toAdd && botPlayers.length) {
             const b = pickBot();
-            if (!b || !b.ticketsData || !b.ticketsData[0]) continue;
-            const tix = b.ticketsData[0];
+            const tix = firstPlayableBotTicket(b);
+            if (!tix) continue;
             const closedGrid = sealBotTicket(tix, calledNumbers, ctx.numToCall, helpers.makeNaturalBotTicket);
             if (!closedGrid) continue;
             const v = {
@@ -1374,6 +1385,7 @@ function resolveConcurrentClaims(claims, ctx) {
             seen.add(v.claimId);
             if (cardId != null) seenCards.add(cardId);
             winners.push(v);
+            addedBots += 1;
         }
     }
 

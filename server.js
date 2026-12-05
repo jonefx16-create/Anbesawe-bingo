@@ -5043,10 +5043,12 @@ function flushUnfiredBotCards() {
 // Reserves against the round's selected-card Set. Never returns an id already held.
 function getUnusedFakeTicketId(holder) {
     const want = holder || ('card:' + Date.now());
-    let guard = gameEngine.TOTAL_CARDS;
+    const cap = gameEngine.PLAYABLE_CARDS;
+    let guard = cap;
     while (guard-- > 0) {
-        const id = cardBoard.takeRandomFree();
+        const id = cardBoard.takeRandomFree(undefined, cap);
         if (id == null) return null;
+        if (!gameEngine.isPlayableCartela(id)) continue;
         const claim = roundCards.tryReserve(gameId, id, want);
         if (!claim.ok) {
             rememberTakenId(id, roundCards.ownerOf(gameId, id) || want);
@@ -5059,19 +5061,26 @@ function getUnusedFakeTicketId(holder) {
 }
 
 function claimSyntheticBot(availableBots, seenWinCards, winners) {
-    let stealthBot;
-    let stealthTix;
-    if (availableBots.length > 0) {
-        stealthBot = availableBots.pop();
-        stealthTix = stealthBot && stealthBot.ticketsData && stealthBot.ticketsData[0];
-    } else {
+    let stealthBot = null;
+    let stealthTix = null;
+    while (availableBots.length > 0) {
+        const candidate = availableBots.pop();
+        const ticket = gameEngine.firstPlayableBotTicket(candidate);
+        if (!ticket) continue;
+        const heldId = Number(ticket.id);
+        if (seenWinCards.has(heldId)) continue;
+        stealthBot = candidate;
+        stealthTix = ticket;
+        break;
+    }
+    if (!stealthTix) {
         const fakePhone = '09' + Math.floor(10000000 + Math.random() * 90000000);
         const tixId = getUnusedFakeTicketId(fakePhone);
-        if (tixId == null) return false;
+        if (!gameEngine.isPlayableCartela(tixId)) return false;
         stealthBot = { name: 'User', phone: fakePhone, isBot: true, ticketsData: [{ id: tixId, grid: generateFixedCard(tixId) }] };
         stealthTix = stealthBot.ticketsData[0];
     }
-    if (!stealthBot || !stealthTix) return false;
+    if (!stealthBot || !stealthTix || !gameEngine.isPlayableCartela(stealthTix.id)) return false;
     const cardId = Number(stealthTix.id);
     if (seenWinCards.has(cardId)) return false;
     seenWinCards.add(cardId);
@@ -5161,7 +5170,7 @@ async function declareWinners(winners, winCtx) {
     const lockedGameId = gameId;
     const lockedCalled = calledNumbers.slice();
     let lockedRoster = null;
-    winners = gameEngine.dedupeWinnersByCard(winners);
+    winners = gameEngine.dropBotCartelasAboveCap(gameEngine.dedupeWinnersByCard(winners));
     const submittedWinners = winners.slice();
     if (winCtx.eligCtx) {
         winners = gameEngine.dropDeniedBonusWinners(winners, winCtx.eligCtx);
@@ -5255,7 +5264,7 @@ async function declareWinners(winners, winCtx) {
     const kazenaFunding = GLOBAL_SETTINGS.vaultOneSpreadEnabled === true && (Number(GLOBAL_SETTINGS.virtualPrizePool) || 0) > 0;
     if (kazenaFunding && roundKazenaShape && roundKazenaShape.active) {
         const roster = Object.values(lockedRoster || activePlayers);
-        winners = gameEngine.applyKazenaWinnerShape(winners, roster, roundKazenaShape);
+        winners = gameEngine.dropBotCartelasAboveCap(gameEngine.applyKazenaWinnerShape(winners, roster, roundKazenaShape));
         winners.forEach((winner) => {
             if (!winner || !winner.kazenaSeat || !winner.ticket) return;
             try { gameEngine.closeWinningTicket(winner.ticket, lockedCalled); } catch (err) {}

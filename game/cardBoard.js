@@ -47,13 +47,25 @@ function createCardBoard(totalCards) {
         return had;
     }
 
-    function takeRandomFree(rng) {
+    function takeRandomFree(rng, maxId) {
         const pool = ensureFree();
         if (!pool.length) return null;
         let roll = typeof rng === 'function' ? Number(rng()) : Math.random();
         if (!Number.isFinite(roll) || roll < 0) roll = 0;
         if (roll >= 1) roll = 0.999999;
-        const idx = Math.floor(roll * pool.length);
+        const cap = Number(maxId);
+        const limited = Number.isInteger(cap) && cap > 0 && cap < total;
+        let idx;
+        if (!limited) {
+            idx = Math.floor(roll * pool.length);
+        } else {
+            const eligible = [];
+            for (let i = 0; i < pool.length; i++) {
+                if (pool[i] <= cap) eligible.push(i);
+            }
+            if (!eligible.length) return null;
+            idx = eligible[Math.floor(roll * eligible.length)];
+        }
         const id = pool[idx];
         pool[idx] = pool[pool.length - 1];
         pool.pop();

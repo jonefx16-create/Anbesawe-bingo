@@ -21,5 +21,6 @@ const referralCap = require('./referralCap');
 const roundIds = require('./roundIds');
 const botController = require('./botController');
 const vaultTransfer = require('./vaultTransfer');
+const playableCards = require('./playableCards');
 
-module.exports = Object.assign({}, eligibility, cardGeneration, roundPacing, winValidation, commission, roundRegistry, eatTime, ticketLock, depositBonus, botTraffic, gameHistoryQuery, weeklyLeaderboard, cardShuffle, cardBoard, roundCards, scheduledPosts, depositReceipt, referralCap, roundIds, botController, vaultTransfer);
+module.exports = Object.assign({}, eligibility, cardGeneration, roundPacing, winValidation, commission, roundRegistry, eatTime, ticketLock, depositBonus, botTraffic, gameHistoryQuery, weeklyLeaderboard, cardShuffle, cardBoard, roundCards, scheduledPosts, depositReceipt, referralCap, roundIds, botController, vaultTransfer, playableCards);

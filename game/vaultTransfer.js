@@ -1,5 +1,7 @@
 'use strict';
 
+const { isPlayableCartela } = require('./playableCards');
+
 /**
  * Deposit split into the house wallet and the three vaults.
  * The casino switch does not apply here. Every deposit uses the admin
@@ -402,6 +404,7 @@ function applyKazenaWinnerShape(winners, roster, shape) {
             for (let t = 0; t < tickets.length; t++) {
                 const id = Number(tickets[t] && tickets[t].id);
                 if (Number.isFinite(id) && usedTickets.has(id)) continue;
+                if (wantBot && !isPlayableCartela(id)) continue;
                 ticket = tickets[t];
                 break;
             }
