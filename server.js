@@ -5043,10 +5043,13 @@ function flushUnfiredBotCards() {
 // Reserves against the round's selected-card Set. Never returns an id already held.
 function getUnusedFakeTicketId(holder) {
     const want = holder || ('card:' + Date.now());
-    let guard = gameEngine.TOTAL_CARDS;
+    // The game deals cartelas 1 through 550. Bots hold nothing above that.
+    const cap = 550;
+    let guard = cap;
     while (guard-- > 0) {
-        const id = cardBoard.takeRandomFree();
+        const id = cardBoard.takeRandomFree(undefined, cap);
         if (id == null) return null;
+        if (!Number.isInteger(id) || id < 1 || id > cap) continue;
         const claim = roundCards.tryReserve(gameId, id, want);
         if (!claim.ok) {
             rememberTakenId(id, roundCards.ownerOf(gameId, id) || want);
