@@ -681,7 +681,7 @@
                         <div style="display:flex; justify-content:space-between; align-items:center; background: rgba(0,0,0,0.4); padding: 12px; border-radius: 8px; border: 1px solid var(--cyan); margin-top: 12px;">
                             <div>
                                 <div style="font-weight:bold; font-size:13px; color:white;">Kazena 1 On / Off</div>
-                                <div style="font-size:11px; color:var(--text-gray);">Off keeps the original payout. On pays real wins from this balance, a little each round.</div>
+                                <div style="font-size:11px; color:var(--text-gray);">Off keeps the original payout. On mixes real players with bots and rotates in 3 bot solo wins every 10 rounds.</div>
                             </div>
                             <label class="switch">
                                 <input type="checkbox" id="vault1-spread-toggle" onchange="saveVaultOneSpread(this.checked)">
@@ -1945,10 +1945,12 @@ async function submitManualDeposit() {
         let previewBox = document.getElementById('live-inject-preview');
         let totalTix = (c1*1) + (c2*2) + (c3*3) + (c4*4);
         let tixPrice = sysSettings ? sysSettings.ticketPrice : 10;
-        let profitPerc = sysSettings ? sysSettings.adminProfitPercent : 15;
+        let unit = Number(tixPrice) > 0 ? Number(tixPrice) : 10;
+        // Same split as the live round: a 10 ETB card puts 8 ETB in the pot.
+        let netPerCard = unit === 10 ? 8 : Math.max(0, Number((unit - 2).toFixed(2)));
 
-        let totalBet = totalTix * tixPrice;
-        let jackpotGen = totalBet * ((100 - profitPerc) / 100);
+        let totalBet = totalTix * unit;
+        let jackpotGen = totalTix * netPerCard;
 
         previewBox.innerHTML = `
             <div style="color:var(--gold); font-weight:bold; margin-bottom:5px;">📊 አጠቃላይ የገንዘብ እና ካርቴላ ስሌት፡</div>
@@ -2012,7 +2014,8 @@ async function submitManualDeposit() {
         if(stateHeader && jackpotHeader) {
             stateHeader.innerText = data.state;
             stateHeader.style.color = data.state === 'PLAYING' ? '#2dd4bf' : 'var(--orange)';
-            jackpotHeader.innerText = Number(data.totalPrizePool || 0).toLocaleString('en-US', {minimumFractionDigits: 2}) + " ETB";
+            const liveDerash = Number(data.totalPrizePool || 0) + Number(data.jackpotBoost || 0);
+            jackpotHeader.innerText = liveDerash.toLocaleString('en-US', {minimumFractionDigits: 2}) + " ETB";
         }
     });
 

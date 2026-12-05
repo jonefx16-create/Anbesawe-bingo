@@ -109,6 +109,27 @@ function bookCardPurchase(ticketCount, unitPrice) {
  * Cancellation before the round locks returns the full card price (10 ETB
  * on the standard card), not the 8 ETB that was added to the prize pool.
  */
+/**
+ * Prize already booked on seated cards. Each card id counts once, using the
+ * net stored when it was bought (8 ETB on the 10 ETB card). A second booking
+ * of the same id, or a card that was never purchased, does not raise the pot.
+ * 550 cards → 4,400. 600 cards → 4,800. The pot does not become 660.
+ */
+function prizePoolFromTickets(tickets) {
+    const seen = new Set();
+    let total = 0;
+    (tickets || []).forEach((ticket) => {
+        const raw = ticket && (ticket.id != null ? ticket.id : ticket.ticketId);
+        const id = Number(raw);
+        if (!Number.isInteger(id) || id <= 0 || seen.has(id)) return;
+        const net = Number(ticket && ticket.netToPool);
+        if (!(net > 0)) return;
+        seen.add(id);
+        total += net;
+    });
+    return Number(total.toFixed(2));
+}
+
 function refundCancelledCard(ticket) {
     const paidPlay = Number(ticket && ticket.paidFromPlay) || 0;
     const paidMain = Number(ticket && ticket.paidFromMain) || 0;
@@ -141,5 +162,6 @@ module.exports = {
     applyCommissionLedger,
     computeEvenSplit,
     bookCardPurchase,
+    prizePoolFromTickets,
     refundCancelledCard
 };

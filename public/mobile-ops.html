@@ -1064,9 +1064,10 @@
         const previewBox = document.getElementById('live-inject-preview');
         const totalTix = (c1 * 1) + (c2 * 2) + (c3 * 3) + (c4 * 4);
         const tixPrice = sysSettings ? sysSettings.ticketPrice : 10;
-        const profitPerc = sysSettings ? sysSettings.adminProfitPercent : 15;
-        const totalBet = totalTix * tixPrice;
-        const jackpotGen = totalBet * ((100 - profitPerc) / 100);
+        const unit = Number(tixPrice) > 0 ? Number(tixPrice) : 10;
+        const netPerCard = unit === 10 ? 8 : Math.max(0, Number((unit - 2).toFixed(2)));
+        const totalBet = totalTix * unit;
+        const jackpotGen = totalTix * netPerCard;
         previewBox.innerHTML = `
             <div style="color:var(--gold); font-weight:800; margin-bottom:5px;">አጠቃላይ የገንዘብ እና ካርቴላ ስሌት</div>
             • የሚገቡ ቦቶች: <b>${c1 + c2 + c3 + c4}</b><br>

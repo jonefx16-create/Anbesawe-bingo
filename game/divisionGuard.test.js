@@ -761,7 +761,7 @@ test('kazena 1 off leaves the original vault path, and on pays only real credits
         rng: function () { return splitRolls[splitAt++] != null ? splitRolls[splitAt - 1] : 0.5; }
     });
     assert.strictEqual(split.active, true);
-    assert.ok(split.winners >= 2 && split.winners <= 7);
+    assert.ok(split.winners >= 2 && split.winners <= engine.KAZENA_MAX_WINNERS);
     assert.strictEqual(split.realSeats + split.botSeats, split.winners);
 
     const example = engine.planKazenaRealDeduction({ enabled: true, balance: 10000, winners: 6, realSeats: 2, derash: 1800 });
@@ -804,6 +804,257 @@ test('kazena 1 off leaves the original vault path, and on pays only real credits
     assert.ok(server.includes('vaultOneSpreadEnabled === true'));
     assert.ok(admin.includes('id="vault1-spread-toggle"'));
     assert.ok(admin.includes('id="sms-webhook-url"'));
+});
+
+test('casino 1 toggle mixes reals with bots and spaces bot solos only while on', () => {
+    assert.deepStrictEqual(engine.KAZENA_ROTATION_INTERVALS, [2, 5, 7]);
+    assert.strictEqual(engine.KAZENA_BOT_SOLO_WINDOW, 10);
+    assert.strictEqual(engine.KAZENA_BOT_SOLO_QUOTA, 3);
+    assert.deepStrictEqual(engine.KAZENA_PATTERNS.map((pattern) => [pattern.id, pattern.realSeats, pattern.botSeats]), [
+        ['mix-4-2', engine.KAZENA_REAL_FAVOR_SEATS, engine.KAZENA_REAL_FAVOR_BOTS],
+        ['mix-2-4', 2, 4],
+        ['mix-1-7', 1, 7]
+    ]);
+    engine.KAZENA_PATTERNS.forEach((pattern) => {
+        assert.ok(pattern.realSeats > 0 && pattern.botSeats > 0);
+    });
+
+    const phones = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+    const held = { patternIndex: 1, interval: 5, used: 2, cursor: 3, soloPlayed: 4, soloWins: 1, soloCarry: 0 };
+    function boom() { throw new Error('rotation ran while Casino 1 was off'); }
+
+    const off = engine.planKazenaWinnerShape({
+        enabled: false,
+        rotate: true,
+        balance: 10000,
+        realPhones: phones,
+        botCount: 10,
+        state: held,
+        rng: boom
+    });
+    assert.strictEqual(off.active, false);
+    assert.strictEqual(off.winners, 0);
+    assert.strictEqual(off.realSeats, 0);
+    assert.strictEqual(off.botSeats, 0);
+    assert.deepStrictEqual(off.realPhones, []);
+    assert.strictEqual(off.state, held);
+    assert.strictEqual(held.used, 2);
+    assert.strictEqual(held.cursor, 3);
+    assert.strictEqual(held.soloPlayed, 4);
+    assert.strictEqual(held.soloWins, 1);
+    for (let i = 0; i < 10; i++) {
+        const skipped = engine.planKazenaWinnerShape({
+            enabled: false,
+            rotate: true,
+            balance: 10000,
+            realPhones: phones,
+            botCount: 10,
+            state: held,
+            rng: boom
+        });
+        assert.strictEqual(skipped.active, false);
+        assert.strictEqual(skipped.state, held);
+    }
+
+    const empty = engine.planKazenaWinnerShape({
+        enabled: true,
+        rotate: true,
+        balance: 0,
+        realPhones: phones,
+        botCount: 10,
+        state: held,
+        rng: boom
+    });
+    assert.strictEqual(empty.active, false);
+    assert.strictEqual(empty.state, held);
+
+    const offPay = engine.planKazenaRealDeduction({ enabled: false, balance: 10000, winners: 6, realSeats: 2, derash: 1800 });
+    assert.strictEqual(offPay.active, false);
+    assert.strictEqual(offPay.deducted, 0);
+    assert.strictEqual(offPay.balance, 10000);
+
+    function rolls(values) {
+        let at = 0;
+        return function () {
+            if (at >= values.length) throw new Error('rng exhausted');
+            return values[at++];
+        };
+    }
+    function plan(state, rng, extra) {
+        return engine.planKazenaWinnerShape(Object.assign({
+            enabled: true,
+            rotate: true,
+            balance: 10000,
+            realPhones: phones,
+            botCount: 10,
+            state: state,
+            rng: rng
+        }, extra || {}));
+    }
+    function steady() { return 0.5; }
+
+    const freshTwo = engine.planKazenaWinnerShape({
+        enabled: true, rotate: true, balance: 100, realPhones: phones, botCount: 8, state: null, rng: rolls([0])
+    });
+    const freshFive = engine.planKazenaWinnerShape({
+        enabled: true, rotate: true, balance: 100, realPhones: phones, botCount: 8, state: null, rng: rolls([0.34])
+    });
+    const freshSeven = engine.planKazenaWinnerShape({
+        enabled: true, rotate: true, balance: 100, realPhones: phones, botCount: 8, state: null, rng: rolls([0.67])
+    });
+    assert.strictEqual(freshTwo.pattern, 'solo-bot');
+    assert.strictEqual(freshTwo.realSeats, 0);
+    assert.strictEqual(freshTwo.botSeats, 1);
+    assert.strictEqual(freshTwo.state.interval, 2);
+    assert.strictEqual(freshFive.state.interval, 5);
+    assert.strictEqual(freshSeven.state.interval, 7);
+
+    const opened = plan({ patternIndex: 0, interval: 5, used: 0, cursor: 0, soloPlayed: 0, soloWins: 0, soloCarry: 0 }, boom);
+    assert.strictEqual(opened.pattern, 'solo-bot');
+    assert.strictEqual(opened.winners, 1);
+    assert.strictEqual(opened.state.soloPlayed, 1);
+    assert.strictEqual(opened.state.soloWins, 1);
+
+    let schedule = { patternIndex: 0, interval: 7, used: 0, cursor: 0, soloPlayed: 0, soloWins: 0, soloCarry: 0 };
+    const soloRounds = [];
+    for (let i = 0; i < 20; i++) {
+        const shape = plan(schedule, steady);
+        if (shape.pattern === 'solo-bot') {
+            soloRounds.push(i);
+            assert.strictEqual(shape.realSeats, 0);
+            assert.strictEqual(shape.botSeats, 1);
+            assert.strictEqual(shape.winners, 1);
+        } else {
+            assert.ok(shape.realSeats > 0);
+            assert.ok(shape.botSeats > 0);
+        }
+        schedule = shape.state;
+    }
+    assert.deepStrictEqual(soloRounds, [0, 3, 6, 10, 13, 16]);
+    soloRounds.forEach((index, n) => {
+        if (n > 0) assert.ok(index - soloRounds[n - 1] >= 2);
+    });
+
+    let quiet = { patternIndex: 0, interval: 2, used: 0, cursor: 0, soloPlayed: 3, soloWins: 3, soloCarry: 0 };
+    const mixA = plan(quiet, boom);
+    assert.strictEqual(mixA.pattern, 'mix-4-2');
+    assert.strictEqual(mixA.realSeats, 4);
+    assert.strictEqual(mixA.botSeats, 2);
+    assert.deepStrictEqual(mixA.realPhones, ['a', 'b', 'c', 'd']);
+    assert.strictEqual(quiet.soloWins, 3);
+
+    const mixB = plan(mixA.state, rolls([0]));
+    assert.strictEqual(mixB.pattern, 'mix-4-2');
+    assert.deepStrictEqual(mixB.realPhones, ['a', 'b', 'c', 'd']);
+    assert.strictEqual(mixB.state.patternIndex, 1);
+    assert.strictEqual(mixB.state.interval, 2);
+    assert.strictEqual(mixB.state.cursor, 4);
+
+    const paused = engine.planKazenaWinnerShape({
+        enabled: false, rotate: true, balance: 10000, realPhones: phones, botCount: 10, state: mixB.state, rng: boom
+    });
+    assert.strictEqual(paused.active, false);
+    assert.strictEqual(paused.state, mixB.state);
+    assert.strictEqual(paused.state.soloPlayed, mixB.state.soloPlayed);
+
+    const mixC = plan(paused.state, boom);
+    assert.strictEqual(mixC.pattern, 'mix-2-4');
+    assert.strictEqual(mixC.realSeats, 2);
+    assert.strictEqual(mixC.botSeats, 4);
+    assert.strictEqual(mixC.winners, 6);
+    assert.deepStrictEqual(mixC.realPhones, ['e', 'f']);
+    function seatedCards(count) {
+        const tickets = [];
+        for (let id = 1; id <= count; id++) tickets.push({ id: id, netToPool: 8 });
+        return tickets;
+    }
+    const pot550 = engine.prizePoolFromTickets(seatedCards(550));
+    const pot600 = engine.prizePoolFromTickets(seatedCards(600));
+    assert.strictEqual(pot550, 4400);
+    assert.strictEqual(pot600, 4800);
+    const pay550 = engine.planKazenaRealDeduction({ enabled: true, balance: 100000, winners: 8, realSeats: 1, derash: pot550 });
+    const pay600 = engine.planKazenaRealDeduction({ enabled: true, balance: 100000, winners: 8, realSeats: 1, derash: pot600 });
+    assert.strictEqual(pay550.share, 550);
+    assert.strictEqual(pay600.share, 600);
+    assert.notStrictEqual(pay600.share, 660);
+    assert.strictEqual(pay600.realCredits[0], 600);
+
+    const mixPay = engine.planKazenaRealDeduction({
+        enabled: true, balance: 10000, winners: mixC.winners, realSeats: mixC.realSeats, derash: 1800
+    });
+    assert.strictEqual(mixPay.active, true);
+    assert.strictEqual(mixPay.share, 300);
+    assert.strictEqual(mixPay.deducted, 600);
+    assert.strictEqual(mixPay.botDeducted, 0);
+    assert.deepStrictEqual(mixPay.realCredits, [300, 300]);
+
+    const mixD = plan(mixC.state, rolls([0]));
+    assert.deepStrictEqual(mixD.realPhones, ['e', 'f']);
+    assert.strictEqual(mixD.state.patternIndex, 2);
+    assert.strictEqual(mixD.state.cursor, 6);
+
+    const mixE = plan(mixD.state, boom);
+    assert.strictEqual(mixE.pattern, 'mix-1-7');
+    assert.strictEqual(mixE.realSeats, 1);
+    assert.strictEqual(mixE.botSeats, 7);
+    assert.strictEqual(mixE.winners, 8);
+    assert.deepStrictEqual(mixE.realPhones, ['g']);
+
+    let quietRoom = { patternIndex: 0, interval: 7, used: 0, cursor: 0, soloPlayed: 0, soloWins: 0, soloCarry: 0 };
+    for (let i = 0; i < 10; i++) {
+        const shape = plan(quietRoom, steady, { botCount: 0 });
+        assert.notStrictEqual(shape.pattern, 'solo-bot');
+        assert.strictEqual(shape.botSeats, 0);
+        assert.ok(shape.realSeats > 0);
+        quietRoom = shape.state;
+    }
+    assert.strictEqual(quietRoom.soloPlayed, 0);
+    assert.strictEqual(quietRoom.soloWins, 0);
+    const botsReturn = plan(quietRoom, boom, { botCount: 8 });
+    assert.strictEqual(botsReturn.pattern, 'solo-bot');
+
+    const noBots = plan({ patternIndex: 2, interval: 7, used: 0, cursor: 0, soloPlayed: 0, soloWins: 0, soloCarry: 0 }, boom, { botCount: 0, realPhones: ['a', 'b', 'c'] });
+    assert.strictEqual(noBots.pattern, 'mix-1-7');
+    assert.strictEqual(noBots.realSeats, 1);
+    assert.strictEqual(noBots.botSeats, 0);
+    assert.deepStrictEqual(noBots.realPhones, ['a']);
+
+    const fewBots = plan({ patternIndex: 2, interval: 7, used: 0, cursor: 0, soloPlayed: 4, soloWins: 3, soloCarry: 0 }, boom, { botCount: 3 });
+    assert.strictEqual(fewBots.pattern, 'mix-1-7');
+    assert.strictEqual(fewBots.realSeats, 1);
+    assert.strictEqual(fewBots.botSeats, 3);
+    assert.strictEqual(fewBots.winners, 4);
+
+    const seated = engine.applyKazenaWinnerShape(
+        [],
+        [
+            { phone: 'a', isBot: false, ticketsData: [{ id: 1 }] },
+            { phone: 'b', isBot: false, ticketsData: [{ id: 2 }] },
+            { phone: 'c', isBot: false, ticketsData: [{ id: 3 }] },
+            { phone: 'bot-1', isBot: true, ticketsData: [{ id: 11 }] },
+            { phone: 'bot-2', isBot: true, ticketsData: [{ id: 12 }] },
+            { phone: 'bot-3', isBot: true, ticketsData: [{ id: 13 }] },
+            { phone: 'bot-4', isBot: true, ticketsData: [{ id: 14 }] }
+        ],
+        { active: true, winners: 6, realSeats: 2, botSeats: 4, realPhones: ['c', 'a'] }
+    );
+    assert.deepStrictEqual(seated.map((winner) => winner.player.phone), ['c', 'a', 'bot-1', 'bot-2', 'bot-3', 'bot-4']);
+
+    const fs = require('fs');
+    const path = require('path');
+    const server = fs.readFileSync(path.join(__dirname, '../server.js'), 'utf8');
+    const marker = 'roundKazenaShape = gameEngine.planKazenaWinnerShape';
+    const at = server.indexOf(marker);
+    const window = server.slice(Math.max(0, at - 700), at + 700);
+    assert.ok(window.includes('vaultOneSpreadEnabled === true'));
+    assert.ok(window.includes('if (kazenaFunding)'));
+    assert.ok(window.includes('rotate: true'));
+    assert.ok(window.includes('kazenaRotationState = roundKazenaShape.state'));
+    const beforeFunding = window.split('if (kazenaFunding)')[0];
+    assert.ok(!beforeFunding.includes('planKazenaWinnerShape'));
+    assert.ok(!beforeFunding.includes('kazenaRotationState ='));
+    assert.ok(server.includes('if (kazenaFunding && roundKazenaShape && roundKazenaShape.active)'));
+    assert.ok(server.includes('soloBotChance = (roundKazenaShape.winners === 1 && roundKazenaShape.botSeats === 1) ? 1 : 0'));
 });
 
 console.log('\n' + passed + ' division guards passed');

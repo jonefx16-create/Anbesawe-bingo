@@ -648,6 +648,47 @@ test('card purchase hardcodes 2 ETB fee, 8 ETB prize pool, and a full 10 ETB ref
     assert.strictEqual(missing.poolReversal, 8);
 });
 
+test('prize pool stays 8 ETB per seated card through 550 and 600', () => {
+    function seated(count, net) {
+        const tickets = [];
+        for (let id = 1; id <= count; id++) tickets.push({ id: id, netToPool: net == null ? 8 : net });
+        return tickets;
+    }
+    assert.strictEqual(engine.prizePoolFromTickets(seated(550)), 4400);
+    assert.strictEqual(engine.prizePoolFromTickets(seated(600)), 4800);
+    assert.strictEqual(engine.prizePoolFromTickets(seated(601)), 4808);
+    assert.strictEqual(engine.prizePoolFromTickets(seated(700)), 5600);
+    assert.strictEqual(engine.computeEvenSplit(engine.prizePoolFromTickets(seated(550)), 8), 550);
+    assert.strictEqual(engine.computeEvenSplit(engine.prizePoolFromTickets(seated(600)), 8), 600);
+    assert.notStrictEqual(engine.computeEvenSplit(engine.prizePoolFromTickets(seated(600)), 8), 660);
+
+    const doubled = seated(600).concat(seated(60));
+    assert.strictEqual(engine.prizePoolFromTickets(doubled), 4800);
+    const unpaid = seated(600).concat([{ id: 601 }, { id: 602, netToPool: 0 }]);
+    assert.strictEqual(engine.prizePoolFromTickets(unpaid), 4800);
+
+    const fs = require('fs');
+    const path = require('path');
+    const server = fs.readFileSync(path.join(__dirname, '../server.js'), 'utf8');
+    const inject = server.slice(server.indexOf("app.post('/api/admin/inject-jackpot-bonus'"), server.indexOf("app.post('/api/admin/bot-add-custom'"));
+    assert.ok(inject.includes('jackpotBoostAmount += amount'));
+    assert.ok(!inject.includes('totalPrizePool += amount'), 'a jackpot bonus is not added into the card pot as well');
+    assert.ok(server.includes('function syncPrizePoolFromSeats'));
+    const declare = server.slice(server.indexOf('async function declareWinners'), server.indexOf('function resetToWaiting'));
+    assert.ok(declare.includes('syncPrizePoolFromSeats()'));
+    assert.ok(declare.includes('totalPrizePool + (Number(jackpotBoostAmount) || 0)'));
+
+    const admin = fs.readFileSync(path.join(__dirname, '../public/admin.html'), 'utf8');
+    const preview = admin.slice(admin.indexOf('function updatePreviewDisplay'), admin.indexOf('document.addEventListener("DOMContentLoaded"'));
+    assert.ok(preview.includes('netPerCard'));
+    assert.ok(preview.includes('unit === 10 ? 8'));
+    assert.ok(!preview.includes('adminProfitPercent'), 'the cartela preview uses the live 8 ETB pot, not the profit percent');
+    const ops = fs.readFileSync(path.join(__dirname, '../public/mobile-ops.html'), 'utf8');
+    const opsPreview = ops.slice(ops.indexOf('function updatePreviewDisplay'), ops.indexOf('async function injectLiveBots'));
+    assert.ok(opsPreview.includes('unit === 10 ? 8'));
+    assert.ok(!opsPreview.includes('adminProfitPercent'));
+});
+
 test('referral invite link allows 5 signups per day and rejects the 6th', () => {
     assert.strictEqual(engine.MAX_SIGNUPS_PER_LINK_PER_DAY, 5);
     for (let n = 0; n < 5; n++) {
